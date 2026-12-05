@@ -3,7 +3,8 @@
 // Reine Darstellung – gespeichert wird immer nur die Stufe ("++", "+", "o", "-", "--").
 // Genutzt von: Pop-up am Sitzplatz, Sitzplatz, Liste, Verlauf (Zellen und Summen), Schülerseite.
 //
-// Die Smileys sind eigene, schlichte Linienzeichnungen (Kreis, zwei Punktaugen, Mund).
+// Die Smileys sind eigene, schlichte Zeichnungen (Kreis mit Pastellfüllung, zwei Punktaugen, Mund).
+// Die Farbe ist nur eine zusätzliche Hilfe; in der Darstellung „Symbole“ bleibt alles schwarz.
 // Sie unterscheiden sich vor allem am Mund, damit sie auch klein eindeutig sind:
 //   ++ offenes Lachen · + Lächeln · o gerader Mund · − leicht nach unten · −− deutlich nach unten
 // ===================================================================
@@ -12,6 +13,8 @@ import * as tresor from "../speicher/tresor.js";
 import { LEISTUNGEN, leistungText } from "../speicher/bewertung.js";
 
 const NAMEN = { "++": "sehr gut", "+": "gut", o: "mittel", "-": "schwach", "--": "sehr schwach" };
+// CSS-Klasse je Stufe (Füllfarbe aus der zentralen Stil-Datei: --smiley-…)
+const STUFE = { "++": "sehr-gut", "+": "gut", o: "mittel", "-": "schwach", "--": "sehr-schwach" };
 
 const MUENDER = {
   "++": '<path d="M7.2 12.6h9.6c0 3.2-2.2 5.2-4.8 5.2s-4.8-2-4.8-5.2z"/>',
@@ -30,7 +33,7 @@ export const leistungBeschriftung = (wert) => `${NAMEN[wert] || ""}, ${leistungT
 /** Ein Zeichen für eine Leistungsstufe (Smiley oder Symbol, je nach Einstellung). */
 export function leistungZeichen(wert, { klasse = "" } = {}) {
   if (!wert || !NAMEN[wert]) return null;
-  const el = h("span", { class: ("leistung-zeichen " + klasse).trim(), role: "img", "aria-label": leistungBeschriftung(wert), title: leistungBeschriftung(wert) });
+  const el = h("span", { class: (`leistung-zeichen stufe-${STUFE[wert]} ` + klasse).trim(), role: "img", "aria-label": leistungBeschriftung(wert), title: leistungBeschriftung(wert) });
   if (darstellung() === "symbole") {
     el.classList.add("als-symbol");
     el.append(h("span", { "aria-hidden": "true" }, leistungText(wert)));
@@ -41,7 +44,8 @@ export function leistungZeichen(wert, { klasse = "" } = {}) {
   svg.setAttribute("class", "smiley");
   svg.setAttribute("aria-hidden", "true");
   svg.setAttribute("focusable", "false");
-  svg.innerHTML = `<circle cx="12" cy="12" r="9.6"/>${AUGEN}${MUENDER[wert]}`;
+  // Kreis mit Pastellfüllung, Linien und Augen dunkel. Die Mundform allein reicht zum Unterscheiden.
+  svg.innerHTML = `<circle class="smiley-flaeche" cx="12" cy="12" r="9.6"/>${AUGEN}${MUENDER[wert]}`;
   el.append(svg);
   return el;
 }

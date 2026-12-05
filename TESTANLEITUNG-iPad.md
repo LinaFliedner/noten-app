@@ -135,6 +135,14 @@ Voraussetzung: iPadOS 18 oder neuer, Touch ID oder Face ID ist in den iPad-Einst
 - [ ] 73. Am nächsten Tag entsperren: Pop-up „Für heute“ mit „Stunde bewerten“ (Chips in Kursfarbe). Antippen öffnet genau diese Stunde. „Ausgefallen“ und „…“ → „Keine Bewertung nötig“ entfernen eine Zeile.
 - [ ] 74. Einstellungen → Erinnerung „Stunde bewerten“: aus/an, 3/7/14 Tage.
 
+## S. Smileys und größere Plätze (Version 0.4.2)
+
+- [ ] 75. Schnellbewertung im Sitzplan: Jeder Platz zeigt oben den Namen und darunter Platz für den Smiley. Quer und hochkant sind die Plätze groß genug zum sicheren Tippen.
+- [ ] 76. Bewertung vergeben, ändern, entfernen: Der Platz ändert seine Größe nicht.
+- [ ] 77. Eine Person mit Smiley + „verspätet“ + „Material fehlt“: Name, Smiley und die kleinen Zeichen unten in den Ecken sind alle zu sehen.
+- [ ] 78. Die fünf Smileys sind farbig und auch klein (Verlauf) gut zu unterscheiden.
+- [ ] 79. Einstellungen → Schnellbewertung → Darstellung „Symbole“: überall schwarze ++ · + · o · − · −−. Zurück auf „Smileys“: Die Bewertungen sind unverändert.
+
 ## Nach dem Test
 
 Wenn du die Test-Einrichtung löschen und mit echten Daten neu beginnen willst: App-Symbol lange drücken → „App entfernen“. Dabei werden alle Daten **dieser** App gelöscht. Den Passkey „Noten-App“ kannst du unter Einstellungen → Passwörter löschen.

@@ -44,6 +44,12 @@
   --lavendel: #ede7f7;      --lavendel-dunkel: #574582;
   --pfirsich: #fbe9df;      --pfirsich-dunkel: #8e4526; --pfirsich-kante: #f1cdb9;
   --butter: #fdf4cc;        --butter-dunkel: #6f5a12;   --butter-kante: #eedf9f;
+  /* Smiley-Füllungen: weicher Verlauf von gut nach schwach, keine Ampelfarben */
+  --smiley-sehr-gut: #d8ead6;
+  --smiley-gut: #d6ebe7;
+  --smiley-mittel: #fbefb0;
+  --smiley-schwach: #f9dcc8;
+  --smiley-sehr-schwach: #f2d3d0;
   --rose: #f9e4e7;          --rose-dunkel: #8f3445;     --rose-kante: #efc4cc;
 
   /* Die eine helle Hauptaktion pro Bereich */
@@ -1165,3 +1171,52 @@ html.zieht, html.zieht * { cursor: grabbing !important; user-select: none; -webk
 .leistung-zeichen.klein .smiley { width: 18px; height: 18px; }
 .leistung-zaehlung { display: inline-flex; flex-wrap: wrap; gap: 2px 8px; align-items: center; }
 .leistung-anzahl { display: inline-flex; align-items: center; gap: 2px; }
+
+/* Sitzplätze in der Schnellbewertung: Name oben, Smiley darunter, Zeichen in den unteren Ecken */
+.sp-zugeschnitten .sp-flaeche { background-image: none; }
+.sb-raster { padding: var(--a2); }
+.sp-bewertung .sp-platz { flex-direction: column; justify-content: flex-start; align-items: stretch; gap: 0; padding: 3px 3px 2px; }
+.sp-bewertung .sp-name {
+  flex: none; text-align: center; line-height: 1.25;
+  font-size: max(13px, min(calc(var(--zelle) * 0.19), 16px)); font-weight: 600;
+}
+.sb-platz { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; position: static; }
+.sb-smiley-feld {
+  width: clamp(28px, calc(var(--zelle) * 0.5), 52px); height: clamp(28px, calc(var(--zelle) * 0.5), 52px);
+  display: flex; align-items: center; justify-content: center; color: var(--text);
+}
+.sb-smiley-feld .leistung-zeichen { width: 100%; height: 100%; }
+.sb-smiley-feld .smiley { width: 100%; height: 100%; stroke-width: 1.7; }
+.sb-smiley-feld .als-symbol { font-weight: 800; font-size: clamp(16px, calc(var(--zelle) * 0.28), 26px); border: 1.5px solid var(--text); border-radius: 8px; background: #fff; }
+.sb-smiley-platzhalter { width: 62%; height: 62%; border-radius: 50%; border: 1.5px dashed var(--kante-stark); opacity: 0.55; }
+.sb-smiley-platzhalter.leer { visibility: hidden; }
+.sb-ecke { position: absolute; bottom: 2px; display: inline-flex; align-items: center; gap: 1px; font-size: 11px; line-height: 1; color: var(--text-leise); }
+.sb-ecke .symbol { width: 13px; height: 13px; }
+.sb-ecke.unten-links { left: 4px; }
+.sb-ecke.unten-rechts { right: 4px; }
+.sp-bewertung .sp-platz.fehlt .sb-ecke { color: var(--text-leise); }
+.sb-zeile { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--a2) var(--a4); }
+.sb-zeile .sb-leiste { flex: 1 1 auto; }
+.sb-kopf .titel { font-size: 1.45rem; line-height: 1.5; }
+.sb-kopf .schwung { display: none; }
+.sb-eng[hidden] { display: none; }
+
+/* Farbige Smileys (reine Darstellung) */
+.smiley .smiley-flaeche { fill: var(--smiley-fuellung, #fff); }
+.stufe-sehr-gut { --smiley-fuellung: var(--smiley-sehr-gut); }
+.stufe-gut { --smiley-fuellung: var(--smiley-gut); }
+.stufe-mittel { --smiley-fuellung: var(--smiley-mittel); }
+.stufe-schwach { --smiley-fuellung: var(--smiley-schwach); }
+.stufe-sehr-schwach { --smiley-fuellung: var(--smiley-sehr-schwach); }
+.smiley { color: var(--text); }
+.leistungs-knoepfe:has([aria-pressed="true"]) .leistungs-knopf:not([aria-pressed="true"]) { opacity: 0.6; }
+.leistungs-knopf[aria-pressed="true"] { background: var(--karte); border-color: var(--text); box-shadow: inset 0 0 0 2.5px var(--text); opacity: 1; }
+.als-symbol { color: var(--text); }
+.sp-bewertung .sp-platz { margin: 2px; }
+.sp-bewertung .sb-platz { padding-bottom: 13px; }
+.sp-bewertung .sb-smiley-feld { width: clamp(28px, calc(var(--zelle) * 0.46), 50px); height: clamp(28px, calc(var(--zelle) * 0.46), 50px); }
+.sp-bewertung .sb-platz { padding-bottom: 14px; }
+.sp-bewertung .sb-smiley-feld { width: clamp(28px, calc(var(--zelle) * 0.42), 46px); height: clamp(28px, calc(var(--zelle) * 0.42), 46px); }
+.sp-zugeschnitten .sp-pult { font-size: 10px; margin: 2px; min-height: 0; overflow: hidden; }
+.vl-summe .leistung-zaehlung { flex-wrap: nowrap; }
+.leistung-zaehlung { margin-right: 10px; }

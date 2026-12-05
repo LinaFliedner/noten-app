@@ -10,6 +10,8 @@
 //     platzZusatz:   (platz) => Node         Zusatzinhalt je Platz (z. B. Bewertungssymbole)
 //     platzKlasse:   (platz) => "…"          zusätzliche CSS-Klasse je Platz (z. B. „fehlt“)
 //     hervorheben:   Platz-id
+//     zuschnitt:     true → nur die belegte Fläche zeigen (leere Randreihen weg, Lücken schmal) – reine Anzeige
+//     maxZelle:      größte Kästchenhöhe in Pixeln (Schnellbewertung: größer, damit Name und Smiley gut lesbar sind)
 //     passend:       true → Raster passt ohne Scrollen in die freie Fläche; "locker" → passt nach dem Scrollen auf den Bildschirm
 //   })
 //
@@ -58,22 +60,56 @@ export function raumAlsErgebnis(raum) {
 
 const SEITEN_GEDREHT = { oben: "unten", unten: "oben", links: "rechts", rechts: "links" };
 
-export function sitzplanAnsicht(ergebnis, { blickrichtung: richtung = blickrichtung(), modus = "anzeige", beiPlatzTipp = null, platzZusatz = null, platzKlasse = null, hervorheben = null, passend = false, reserve = 24, ausgewaehlt = null, kursFarbe = null } = {}) {
+/**
+ * Spalten und Reihen, die gezeigt werden. Mit „zuschnitt“ (Schnellbewertung) fallen leere Randreihen
+ * und -spalten weg, leere Reihen/Spalten zwischen Tischen werden schmal (Abstände bleiben erkennbar).
+ * Reine Anzeige – die Daten des Raums und des Sitzplans bleiben unverändert.
+ */
+const SCHMAL = 0.3;
+function spuren(ergebnis, zuschnitt) {
   const { breite, tiefe } = ergebnis.raster;
+  const alle = (n) => Array.from({ length: n }, (_, i) => ({ wert: i, schmal: false }));
+  if (!zuschnitt) return { xs: alle(breite), ys: alle(tiefe) };
+  // Nur Plätze machen eine Reihe/Spalte „voll“. Das Pult bleibt sichtbar, darf aber in schmalen Spuren liegen.
+  const bx = new Set();
+  const by = new Set();
+  for (const t of ergebnis.tische) for (const c of zellen(t)) bx.add(c.x), by.add(c.y);
+  if (!bx.size) return { xs: alle(breite), ys: alle(tiefe) };
+  const rx = [...bx];
+  const ry = [...by];
+  if (ergebnis.pult) for (const c of zellen({ ...ergebnis.pult, typ: "pult" })) rx.push(c.x), ry.push(c.y);
+  const bereich = (set, rand) => {
+    const min = Math.min(...rand);
+    const max = Math.max(...rand);
+    return Array.from({ length: max - min + 1 }, (_, i) => ({ wert: min + i, schmal: !set.has(min + i) }));
+  };
+  return { xs: bereich(bx, rx), ys: bereich(by, ry) };
+}
+
+export function sitzplanAnsicht(ergebnis, { blickrichtung: richtung = blickrichtung(), modus = "anzeige", beiPlatzTipp = null, platzZusatz = null, platzKlasse = null, hervorheben = null, passend = false, reserve = 24, ausgewaehlt = null, kursFarbe = null, zuschnitt = false, maxZelle = 80, startZelle = null } = {}) {
   const vorne = richtung === "vorne";
-  // Anzeige-Koordinaten (1-basiert für CSS-Grid). Von vorne wird alles um 180° gedreht, Schrift bleibt lesbar.
-  const spalte = (x) => (vorne ? breite - x : x + 1);
-  const zeile = (y) => (vorne ? tiefe - y : y + 2); // von hinten: Zeile 1 = Tafel
+  // Von vorne wird alles um 180° gedreht (Reihenfolge der Spalten und Reihen umgekehrt), Schrift bleibt lesbar.
+  const { xs, ys } = spuren(ergebnis, zuschnitt);
+  const spaltenFolge = vorne ? [...xs].reverse() : xs;
+  const reihenFolge = vorne ? [...ys].reverse() : ys;
+  const spaltenIndex = new Map(spaltenFolge.map((s, i) => [s.wert, i + 1]));
+  const reihenIndex = new Map(reihenFolge.map((s, i) => [s.wert, i + (vorne ? 1 : 2)]));
+  const spalte = (x) => spaltenIndex.get(x);
+  const zeile = (y) => reihenIndex.get(y);
+  const spur = (s, groesse) => (s.schmal ? `calc(${groesse} * ${SCHMAL})` : groesse);
+  const reihenSpuren = reihenFolge.map((s) => spur(s, "var(--zelle)")).join(" ");
 
   const flaeche = h("div", {
     class: "sp-flaeche",
     style:
-      `grid-template-columns:repeat(${breite}, var(--zelle-b));` +
-      (vorne ? `grid-template-rows:repeat(${tiefe}, var(--zelle)) var(--tafel-hoehe)` : `grid-template-rows:var(--tafel-hoehe) repeat(${tiefe}, var(--zelle))`),
+      `grid-template-columns:${spaltenFolge.map((s) => spur(s, "var(--zelle-b)")).join(" ")};` +
+      (vorne ? `grid-template-rows:${reihenSpuren} var(--tafel-hoehe)` : `grid-template-rows:var(--tafel-hoehe) ${reihenSpuren}`),
     role: "grid",
     "aria-label": vorne ? "Sitzplan, Blick von vorne (Tafel unten)" : "Sitzplan, Blick von hinten (Tafel oben)",
   });
-  flaeche.append(h("div", { class: "sp-tafel", style: `grid-row:${vorne ? tiefe + 1 : 1};grid-column:1 / -1` }, h("span", {}, "Tafel")));
+  flaeche.append(h("div", { class: "sp-tafel", style: `grid-row:${vorne ? reihenFolge.length + 1 : 1};grid-column:1 / -1` }, h("span", {}, "Tafel")));
+  const anzahl = (liste) => liste.reduce((n, s) => n + (s.schmal ? SCHMAL : 1), 0);
+  const groesse = { breite: anzahl(xs), tiefe: anzahl(ys) };
 
   const bereich = (teil) => {
     const c = zellen(teil);
@@ -128,17 +164,24 @@ export function sitzplanAnsicht(ergebnis, { blickrichtung: richtung = blickricht
     flaeche.append(el);
   }
 
-  const wurzel = h("div", { class: `sitzplan sp-${modus}` + (vorne ? " sp-vorne" : "") + (kursFarbe ? ` kf-${kursFarbe}` : "") }, flaeche);
+  const wurzel = h("div", { class: `sitzplan sp-${modus}` + (vorne ? " sp-vorne" : "") + (zuschnitt ? " sp-zugeschnitten" : "") + (kursFarbe ? ` kf-${kursFarbe}` : "") }, flaeche);
   if (modus === "mini") {
     wurzel.style.setProperty("--zelle", "12px");
     wurzel.style.setProperty("--zelle-b", "12px");
   }
-  else anpassen(wurzel, ergebnis.raster, passend, reserve);
+  else {
+    // Zuletzt berechnete Größe sofort übernehmen, damit beim Neuzeichnen nichts springt
+    if (startZelle) {
+      wurzel.style.setProperty("--zelle", `${startZelle.hoehe}px`);
+      wurzel.style.setProperty("--zelle-b", `${startZelle.breite}px`);
+    }
+    anpassen(wurzel, groesse, passend, reserve, maxZelle);
+  }
   return wurzel;
 }
 
 /** Kästchengröße so wählen, dass das Raster in die Breite (und bei „passend“ auch in die Höhe) passt. */
-function anpassen(wurzel, { breite, tiefe }, passend, reserve) {
+function anpassen(wurzel, { breite, tiefe }, passend, reserve, maxZelle) {
   let war = false;
   const berechnen = () => {
     if (!wurzel.isConnected) {
@@ -161,10 +204,16 @@ function anpassen(wurzel, { breite, tiefe }, passend, reserve) {
       const frei = passend === "locker" ? Math.max(strikt, window.innerHeight * 0.62) : strikt;
       hoeheK = Math.min(breiteK, frei / (tiefe + 0.55));
     }
-    hoeheK = Math.max(26, Math.min(80, Math.floor(hoeheK)));
-    breiteK = Math.max(hoeheK, Math.min(Math.floor(breiteK), Math.floor(hoeheK * 1.7), 120));
+    hoeheK = Math.max(26, Math.min(maxZelle, Math.floor(hoeheK)));
+    breiteK = Math.max(hoeheK, Math.min(Math.floor(breiteK), Math.floor(hoeheK * 1.7), Math.max(120, maxZelle)));
+    // Winzige Unterschiede (Rundung) nicht übernehmen, damit nichts zuckt
+    const altH = parseFloat(wurzel.style.getPropertyValue("--zelle")) || 0;
+    const altB = parseFloat(wurzel.style.getPropertyValue("--zelle-b")) || 0;
+    if (Math.abs(altH - hoeheK) <= 2 && Math.abs(altB - breiteK) <= 3) (hoeheK = altH), (breiteK = altB);
     wurzel.style.setProperty("--zelle", `${hoeheK}px`);
     wurzel.style.setProperty("--zelle-b", `${breiteK}px`);
+    wurzel.dataset.zelle = String(hoeheK);
+    wurzel.dispatchEvent(new CustomEvent("zellgroesse", { detail: { hoehe: hoeheK, breite: breiteK } }));
   };
   const beobachter = new ResizeObserver(berechnen);
   beobachter.observe(wurzel);

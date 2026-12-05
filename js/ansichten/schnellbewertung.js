@@ -17,11 +17,12 @@ import { sitzplanAnsicht, blickrichtung } from "./sitzplanansicht.js";
 import { angezeigtesSchuljahr } from "./schuljahrwahl.js";
 import { ohneSchuljahr } from "./kurse.js";
 import { leistungZeichen, leistungBeschriftung } from "../funktionen/leistungsanzeige.js";
-import { aendern, rueckgaengig, kannRueckgaengig, markierung, fehltKlasse, bewertungsPopup } from "../funktionen/bewerten.js";
+import { aendern, rueckgaengig, kannRueckgaengig, markierung, platzMarkierung, fehltKlasse, bewertungsPopup } from "../funktionen/bewerten.js";
 
 export const adresseVon = (stunde) => `#/schnellbewertung/${stunde.kurs}/${stunde.datum}/${stunde.stunden[0]}` + (stunde.zusaetzlich ? `/${stunde.stunden.join("-")}` : "");
 
 const listeSortierung = { nachSitzplan: false };
+let letzteZelle = null; // zuletzt berechnete Platzgröße (gegen Springen beim Neuzeichnen)
 
 export async function zeigeSchnellbewertung(ziel, { params }) {
   const z = tresor.daten();
@@ -67,8 +68,7 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
     ),
     tagInfo.art === "ferien" || tagInfo.art === "frei" ? hinweis(`${tagInfo.name}: An diesem Tag ist eigentlich kein Unterricht. Bewerten ist trotzdem möglich.`, { art: "hinweis-butter" }) : null,
     lesen ? h("p", { class: "klein leise" }, "Archiviert – nur lesen.") : null,
-    leiste,
-    status,
+    h("div", { class: "sb-zeile" }, leiste, status),
     flaeche
   );
 
@@ -168,19 +168,31 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
   // ---------- Sitzplanansicht ----------
   function sitzplanBereich(daten) {
     const hochkant = window.matchMedia("(max-width: 900px), (orientation: portrait)").matches;
+    // Zugeschnitten auf die belegte Fläche (reine Anzeige), damit Name und Smiley groß genug sind
     const ansicht = sitzplanAnsicht(sitz, {
       modus: "bewertung",
       kursFarbe: kurs.farbe,
       passend: true,
-      reserve: sitz.ohnePlatz.length ? (hochkant ? 110 : 90) : 24,
+      zuschnitt: true,
+      maxZelle: 130,
+      startZelle: letzteZelle,
+      reserve: sitz.ohnePlatz.length ? (hochkant ? 96 : 78) : 20,
       beiPlatzTipp: (p, el) => p.person && tippen(p.person, el),
-      platzZusatz: (p) => p.person && markierung(daten[p.person.id]),
+      platzZusatz: (p) => p.person && platzMarkierung(daten[p.person.id]),
       platzKlasse: (p) => p.person && fehltKlasse(daten[p.person.id]),
+    });
+    const engHinweis = h("p", { class: "klein leise sb-eng", hidden: true });
+    ansicht.addEventListener("zellgroesse", (ev) => {
+      letzteZelle = ev.detail;
+      const eng = ev.detail.hoehe < 64;
+      engHinweis.hidden = !eng;
+      engHinweis.textContent = eng ? (hochkant ? "Für größere Plätze das iPad quer halten." : "Der Raum ist sehr groß – die Plätze sind kleiner als üblich. Namen werden gekürzt, bleiben aber lesbar.") : "";
     });
     return h(
       "div",
       { class: "sb-sitzplan" },
-      h("div", { class: "sp-raster-bereich" }, ansicht),
+      h("div", { class: "sp-raster-bereich sb-raster" }, ansicht),
+      engHinweis,
       sitz.ohnePlatz.length
         ? h(
             "div",

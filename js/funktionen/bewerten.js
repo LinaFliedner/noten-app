@@ -83,6 +83,26 @@ export function markierung(p) {
   return teile.length ? h("span", { class: "markierung" }, teile) : null;
 }
 
+/**
+ * Inhalt eines Sitzplatzes in der Schnellbewertung (unter dem Namen):
+ * ein fester Bereich für den Smiley (ohne Bewertung ein dezenter Platzhalter – nichts springt)
+ * und kleine Zeichen in den unteren Ecken: links „Material fehlt“, rechts „x e/u“ oder Verspätung.
+ */
+export function platzMarkierung(p = {}) {
+  const fehlt = p.anwesenheit === "e" || p.anwesenheit === "u";
+  return h(
+    "span",
+    { class: "sb-platz" },
+    h("span", { class: "sb-smiley-feld" }, p.leistung && !fehlt ? leistungZeichen(p.leistung) : h("span", { class: "sb-smiley-platzhalter" + (fehlt ? " leer" : ""), "aria-hidden": "true" })),
+    p.material ? h("span", { class: "sb-ecke unten-links", title: "Material fehlt", "aria-label": "Material fehlt" }, symbol("material")) : null,
+    fehlt
+      ? h("span", { class: "sb-ecke unten-rechts mk-fehlt", "aria-label": p.anwesenheit === "e" ? "fehlt entschuldigt" : "fehlt unentschuldigt" }, "x", h("small", {}, p.anwesenheit))
+      : p.anwesenheit === "v"
+        ? h("span", { class: "sb-ecke unten-rechts mk-spaet", "aria-label": `${p.minuten} Minuten verspätet` }, symbol("uhr"), String(p.minuten || ""))
+        : null
+  );
+}
+
 export const fehltKlasse = (p) => (p && (p.anwesenheit === "e" || p.anwesenheit === "u") ? "fehlt" : "");
 
 // ---------- Das Pop-up am Platz ----------
