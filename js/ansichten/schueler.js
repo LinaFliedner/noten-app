@@ -18,6 +18,7 @@ import { jetzt } from "../kern/zeit.js";
 import { leistungZeichen, leistungZaehlung } from "../funktionen/leistungsanzeige.js";
 import * as bw from "../speicher/bewertung.js";
 import { oeffnePopup } from "../kern/popup.js";
+import { beobachtungenInhalt } from "./beobachtungenperson.js";
 
 /** „Noten“ pro Kurs (laufendes Halbjahr) – aus der zentralen Notenberechnung. Nur hier, nie in Listen oder im Sitzplan. */
 function notenKarte(z, p, sj) {
@@ -489,11 +490,7 @@ function schuelerSeite(ziel, id, sj) {
     zuklappbar("Unterstützung und Organisation", "Sensible Angaben", unterstuetzungInhalt),
     mitarbeitKarte(z, p, sj),
     notenKarte(z, p, sj),
-    h(
-      "section",
-      { class: "karte" },
-      ueberschrift("Bald", "Beobachtungen", "h2"),
-      h("div", { class: "platzhalter-flaeche" }, "Dieser Bereich folgt bald.")
-    )
+    // Pädagogische Beobachtungen: zugeklappt, keine Leistung, nie in Listen oder im Sitzplan
+    zuklappbar("Beobachtungen", "Arbeits- und Sozialverhalten", beobachtungenInhalt(p, sj, { lesen }))
   );
 }

@@ -17,7 +17,7 @@ Adresse: **https://linafliedner.github.io/noten-app/**
 
 Wichtig: Die App auf dem Home-Bildschirm hat einen eigenen, dauerhaften Speicher. Daten, die im normalen Safari-Tab eingegeben werden, sind dort nicht zu sehen.
 
-## Was die App kann (Stand 0.5.0)
+## Was die App kann (Stand 0.6.0)
 
 - **Schuljahre** mit zwei Halbjahren, Ferien und freien Tagen. Genau ein Schuljahr ist aktiv; frühere Schuljahre bleiben im Archiv lesbar.
 - **Kurse** (Sek I und Sek II) mit Kursart, Kursfarbe und – in Sek II – Belegung (LK1, LK2, AB3, AB4, Schriftlich, Mündlich).
@@ -29,7 +29,8 @@ Wichtig: Die App auf dem Home-Bildschirm hat einen eigenen, dauerhaften Speicher
 - **Schnellbewertung** mit fünf Stufen (1 · 2 · 3 · 4 · 5) als Smileys oder Ziffern, „fehlt“ (graues X), „Material fehlt“, Ausfall. Gespeichert wird einmal pro Tipp, mit Rückgängig. Fehlzeiten selbst werden in Untis geführt.
 - **Verlauf** pro Kurs, „Mitarbeit“ auf der Schülerseite, Erinnerung „Stunde bewerten“ im gemeinsamen Erinnerungs-Pop-up.
 - **Noten**: Einzelleistungen, Bereiche und Gewichtungen pro Kurs, Sek I mit Tendenzen, Sek II in Punkten, mündliche Note direkt aus der Schnellbewertung, Überschreiben mit ✎, Zeugnisvorschlag, PDF über die Druckfunktion. Eine zentrale Berechnung: `js/speicher/noten.js`. Leere Noten zählen nie als 6 bzw. 0 Punkte.
-- Automatische Tests der Notenberechnung: `node werkzeuge/tests/noten-test.mjs`.
+- **Beobachtungen** (Arbeits- und Sozialverhalten): eigene Bibliothek mit Kategorien, Stärken (＋) und Entwicklungsbereichen (△); Erfassung in der Schnellbewertung über „Beobachtung ＋“, auch für mehrere Personen gleichzeitig („Mehrere auswählen“, langes Drücken = ganzer Tisch); Übersicht auf der Schülerseite (zugeklappt) und pro Kurs; Feedbackbögen als PDF (eine Person oder ganzer Kurs). Beobachtungen sind keine Leistung und fließen nie in Noten ein. Eine zentrale Auswertung: `js/speicher/beobachtungen.js`. Keine KI, keine Textgenerierung.
+- Automatische Tests: `node werkzeuge/tests/noten-test.mjs` und `node werkzeuge/tests/beobachtungen-test.mjs`.
 
 ## Sicherheit in Kürze
 
@@ -80,6 +81,11 @@ Zum Testen lässt sich lokal ein Datum (und eine Uhrzeit) vorgeben: `http://loca
 | `js/ansichten/schnellbewertung.js` | Schnellbewertung (Sitzplan und Liste) |
 | `js/ansichten/verlauf.js` | Verlauf und Fehlzeiten eines Kurses |
 | `js/funktionen/bewerten.js` | Pop-up am Platz, Markierungen, Speichern mit Rückgängig |
+| `js/speicher/beobachtungen.js` | **die** zentrale Auswertung der Beobachtungen (Bibliothek, Zählungen, Häufigkeiten, Vorauswahl) |
+| `js/funktionen/beobachten.js` | Beobachtungsauswahl (eine oder mehrere Personen) und Abschnitt im Pop-up am Platz |
+| `js/ansichten/beobachtungen.js` | Bereich Beobachtungen: Einstieg, Kursübersicht, Bibliothek |
+| `js/ansichten/beobachtungenperson.js` | Abschnitt „Beobachtungen“ auf der Schülerseite |
+| `js/ansichten/feedback.js` | Feedbackbogen (Person oder ganzer Kurs) mit Vorschau und PDF |
 | `js/kern/ziehen.js` | Ziehen und Ablegen mit Finger und Maus |
 | `js/funktionen/entwurf.js` | Entwürfe: Nachfrage beim Verlassen, Rettung über die automatische Sperre |
 | `js/ansichten/` | Bildschirme (Einrichtung, Sperre, Start, Schuljahr, Kurse, Schüler, Stundenplan, Einstellungen, Seitenleiste) |

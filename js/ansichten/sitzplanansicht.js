@@ -86,7 +86,7 @@ function spuren(ergebnis, zuschnitt) {
   return { xs: bereich(bx, rx), ys: bereich(by, ry) };
 }
 
-export function sitzplanAnsicht(ergebnis, { blickrichtung: richtung = blickrichtung(), modus = "anzeige", beiPlatzTipp = null, platzZusatz = null, platzKlasse = null, hervorheben = null, passend = false, reserve = 24, ausgewaehlt = null, kursFarbe = null, zuschnitt = false, maxZelle = 80, startZelle = null } = {}) {
+export function sitzplanAnsicht(ergebnis, { blickrichtung: richtung = blickrichtung(), modus = "anzeige", beiPlatzTipp = null, beiPlatzLangDruck = null, platzZusatz = null, platzKlasse = null, hervorheben = null, passend = false, reserve = 24, ausgewaehlt = null, kursFarbe = null, zuschnitt = false, maxZelle = 80, startZelle = null } = {}) {
   const vorne = richtung === "vorne";
   // Von vorne wird alles um 180° gedreht (Reihenfolge der Spalten und Reihen umgekehrt), Schrift bleibt lesbar.
   const { xs, ys } = spuren(ergebnis, zuschnitt);
@@ -160,7 +160,34 @@ export function sitzplanAnsicht(ergebnis, { blickrichtung: richtung = blickricht
       },
       inhalt
     );
-    if (tippbar) el.addEventListener("click", () => beiPlatzTipp(p, el));
+    if (tippbar) {
+      // Langes Drücken (z. B. ganzen Tisch auswählen): danach wird der Klick nicht mehr ausgewertet
+      let lang = false;
+      if (beiPlatzLangDruck) {
+        let timer = null;
+        let start = null;
+        const stopp = () => (clearTimeout(timer), (timer = null));
+        el.addEventListener("pointerdown", (ev) => {
+          lang = false;
+          start = [ev.clientX, ev.clientY];
+          stopp();
+          timer = setTimeout(() => {
+            lang = true;
+            timer = null;
+            beiPlatzLangDruck(p, el);
+          }, 550);
+        });
+        el.addEventListener("pointermove", (ev) => start && Math.hypot(ev.clientX - start[0], ev.clientY - start[1]) > 10 && stopp());
+        el.addEventListener("pointerup", stopp);
+        el.addEventListener("pointercancel", stopp);
+        el.addEventListener("pointerleave", stopp);
+        el.addEventListener("contextmenu", (ev) => ev.preventDefault());
+      }
+      el.addEventListener("click", () => {
+        if (lang) return void (lang = false);
+        beiPlatzTipp(p, el);
+      });
+    }
     flaeche.append(el);
   }
 

@@ -1333,3 +1333,108 @@ html.zieht, html.zieht * { cursor: grabbing !important; user-select: none; -webk
 /* Fünf Smileys: das Pop-up am Platz wird schmaler */
 .popup-verankert .popup.bewertungs-popup, .popup.bewertungs-popup { max-width: 360px; min-width: 320px; }
 @media (max-width: 834px) and (orientation: portrait) { .popup-verankert .popup.bewertungs-popup, .popup.bewertungs-popup { min-width: 0; max-width: none; } }
+
+/* ===================== Beobachtungen (Auftrag 6) ===================== */
+/* ＋ Stärke / △ Entwicklungsbereich: nur Zeichen und sehr dezente Fläche, keine Ampelfarben */
+.bo-zeichen { display: inline-block; min-width: 1.1em; text-align: center; font-weight: 700; color: var(--text-leise); }
+.bo-chip { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; font-weight: 400; text-align: left; }
+.bo-chip.bo-staerke { background: #f6f8f2; }
+.bo-chip.bo-entwicklung { background: #f8f6f1; }
+.bo-chip[aria-pressed="true"] { background: var(--karte); border-color: var(--text); box-shadow: inset 0 0 0 1.5px var(--text); color: var(--text); font-weight: 400; }
+.bo-chip.gerade-gespeichert { border-color: var(--salbei-dunkel); box-shadow: inset 0 0 0 2px var(--salbei-dunkel); }
+.bo-chips { gap: 6px; }
+.bo-gruppe-titel { margin: var(--a3) 0 var(--a1); font-size: var(--groesse-klein); font-weight: 600; color: var(--text-leise); }
+.bo-reiter { gap: 6px; }
+.bo-reiter .chip { min-height: 36px; }
+.popup.beobachtungs-popup { max-width: 640px; width: min(640px, 96vw); }
+.bo-zusatz { margin-top: var(--a3); font-size: var(--groesse-klein); }
+.bo-zusatz summary { cursor: pointer; color: var(--text-leise); min-height: 32px; line-height: 32px; }
+.bo-zusatz input { width: 100%; margin: var(--a1) 0; }
+/* Abschnitt im Pop-up am Platz: zurückhaltend */
+.bo-abschnitt { border-top: 1px dashed var(--kante); padding-top: var(--a2); display: flex; flex-direction: column; gap: var(--a1); }
+.bo-hinzu { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 var(--a3); border: 1px dashed var(--kante-stark); border-radius: 999px; background: none; color: var(--text-leise); font: inherit; font-size: var(--groesse-klein); cursor: pointer; }
+.bo-hinzu .symbol { width: 15px; height: 15px; }
+.bo-stunde-liste { list-style: none; margin: 0; padding: 0; font-size: var(--groesse-klein); }
+.bo-stunde-liste li { display: flex; align-items: center; gap: 6px; min-height: 36px; }
+.bo-stunde-liste li > span:nth-child(2) { flex: 1; }
+.klein-knopf { width: 36px; height: 36px; min-width: 36px; }
+.klein-knopf .symbol { width: 15px; height: 15px; }
+/* Neutraler Stift „Beobachtung notiert“ */
+.bo-punkt { display: inline-flex; color: var(--text-leise); }
+.bo-punkt .symbol { width: 12px; height: 12px; }
+.sb-zeichen .bo-punkt, .namenskarte .bo-punkt { margin-left: 4px; }
+/* Auswahlmodus „Mehrere auswählen“ */
+.chip-auswahl { display: inline-flex; align-items: center; gap: 4px; }
+.chip-auswahl .symbol { width: 15px; height: 15px; }
+.sb-auswahl-band { background: var(--himmel); color: var(--himmel-dunkel); border: 1px solid var(--himmel-kante); border-radius: var(--radius-klein); padding: var(--a2) var(--a3); margin-bottom: var(--a2); }
+.sb-auswahl-leiste { position: sticky; bottom: var(--a3); z-index: 5; display: flex; align-items: center; gap: var(--a4); flex-wrap: wrap; margin-top: var(--a3); padding: var(--a2) var(--a4); background: var(--karte); border: 1px solid var(--kante-stark); border-radius: var(--radius); box-shadow: var(--schatten-popup); }
+.sb-auswahl-anzahl { font-weight: 600; }
+.sp-bewertung .sp-platz.auswahl-an, .namenskarte.auswahl-an { outline: 3px solid var(--himmel-dunkel); outline-offset: -3px; background: var(--himmel) !important; }
+.sb-liste li.auswahl-an { background: var(--himmel); }
+.sb-auswahl-zeile { display: flex; align-items: center; gap: var(--a3); width: 100%; min-height: 48px; border: none; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; padding: 0; }
+.sb-auswahl-zeile .haken-kasten .symbol { opacity: 0; }
+.sb-auswahl-zeile[aria-pressed="true"] .haken-kasten { background: var(--himmel-dunkel); border-color: var(--himmel-dunkel); color: #fff; }
+.sb-auswahl-zeile[aria-pressed="true"] .haken-kasten .symbol { opacity: 1; }
+.sp-bewertung .sp-platz { -webkit-touch-callout: none; user-select: none; }
+
+/* ---------- Beobachtungen: Übersichten ---------- */
+.bo-tabelle .bo-kopf { white-space: normal; min-width: 96px; max-width: 120px; font-size: 12px; line-height: 1.2; }
+.bo-zelle { padding: 0 8px; white-space: nowrap; }
+.bo-zahl { display: inline-flex; align-items: center; gap: 2px; }
+.bo-leer { color: var(--text-sehr-leise); }
+.bo-keine { display: block; margin-top: -10px; padding-bottom: 6px; font-size: 11px; }
+.bo-liste li { align-items: center; }
+.bo-liste-text { display: inline-flex; gap: 6px; align-items: baseline; flex: 1; }
+.bo-filter { display: flex; flex-direction: column; gap: var(--a2); margin-bottom: var(--a2); }
+.bo-haeufigste { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--a4); }
+.bo-entwicklung, .bo-verlauf { margin-top: var(--a3); }
+.bo-entwicklung summary, .bo-verlauf summary { cursor: pointer; min-height: 40px; line-height: 40px; font-weight: 600; color: var(--text-leise); }
+.bo-bib-spalten { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--a4); }
+.bo-bib-liste li.ausgeblendet, .bo-bib-karte.ausgeblendet .titel { color: var(--text-sehr-leise); }
+.bo-bib-karte.ausgeblendet { opacity: 0.8; }
+
+/* ---------- Feedbackbogen ---------- */
+.fb-raster { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--a4); align-items: start; }
+@media (max-width: 1000px) { .fb-raster { grid-template-columns: 1fr; } }
+.fb-zeile { width: 100%; min-height: 44px; }
+.fb-zeile-text { flex: 1; }
+.fb-anzahl { font-size: var(--groesse-klein); white-space: nowrap; }
+.fb-gruppe { margin-bottom: var(--a2); }
+.fb-auswahl textarea { width: 100%; font: inherit; font-size: var(--groesse-eingabe); }
+.fb-blaettern { display: flex; align-items: center; gap: var(--a3); }
+.fb-blaettern-name { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--a2); }
+.fb-export { margin-top: var(--a4); }
+.fb-vorschau { background: #fff; border: 1px solid var(--kante); border-radius: var(--radius-klein); padding: 18px 20px; box-shadow: var(--schatten); }
+.fb-leer { color: var(--text-sehr-leise); font-style: italic; }
+/* Die Seite selbst (Vorschau, Messen und Druck) */
+.fb-seite { font-family: var(--schrift-text); color: #000; font-size: 11pt; line-height: 1.35; }
+.fb-seite-vorschau { font-size: 10pt; }
+.fb-kopf { display: flex; justify-content: space-between; gap: 6mm; align-items: flex-start; border-bottom: 0.75pt solid #999; padding-bottom: 3mm; margin-bottom: 4mm; }
+.fb-titel { display: flex; flex-direction: column; }
+.fb-kicker { font-family: var(--schrift-kicker); color: var(--terrakotta); font-size: 1.3em; line-height: 1.1; }
+.fb-haupttitel { font-family: var(--schrift-titel); font-size: 2em; line-height: 1.3; }
+.fb-angaben { display: grid; grid-template-columns: auto auto; gap: 0.5mm 3mm; margin: 0; font-size: 0.85em; }
+.fb-angaben dt { color: #555; }
+.fb-angaben dd { margin: 0; }
+.fb-abschnitt { margin-bottom: 4mm; break-inside: avoid; }
+.fb-abschnitt h3 { font-size: 1.1em; margin: 0 0 1.5mm; }
+.fb-abschnitt ul { margin: 0; padding-left: 5mm; }
+.fb-abschnitt li { margin-bottom: 0.8mm; }
+.fb-zeichen { display: inline-block; width: 1.2em; text-align: center; }
+.fb-frei p { margin: 0; white-space: pre-wrap; }
+.fb-mitarbeit li { display: flex; align-items: center; gap: 2mm; list-style: none; margin-left: -5mm; }
+.fb-mitarbeit .leistung-zaehlung { display: inline-flex; gap: 3mm; }
+.fb-unterschriften { display: flex; gap: 10mm; margin-top: 12mm; }
+.fb-unterschrift { flex: 1; border-top: 0.75pt solid #000; padding-top: 1mm; font-size: 0.8em; color: #333; }
+/* Messen: gleiche Breite und Höhe wie die bedruckbare Fläche (A4 hoch, Rand 14 mm) */
+.fb-messen { position: fixed; left: -10000px; top: 0; width: 182mm; height: 269mm; overflow: hidden; visibility: hidden; }
+@media print {
+  html.druck-aktiv #druckbereich.fb-druck .fb-seite { break-after: page; page-break-after: always; }
+  html.druck-aktiv #druckbereich.fb-druck .fb-seite:last-child { break-after: auto; page-break-after: auto; }
+}
+.bo-zeichen { line-height: 1; }
+.bo-zeichen.bo-entwicklung { font-size: 0.9em; transform: translateY(-0.08em); }
+.bo-chip { height: auto; padding-top: 6px; padding-bottom: 6px; line-height: 1.25; }
+.bo-tabelle .bo-kopf { hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; }
+.bo-zahl { align-items: baseline; }
+.bo-zeichen.bo-entwicklung { font-size: 0.85em; transform: none; }

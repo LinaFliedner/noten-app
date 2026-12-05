@@ -97,5 +97,23 @@ export function anliegend(raum, tisch) {
   return { oben: hat(0, -1), unten: hat(0, 1), links: hat(-1, 0), rechts: hat(1, 0) };
 }
 
+/** Alle Tische, die mit diesem Tisch direkt zusammenstehen (Gruppentisch), einschließlich ihm selbst. */
+export function tischGruppe(tische, tischId) {
+  const belegt = new Map();
+  for (const t of tische) for (const c of zellen(t)) belegt.set(`${c.x},${c.y}`, t.id);
+  const gruppe = new Set([tischId]);
+  const offen = [tischId];
+  while (offen.length) {
+    const t = tische.find((x) => x.id === offen.pop());
+    if (!t) continue;
+    for (const c of zellen(t))
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const n = belegt.get(`${c.x + dx},${c.y + dy}`);
+        if (n && !gruppe.has(n)) gruppe.add(n), offen.push(n);
+      }
+  }
+  return gruppe;
+}
+
 export const aktiveRaeume = (z) => z.raeume.filter((r) => !r.geloescht).sort((a, b) => a.name.localeCompare(b.name, "de", { numeric: true }));
 export const raum = (z, id) => z.raeume.find((r) => r.id === id) || null;

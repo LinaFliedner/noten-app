@@ -167,6 +167,22 @@ Voraussetzung: iPadOS 18 oder neuer, Touch ID oder Face ID ist in den iPad-Einst
 - [ ] 93. „Zur besseren Note“ (2–3 → 2, 3–4 → 3) oder „Zur schlechteren Note“ (2–3 → 3, 3–4 → 4) wählen. Danach zeigen Sitzplan, Liste und Verlauf nur noch die fünf Smileys. Unter Einstellungen → Sicherungspunkte steht „Vor Umwandlung der Zwischenstufen“.
 - [ ] 94. Smileys sind scharf: auf dem Sitzplatz klein (ca. 28 px), im Pop-up und in der Liste 40 px.
 
+## W. Beobachtungen und Feedbackbogen (Version 0.6.0)
+
+- [ ] 95. Seitenleiste → Beobachtungen: Karten pro Kurs mit Anzahl im Quartal und „… Personen ohne Beobachtung“.
+- [ ] 96. Schnellbewertung → Platz antippen → unten „Beobachtung ＋“ → oben „Häufig“, darunter Kategorien. Chip antippen: „Gespeichert …“ mit Rückgängig, die Auswahl bleibt offen. Gleichen Chip noch einmal: „Bereits eingetragen“. „Fertig“ schließt.
+- [ ] 97. „Zusatz (optional)“ aufklappen, ein paar Wörter eintippen, dann Chip antippen → der Zusatz steht im Pop-up am Platz.
+- [ ] 98. Auf dem Platz erscheint unten rechts ein kleiner Stift (ohne Hinweis auf Stärke oder Entwicklungsbereich). Name und Smiley bleiben sichtbar. Im Pop-up lässt sich die Beobachtung mit × entfernen.
+- [ ] 99. „Mehrere auswählen“: Band „Auswahlmodus – Smileys pausiert“. Plätze antippen, lange drücken wählt den ganzen Tisch bzw. Gruppentisch. Unten „4 ausgewählt · Beobachtung ＋ · Abbrechen“. Eine Beobachtung für alle speichern, Rückgängig nimmt alle zurück.
+- [ ] 100. Listenansicht: „…“ zeigt „Beobachtung ＋“; im Auswahlmodus ganze Zeilen antippen.
+- [ ] 101. Schülerseite → „Beobachtungen“ ist zugeklappt. Aufklappen: Zeitraum und Kurs, je Kategorie ＋/△, häufigste Kurzbeobachtungen, Entwicklung über Quartale, Verlauf mit „…“ (Zusatz ändern, löschen mit Rückgängig).
+- [ ] 102. Kursseite → „Beobachtungen“: Tabelle Personen × Kategorien, Namensspalte bleibt beim Wischen stehen, Zelle antippen zeigt die Beobachtungen, Hinweis auf Personen ohne Beobachtung.
+- [ ] 103. Schülerseite → „Feedbackbogen erstellen“: Zeitraum, Kurs, Empfänger (Du-Form oder Eltern), Schwelle. Zeilen an-/abwählen, „Weitere ergänzen“, Freitext, „Mitarbeit einfügen“. Die Vorschau zeigt keine Häufigkeiten.
+- [ ] 104. „PDF erstellen“ → Hinweis „nicht verschlüsselt“ → Drucken-Fenster → Teilen-Symbol → In Dateien sichern. DIN A4 hoch.
+- [ ] 105. Kursübersicht → „Feedbackbögen für alle“ → Einstellungen → Durchsicht mit ‹ ›. Personen ohne Beobachtungen sind markiert und standardmäßig ohne Seite. Ergebnis: eine PDF, eine Seite pro Person.
+- [ ] 106. Einstellungen → Beobachtungen: Bibliothek bearbeiten (hinzufügen, umbenennen mit Hinweis „Wird auch bei … früheren Beobachtungen geändert“, verschieben, ausblenden; verwendete Einträge haben kein „Löschen“), Schwelle, Name für den PDF-Kopf, Unterschriftszeilen, „Häufig“ automatisch oder fest.
+- [ ] 107. Noten eines Kurses vor und nach dem Erfassen von Beobachtungen vergleichen: unverändert.
+
 ## Nach dem Test
 
 Wenn du die Test-Einrichtung löschen und mit echten Daten neu beginnen willst: App-Symbol lange drücken → „App entfernen“. Dabei werden alle Daten **dieser** App gelöscht. Den Passkey „Noten-App“ kannst du unter Einstellungen → Passwörter löschen.

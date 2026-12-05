@@ -18,6 +18,8 @@ import { angezeigtesSchuljahr } from "./schuljahrwahl.js";
 import { ohneSchuljahr } from "./kurse.js";
 import { leistungZeichen, leistungBeschriftung, fehltZeichen } from "../funktionen/leistungsanzeige.js";
 import { aendern, rueckgaengig, kannRueckgaengig, markierung, platzMarkierung, fehltKlasse, bewertungsPopup } from "../funktionen/bewerten.js";
+import { beobachtungsAuswahl, beobachtetZeichen } from "../funktionen/beobachten.js";
+import { tischGruppe } from "../speicher/raeume.js";
 
 export const adresseVon = (stunde) => `#/schnellbewertung/${stunde.kurs}/${stunde.datum}/${stunde.stunden[0]}` + (stunde.zusaetzlich ? `/${stunde.stunden.join("-")}` : "");
 
@@ -46,6 +48,11 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
 
   const kopfZeile = h("div", { class: "sb-kopfzeile" });
   const status = h("p", { class: "sb-status", role: "status" });
+  // „Mehrere auswählen“: Auswahl nur im Arbeitsspeicher; Smileys sind solange pausiert.
+  // Wird beim Neuaufbau der Seite (z. B. nach dem Entsperren) zurückgesetzt.
+  let auswahl = null;
+  const band = h("div", { class: "sb-auswahl-band", hidden: true });
+  const auswahlLeiste = h("div", { class: "sb-auswahl-leiste", hidden: true });
   const flaeche = h("div", { class: "sb-flaeche" });
   const leiste = h("div", { class: "sb-leiste" });
 
@@ -68,8 +75,10 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
     ),
     tagInfo.art === "ferien" || tagInfo.art === "frei" ? hinweis(`${tagInfo.name}: An diesem Tag ist eigentlich kein Unterricht. Bewerten ist trotzdem möglich.`, { art: "hinweis-butter" }) : null,
     lesen ? h("p", { class: "klein leise" }, "Archiviert – nur lesen.") : null,
+    band,
     h("div", { class: "sb-zeile" }, leiste, status),
-    flaeche
+    flaeche,
+    auswahlLeiste
   );
 
   // Kopfzeile: ‹ Datum · Stunde · Raum ›
@@ -100,6 +109,8 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
   function zeichne() {
     const e = eintrag();
     const daten = (e && e.eintraege) || {};
+    const beobachtet = (pid) => !!(e && e.beobachtungen && e.beobachtungen[pid] && e.beobachtungen[pid].length);
+    zeichneAuswahl();
     // Fortschritt
     let bewertet = 0, fehlen = 0;
     for (const p of personen) {
@@ -110,6 +121,8 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
     ersetze(status, `${bewertet} von ${personen.length} bewertet · ${fehlen} ${fehlen === 1 ? "fehlt" : "fehlen"}`);
 
     if (e && e.ausgefallen) {
+      auswahl = null;
+      zeichneAuswahl();
       ersetze(leiste);
       ersetze(
         flaeche,
@@ -137,6 +150,14 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
           h("button", { type: "button", class: "chip", "aria-pressed": String(modus === w), disabled: w === "sitzplan" && !mitSitzplan, onclick: () => tresor.ansichtMerken(kurs.id, w).then(zeichne) }, t)
         )
       ),
+      lesen || !personen.length
+        ? null
+        : h(
+            "button",
+            { type: "button", class: "chip chip-auswahl", "aria-pressed": String(!!auswahl), onclick: () => ((auswahl = auswahl ? null : new Set()), zeichne()) },
+            symbol("haken"),
+            "Mehrere auswählen"
+          ),
       modus === "liste" && mitSitzplan
         ? h("label", { class: "haken-zeile klein" }, (() => {
             const c = h("input", { type: "checkbox", checked: listeSortierung.nachSitzplan, onchange: (ev) => ((listeSortierung.nachSitzplan = ev.target.checked), zeichne()) });
@@ -151,21 +172,60 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
         flaeche,
         h("div", { class: "sitzplan-leer" }, h("p", {}, "Für diesen Kurs gibt es noch keinen Sitzplan" + (raumObj ? ` in Raum ${raumObj.name}` : "") + "."), lesen ? null : h("div", { class: "aktionen" }, textlink("Sitzplan anlegen", () => (location.hash = raumObj ? `#/sitzplan/${kurs.id}/${raumObj.id}` : `#/sitzplan/${kurs.id}`))))
       );
-      flaeche.append(listeAnsicht(daten));
+      flaeche.append(listeAnsicht(daten, beobachtet));
       return;
     }
-    ersetze(flaeche, modus === "liste" ? listeAnsicht(daten) : sitzplanBereich(daten));
+    ersetze(flaeche, modus === "liste" ? listeAnsicht(daten, beobachtet) : sitzplanBereich(daten, beobachtet));
+  }
+
+  // ---------- Auswahlmodus ----------
+  const ausgewaehlt = (pid) => !!(auswahl && auswahl.has(pid));
+  function umschalten(pid) {
+    if (auswahl.has(pid)) auswahl.delete(pid);
+    else auswahl.add(pid);
+    zeichne();
+  }
+  /** Langes Drücken auf einen Platz: ganzen Tisch bzw. Gruppentisch auswählen (oder wieder abwählen). */
+  function tischWaehlen(platz) {
+    if (!auswahl || !platz.tisch) return;
+    const gruppe = tischGruppe(sitz.tische, platz.tisch);
+    const pids = sitz.plaetze.filter((x) => x.person && gruppe.has(x.tisch)).map((x) => x.person.id);
+    const alleDrin = pids.every((pid) => auswahl.has(pid));
+    for (const pid of pids) alleDrin ? auswahl.delete(pid) : auswahl.add(pid);
+    if (navigator.vibrate) navigator.vibrate(15);
+    zeichne();
+  }
+  function zeichneAuswahl() {
+    band.hidden = !auswahl;
+    auswahlLeiste.hidden = !auswahl;
+    if (!auswahl) return;
+    ersetze(band, h("strong", {}, "Auswahlmodus – Smileys pausiert"), h("span", { class: "klein" }, " Plätze antippen. Lange drücken wählt den ganzen Tisch bzw. Gruppentisch."));
+    const n = auswahl.size;
+    ersetze(
+      auswahlLeiste,
+      h("span", { class: "sb-auswahl-anzahl" }, `${n} ausgewählt`),
+      (() => {
+        const k = knopfHaupt("Beobachtung ＋", () => {
+          const liste = personen.filter((p) => auswahl.has(p.id));
+          if (liste.length) beobachtungsAuswahl(stunde, liste, zeichne);
+        });
+        k.disabled = !n;
+        return k;
+      })(),
+      textlink("Abbrechen", () => ((auswahl = null), zeichne()), { pfeil: false, klasse: "textlink-leise" })
+    );
   }
 
   const hatEintraegeText = (e) => (b.hatEintraege(e) ? h("p", { class: "klein leise" }, "Die Einträge dieser Stunde bleiben gespeichert, zählen aber nicht, solange sie als ausgefallen markiert ist.") : null);
 
   function tippen(person, anker) {
     if (lesen) return;
+    if (auswahl) return umschalten(person.id);
     bewertungsPopup(stunde, person, anker, zeichne);
   }
 
   // ---------- Sitzplanansicht ----------
-  function sitzplanBereich(daten) {
+  function sitzplanBereich(daten, beobachtet) {
     const hochkant = window.matchMedia("(max-width: 900px), (orientation: portrait)").matches;
     // Zugeschnitten auf die belegte Fläche (reine Anzeige), damit Name und Smiley groß genug sind
     const ansicht = sitzplanAnsicht(sitz, {
@@ -177,8 +237,9 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
       startZelle: letzteZelle,
       reserve: sitz.ohnePlatz.length ? (hochkant ? 96 : 78) : 20,
       beiPlatzTipp: (p, el) => p.person && tippen(p.person, el),
-      platzZusatz: (p) => p.person && platzMarkierung(daten[p.person.id]),
-      platzKlasse: (p) => p.person && fehltKlasse(daten[p.person.id]),
+      beiPlatzLangDruck: (p) => auswahl && tischWaehlen(p),
+      platzZusatz: (p) => p.person && platzMarkierung(daten[p.person.id], { beobachtet: beobachtet(p.person.id) }),
+      platzKlasse: (p) => p.person && [fehltKlasse(daten[p.person.id]), ausgewaehlt(p.person.id) ? "auswahl-an" : ""].join(" "),
     });
     const engHinweis = h("p", { class: "klein leise sb-eng", hidden: true });
     ansicht.addEventListener("zellgroesse", (ev) => {
@@ -198,7 +259,7 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
             { class: "sb-ohne-platz" },
             h("span", { class: "klein leise" }, "Ohne Platz:"),
             sitz.ohnePlatz.map((p) =>
-              h("button", { type: "button", class: `namenskarte kf-${kurs.farbe} ${fehltKlasse(daten[p.id])}`, onclick: (ev) => tippen(p, ev.currentTarget) }, p.anzeige, markierung(daten[p.id]))
+              h("button", { type: "button", class: `namenskarte kf-${kurs.farbe} ${fehltKlasse(daten[p.id])}${ausgewaehlt(p.id) ? " auswahl-an" : ""}`, "aria-pressed": auswahl ? String(ausgewaehlt(p.id)) : null, onclick: (ev) => tippen(p, ev.currentTarget) }, p.anzeige, markierung(daten[p.id]), beobachtet(p.id) ? beobachtetZeichen() : null)
             )
           )
         : null
@@ -206,7 +267,7 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
   }
 
   // ---------- Listenansicht: Knöpfe direkt in der Zeile ----------
-  function listeAnsicht(daten) {
+  function listeAnsicht(daten, beobachtet) {
     let liste = [...personen];
     const name = (p) => vollName.get(p.id);
     liste.sort((a, b2) => name(a).nachname.localeCompare(name(b2).nachname, "de") || name(a).vorname.localeCompare(name(b2).vorname, "de"));
@@ -221,10 +282,23 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
       liste.map((p) => {
         const d = daten[p.id] || {};
         const fehlt = b.fehlt(d);
+        const zeichen = h("span", { class: "sb-zeichen" }, markierung({ material: d.material }), beobachtet(p.id) ? beobachtetZeichen() : null);
+        if (auswahl)
+          // Auswahlmodus: ganze Zeile antippen, Smileys pausiert
+          return h(
+            "li",
+            { class: (fehlt ? "fehlt " : "") + (ausgewaehlt(p.id) ? "auswahl-an" : "") },
+            h(
+              "button",
+              { type: "button", class: "sb-auswahl-zeile", "aria-pressed": String(ausgewaehlt(p.id)), onclick: () => umschalten(p.id) },
+              h("span", { class: "haken-kasten" }, symbol("haken")),
+              h("span", { class: "sb-name" }, h("span", {}, h("strong", {}, name(p).nachname), name(p).vorname ? `, ${name(p).vorname}` : ""), zeichen)
+            )
+          );
         return h(
           "li",
           { class: fehlt ? "fehlt" : "" },
-          h("span", { class: "sb-name" }, h("span", {}, h("strong", {}, name(p).nachname), name(p).vorname ? `, ${name(p).vorname}` : ""), h("span", { class: "sb-zeichen" }, markierung({ material: d.material }))),
+          h("span", { class: "sb-name" }, h("span", {}, h("strong", {}, name(p).nachname), name(p).vorname ? `, ${name(p).vorname}` : ""), zeichen),
           h(
             "span",
             { class: "leistungs-knoepfe" },
@@ -248,7 +322,7 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
                   )
                 )
           ),
-          lesen ? null : h("button", { type: "button", class: "symbolknopf", "aria-label": `Fehlt und Material: ${p.anzeige}`, onclick: (ev) => tippen(p, ev.currentTarget) }, symbol("mehr"))
+          lesen ? null : h("button", { type: "button", class: "symbolknopf", "aria-label": `Fehlt, Material und Beobachtung: ${p.anzeige}`, onclick: (ev) => tippen(p, ev.currentTarget) }, symbol("mehr"))
         );
       })
     );

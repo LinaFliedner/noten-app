@@ -1,0 +1,4 @@
+/* Feedbackbögen: DIN A4 hoch (wird nur beim Drucken der Feedbackbögen eingebunden). */
+@media print {
+  @page { size: A4 portrait; margin: 14mm; }
+}

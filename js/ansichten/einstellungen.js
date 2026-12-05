@@ -7,6 +7,8 @@ import { FORMAT_VERSION } from "../speicher/format.js";
 import { aktivesSchuljahr } from "../speicher/modell.js";
 import { STANDARD_SMILEY_PUNKTE } from "../speicher/format.js";
 import { LEISTUNGEN } from "../speicher/bewertung.js";
+import * as bo from "../speicher/beobachtungen.js";
+import { beobachtungsChip } from "../funktionen/beobachten.js";
 import { leistungZeichen } from "../funktionen/leistungsanzeige.js";
 import { setzeSitzungsRichtungZurueck } from "./sitzplanansicht.js";
 import { passkeyMoeglich, passkeyFehlertext } from "../speicher/passkey.js";
@@ -87,6 +89,84 @@ function notenKarte(neuZeichnen) {
         )
       )
     )
+  );
+}
+
+function beobachtungenKarte(neuZeichnen) {
+  const z = tresor.daten();
+  const e = bo.einstellungen(z);
+  const speichern = async (neu, nachher = true) => {
+    await tresor.aendern((d) => void (d.einstellungen.beobachtungen = { ...bo.einstellungen(d), ...neu }));
+    if (nachher) neuZeichnen();
+  };
+  const name = h("input", { type: "text", maxlength: "60", placeholder: "z. B. Frau Muster", "aria-label": "Mein Name für den PDF-Kopf" });
+  name.value = e.lehrkraftName || "";
+  name.addEventListener("change", () => speichern({ lehrkraftName: name.value.trim() }, false).then(() => meldung("Gespeichert")));
+  const fest = Array.isArray(e.haeufig);
+  return h(
+    "section",
+    { class: "karte" },
+    ueberschrift("Beobachtungen", "Bibliothek und Feedbackbogen", "h2"),
+    h("div", { class: "aktionen" }, textlink("Bibliothek bearbeiten", () => (location.hash = "#/beobachtungen/bibliothek"))),
+    h("span", { class: "feld-name" }, "Vorauswahl im Feedbackbogen: Kurzbeobachtungen, die mindestens so oft vorkamen"),
+    chipAuswahl([[1, "1-mal"], [2, "2-mal"], [3, "3-mal"]], Number(e.schwelle) || 2, (w) => speichern({ schwelle: w }), { beschriftung: "Schwelle für die Vorauswahl", klasse: "chips-klein" }),
+    h("label", { class: "feld" }, h("span", { class: "feld-name" }, "Mein Name für den PDF-Kopf"), name),
+    h("span", { class: "feld-name" }, "Unterschriftszeilen im Feedbackbogen"),
+    chipAuswahl([["aus", "Aus"], ["lehrkraft", "Lehrkraft"], ["beide", "Lehrkraft und Erziehungsberechtigte"]], e.unterschrift, (w) => speichern({ unterschrift: w }), { beschriftung: "Unterschriftszeilen", klasse: "chips-klein" }),
+    h("span", { class: "feld-name" }, "„Häufig“-Leiste in der Schnellbewertung"),
+    chipAuswahl([["auto", "Automatisch (meistgenutzte)"], ["fest", "Feste Auswahl"]], fest ? "fest" : "auto", (w) => (w === "auto" ? speichern({ haeufig: "auto" }) : haeufigWaehlen(neuZeichnen)), { beschriftung: "Häufig-Leiste", klasse: "chips-klein" }),
+    fest
+      ? h("div", {}, h("p", { class: "klein leise" }, `${bo.haeufig(z).length} von 8 gewählt.`), textlink("Auswahl ändern", () => haeufigWaehlen(neuZeichnen), { pfeil: false }))
+      : null
+  );
+}
+
+/** Feste „Häufig“-Auswahl: bis zu 8 Kurzbeobachtungen antippen. Gespeichert wird erst mit „Übernehmen“. */
+function haeufigWaehlen(neuZeichnen) {
+  const z = tresor.daten();
+  const e = bo.einstellungen(z);
+  const gewaehlt = new Set(Array.isArray(e.haeufig) ? e.haeufig : bo.haeufig(z).map((x) => x.id));
+  const popup = oeffnePopup({ kicker: "Häufig-Leiste", titel: "Bis zu 8 auswählen", breit: true });
+  const zaehler = h("p", { class: "klein leise" });
+  const liste = h("div", {});
+  function zeichne() {
+    zaehler.textContent = `${gewaehlt.size} von 8 gewählt`;
+    ersetze(
+      liste,
+      bo.kategorien(z).map((k) =>
+        h(
+          "div",
+          {},
+          h("p", { class: "bo-gruppe-titel" }, k.name),
+          h(
+            "div",
+            { class: "chips bo-chips" },
+            ["staerke", "entwicklung"].flatMap((art) => bo.eintraegeVon(z, k.id, art)).map((x) =>
+              beobachtungsChip(x, {
+                gedrueckt: gewaehlt.has(x.id),
+                onclick: () => {
+                  if (gewaehlt.has(x.id)) gewaehlt.delete(x.id);
+                  else if (gewaehlt.size < 8) gewaehlt.add(x.id);
+                  else meldung("Höchstens 8.");
+                  zeichne();
+                },
+              })
+            )
+          )
+        )
+      )
+    );
+  }
+  zeichne();
+  anhaengen(popup.koerper, zaehler, liste);
+  anhaengen(
+    popup.fuss,
+    knopfHaupt("Übernehmen", async () => {
+      await tresor.aendern((d) => void (d.einstellungen.beobachtungen = { ...bo.einstellungen(d), haeufig: [...gewaehlt] }));
+      popup.schliessen();
+      neuZeichnen();
+    }),
+    textlink("Abbrechen", () => (popup.schliessen(), neuZeichnen()), { pfeil: false, klasse: "textlink-leise" })
   );
 }
 
@@ -261,7 +341,7 @@ export async function zeigeEinstellungen(ziel, { neuZeichnen }) {
       : h("p", { class: "klein leise" }, "Hinweis: Auf dem Mac läuft die App in Safari. Die Daten hier sind getrennt von denen auf dem iPad gespeichert.")
   );
 
-  anhaengen(ziel, h("div", { class: "raster" }, sicherheit, sicherung), h("div", { class: "raster" }, sicherungspunkte, speicher), h("div", { class: "raster" }, datenschutz, schuljahrKarte()), h("div", { class: "raster" }, erinnerungKarte(neuZeichnen), notenKarte(neuZeichnen)));
+  anhaengen(ziel, h("div", { class: "raster" }, sicherheit, sicherung), h("div", { class: "raster" }, sicherungspunkte, speicher), h("div", { class: "raster" }, datenschutz, schuljahrKarte()), h("div", { class: "raster" }, erinnerungKarte(neuZeichnen), notenKarte(neuZeichnen)), h("div", { class: "raster" }, beobachtungenKarte(neuZeichnen)));
 
   // ---------- Abläufe in Pop-ups ----------
   function codeAendern() {

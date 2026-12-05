@@ -1,7 +1,7 @@
 // Offline-Helfer (Service Worker) der Noten-App.
 // Er speichert die Programmdateien auf dem Gerät, damit die App ohne Netz startet.
 // Er gilt nur für den Pfad /noten-app/ und fasst nur eigene Caches (Präfix „noten-app-“) an.
-// App-Version: 0.5.3
+// App-Version: 0.6.0
 // (Die Zeile oben wird von werkzeuge/version-erhoehen.sh mitgeändert, damit Browser das Update sicher bemerken.)
 
 importScripts("./js/version.js");
@@ -16,6 +16,7 @@ const DATEIEN = [
   "./index.html",
   "./manifest.webmanifest",
   "./css/stil.css",
+  "./css/druck-hoch.css",
   "./fonts/HomemadeApple-Regular.ttf",
   "./fonts/SueEllenFrancisco-Regular.ttf",
   "./icons/favicon.svg",
@@ -43,6 +44,8 @@ const DATEIEN = [
   "./js/speicher/namensliste.js",
   "./js/speicher/raeume.js",
   "./js/speicher/bewertung.js",
+  "./js/speicher/beobachtungen.js",
+  "./js/speicher/beobachtungsstart.js",
   "./js/speicher/noten.js",
   "./js/speicher/sitzplan.js",
   "./js/speicher/passkey.js",
@@ -51,6 +54,7 @@ const DATEIEN = [
   "./js/funktionen/autosperre.js",
   "./js/funktionen/entwurf.js",
   "./js/funktionen/bewerten.js",
+  "./js/funktionen/beobachten.js",
   "./js/funktionen/leistungsanzeige.js",
   "./js/funktionen/notenauswahl.js",
   "./js/funktionen/notendruck.js",
@@ -72,6 +76,9 @@ const DATEIEN = [
   "./js/ansichten/raumeditor.js",
   "./js/ansichten/schnellbewertung.js",
   "./js/ansichten/verlauf.js",
+  "./js/ansichten/beobachtungen.js",
+  "./js/ansichten/beobachtungenperson.js",
+  "./js/ansichten/feedback.js",
   "./js/ansichten/noten.js",
   "./js/ansichten/schueler.js",
   "./js/ansichten/schuljahr.js",

@@ -71,11 +71,22 @@
 //                                 (zur besseren oder schlechteren Note; siehe zwischenstufen.js).
 // einstellungen.noten.smileyPunkte { "1": 14, "2": 11, "3": 8, "4": 5, "5": 2 }
 //
+// Ab Version 7 (pädagogische Beobachtungen – nie Teil der Notenberechnung):
+// beobachtungsBibliothek  { kategorien[] { id, name, ausgeblendet },
+//                           eintraege[]  { id, kategorie, art: "staerke" | "entwicklung", text, ausgeblendet } }
+//                           Gilt für alle Kurse und Schuljahre. Startausstattung beim ersten Start.
+// unterricht…beobachtungen  { <Person-id>: [{ id, eintrag: <Kurzbeobachtungs-id>, zusatz, zeit }] }
+//                           Eigenes Fach der Unterrichtsstunde, getrennt von eintraege (Smiley, fehlt, Material).
+// einstellungen.beobachtungen { schwelle: 1 | 2 | 3, lehrkraftName, unterschrift: "aus" | "lehrkraft" | "beide",
+//                               haeufig: "auto" | [Kurzbeobachtungs-ids] }
+//
 // Eine einzelne Unterrichtsstunde wird eindeutig benannt durch Kurs + Datum + Stunde
 // (siehe stundenKennung() in unterricht.js) – für Auftrag 4.
 // ---------------------------------------------------------------------------
 
-export const FORMAT_VERSION = 6;
+import { STANDARD_EINSTELLUNGEN, startBibliothek } from "./beobachtungsstart.js";
+
+export const FORMAT_VERSION = 7;
 export const STANDARD_SMILEY_PUNKTE = { "1": 14, "2": 11, "3": 8, "4": 5, "5": 2 };
 
 export class FormatFehler extends Error {
@@ -98,7 +109,9 @@ export function neuerZustand(zeitpunkt) {
       erinnerungBewerten: { an: true, tage: 7 },
       leistungDarstellung: "smileys",
       noten: { halbe: "zugunsten", smileyPunkte: { ...STANDARD_SMILEY_PUNKTE } },
+      beobachtungen: { ...STANDARD_EINSTELLUNGEN },
     },
+    beobachtungsBibliothek: startBibliothek(),
     aktivesSchuljahr: null,
     schuljahre: [],
     kurse: [],
@@ -187,6 +200,14 @@ const UMWANDLUNGEN = {
     }
     return { ...z, formatVersion: 6, einstellungen: { ...(z.einstellungen || {}), noten } };
   },
+  // Version 6 → 7: pädagogische Beobachtungen. Bibliothek mit Startausstattung, falls noch keine da ist.
+  // Unterrichtseinträge, Noten und alles andere bleiben unverändert.
+  6: (z) => ({
+    ...z,
+    formatVersion: 7,
+    einstellungen: { ...(z.einstellungen || {}), beobachtungen: { ...STANDARD_EINSTELLUNGEN, ...((z.einstellungen || {}).beobachtungen || {}) } },
+    beobachtungsBibliothek: z.beobachtungsBibliothek || startBibliothek(),
+  }),
 };
 
 /** Standard-Notenvorlage eines Kurses (Abschnitt 2 von Auftrag 5). */
@@ -225,6 +246,7 @@ export function zusammenfassung(zustand) {
     ["Räume", String((zustand.raeume || []).filter((r) => !r.geloescht).length)],
     ["Sitzpläne", String((zustand.sitzplaene || []).length)],
     ["Einzelleistungen", String((zustand.leistungen || []).length)],
+    ["Beobachtungen", String(Object.values(zustand.unterricht || {}).reduce((n, jahr) => n + Object.values(jahr).reduce((a, e) => a + Object.values(e.beobachtungen || {}).reduce((c, l) => c + l.length, 0), 0), 0))],
     ["Bewertete Stunden", String(Object.values(zustand.unterricht || {}).reduce((n, jahr) => n + Object.values(jahr).filter((e) => e.eintraege && Object.keys(e.eintraege).length).length, 0))],
     ["Datenformat", `Version ${zustand.formatVersion}`],
   ];

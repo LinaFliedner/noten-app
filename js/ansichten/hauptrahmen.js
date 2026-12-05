@@ -17,6 +17,8 @@ import { zeigeRaumEditor } from "./raumeditor.js";
 import { zeigeSchnellbewertung } from "./schnellbewertung.js";
 import { zeigeVerlauf } from "./verlauf.js";
 import { zeigeNoten, zeigeSchnelleingabe } from "./noten.js";
+import { zeigeBeobachtungen } from "./beobachtungen.js";
+import { zeigeFeedback } from "./feedback.js";
 import { editorOffen, editorAbmelden, darfVerlassen } from "../funktionen/entwurf.js";
 import { registriereZeichnen } from "../kern/seite.js";
 import { schuljahrKasten, archivBand, beiSchuljahrWechsel } from "./schuljahrwahl.js";
@@ -29,7 +31,7 @@ export const BEREICHE = [
   { id: "sitzplaene", name: "Sitzpläne", ansicht: zeigeSitzplaene },
   { id: "schnellbewertung", name: "Schnellbewertung", ansicht: zeigeSchnellbewertung },
   { id: "noten", name: "Noten", ansicht: zeigeNoten },
-  { id: "beobachtungen", name: "Beobachtungen" },
+  { id: "beobachtungen", name: "Beobachtungen", ansicht: zeigeBeobachtungen },
   { id: "korrekturen", name: "Korrekturen" },
   { id: "einstellungen", name: "Einstellungen", ansicht: zeigeEinstellungen },
 ];
@@ -40,6 +42,7 @@ const WEITERE = [
   { id: "raum", name: "Raum", ansicht: zeigeRaumEditor, nav: "sitzplaene" },
   { id: "verlauf", name: "Verlauf", ansicht: zeigeVerlauf, nav: "kurse" },
   { id: "leistung", name: "Leistung", ansicht: zeigeSchnelleingabe, nav: "noten" },
+  { id: "feedback", name: "Feedbackbogen", ansicht: zeigeFeedback, nav: "beobachtungen" },
 ];
 
 let rahmen = null;

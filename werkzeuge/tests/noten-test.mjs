@@ -202,7 +202,7 @@ gleich("Punkte 10 = 2−", n.entsprechung(10), "2−");
     unterricht: { sj: { s1: { kurs: "k", datum: "2026-09-01", stunden: [1], eintraege: { a: { leistung: "2-3" }, b: { leistung: "3-4", material: true }, c: { leistung: "4" }, d: { anwesenheit: "f" } } }, s2: { kurs: "k", datum: "2026-09-02", stunden: [1], eintraege: { a: { leistung: "2-3" } } } }, sj2: { s3: { kurs: "k", datum: "2025-09-02", stunden: [1], eintraege: { a: { leistung: "1" } } } } },
   };
   const neu = f.aufAktuellenStand(structuredClone(alt));
-  gleich("Format wird 6", neu.formatVersion, 6);
+  gleich("Format wird aktuell (7)", neu.formatVersion, 7);
   gleich("Zwischenstufen werden NICHT still umgewandelt", neu.unterricht.sj.s1.eintraege.a.leistung, "2-3");
   gleich("Eigene Punkte bleiben, Zwischenstufen-Punkte entfallen", neu.einstellungen.noten.smileyPunkte, { "1": 15, "2": 11, "3": 8, "4": 5, "5": 2 });
   gleich("Anzahl wird gemeldet", b.zwischenstufenZaehlen(neu), { "2-3": 2, "3-4": 1, gesamt: 3 });
@@ -216,7 +216,7 @@ gleich("Punkte 10 = 2−", n.entsprechung(10), "2−");
   gleich("Ausgangsdaten unverändert", neu.unterricht.sj.s1.eintraege.a.leistung, "2-3");
   // Ältere Sicherung (Version 4) läuft durch alle Schritte bis 6
   const v4 = f.aufAktuellenStand({ formatVersion: 4, einstellungen: {}, kurse: [], unterricht: { sj: { s: { kurs: "k", datum: "2026-09-01", stunden: [1], eintraege: { a: { leistung: "+" } } } } } });
-  gleich("Sicherung aus Version 4: + → 2, Format 6", [v4.unterricht.sj.s.eintraege.a.leistung, v4.formatVersion], ["2", 6]);
+  gleich("Sicherung aus Version 4: + → 2, Format 7", [v4.unterricht.sj.s.eintraege.a.leistung, v4.formatVersion], ["2", 7]);
 }
 
 console.log(fehler ? `\n${fehler} Test(s) fehlgeschlagen.` : "\nAlle Tests bestanden.");

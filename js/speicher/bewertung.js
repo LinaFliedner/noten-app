@@ -197,7 +197,12 @@ export function aufraeumen(e) {
   if (!e.ausgefallen) delete e.ausgefallen;
   if (!e.keineBewertung) delete e.keineBewertung;
   if (!e.zusaetzlich) delete e.zusaetzlich;
-  return Object.keys(e.eintraege).length || e.ausgefallen || e.keineBewertung ? e : null;
+  // Beobachtungen (eigenes Fach, keine Leistung): leere Listen entfernen
+  if (e.beobachtungen) {
+    for (const [pid, liste] of Object.entries(e.beobachtungen)) if (!liste || !liste.length) delete e.beobachtungen[pid];
+    if (!Object.keys(e.beobachtungen).length) delete e.beobachtungen;
+  }
+  return Object.keys(e.eintraege).length || e.ausgefallen || e.keineBewertung || e.beobachtungen ? e : null;
 }
 
 /** Ein Tipp: Änderung an einer Person. art: "leistung" | "fehlt" | "material". */

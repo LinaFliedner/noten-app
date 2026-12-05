@@ -150,7 +150,8 @@ function kursSeite(ziel, id, neuZeichnen) {
         { class: "aktionen kurs-wege" },
         lesen ? null : knopfHaupt("Schnellbewertung", () => schnellbewertungOeffnen(k), { symbolName: "schnellbewertung" }),
         textlink("Noten", () => (location.hash = `#/noten/${k.id}`), { symbolName: "noten", klasse: "textlink-leise" }),
-        textlink("Verlauf", () => (location.hash = `#/verlauf/${k.id}`), { symbolName: "verlauf", klasse: "textlink-leise" })
+        textlink("Verlauf", () => (location.hash = `#/verlauf/${k.id}`), { symbolName: "verlauf", klasse: "textlink-leise" }),
+        textlink("Beobachtungen", () => (location.hash = `#/beobachtungen/${k.id}`), { symbolName: "beobachtungen", klasse: "textlink-leise" })
       ),
       k.fach ? h("p", { class: "klein" }, `Fach: ${k.fach}`) : null,
       k.notiz ? h("p", { class: "kurs-notiz" }, k.notiz) : null

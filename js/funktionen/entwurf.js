@@ -91,6 +91,7 @@ export function darfVerlassen(weiter) {
     }),
     textlink(editor.texte.verwerfen, () => {
       popup.schliessen();
+      if (editor.verwerfen) editor.verwerfen();
       entwurfErledigt();
       aktiv = null;
       weiter();

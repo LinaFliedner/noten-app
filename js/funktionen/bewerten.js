@@ -8,6 +8,7 @@ import * as tresor from "../speicher/tresor.js";
 import * as m from "../speicher/modell.js";
 import { leistungZeichen, leistungBeschriftung, fehltZeichen } from "./leistungsanzeige.js";
 import { LEISTUNGEN, eintragVon, neuerEintrag, aufraeumen, personAendern, leistungText, fehlt } from "../speicher/bewertung.js";
+import { beobachtungenAbschnitt, beobachtetZeichen } from "./beobachten.js";
 
 // ---------- Speichern mit Rückgängig ----------
 const verlauf = [];
@@ -87,12 +88,14 @@ export function markierung(p) {
  * (ohne Bewertung ein dezenter Platzhalter, bei „fehlt“ ein graues X – nichts springt)
  * und unten links klein „Material fehlt“.
  */
-export function platzMarkierung(p = {}) {
+export function platzMarkierung(p = {}, { beobachtet = false } = {}) {
   return h(
     "span",
     { class: "sb-platz" },
     h("span", { class: "sb-smiley-feld" }, fehlt(p) ? fehltZeichen() : p.leistung ? leistungZeichen(p.leistung) : h("span", { class: "sb-smiley-platzhalter", "aria-hidden": "true" })),
-    p.material ? h("span", { class: "sb-ecke unten-links", title: "Material fehlt", "aria-label": "Material fehlt" }, symbol("material")) : null
+    p.material ? h("span", { class: "sb-ecke unten-links", title: "Material fehlt", "aria-label": "Material fehlt" }, symbol("material")) : null,
+    // Beobachtung in dieser Stunde: neutraler Stift unten rechts (kein Hinweis auf Stärke/Entwicklungsbereich)
+    beobachtet ? h("span", { class: "sb-ecke unten-rechts" }, beobachtetZeichen()) : null
   );
 }
 
@@ -160,7 +163,14 @@ export function bewertungsPopup(stunde, person, anker, danach) {
       }),
       h("span", { class: "schalter", "aria-hidden": "true" })
     );
-    ersetze(popup.koerper, fehlt(p) ? h("p", { class: "klein leise" }, "Fehlt – keine Leistungsbewertung.") : leistung, h("div", { class: "anwesenheits-knoepfe" }, fehltKnopf), material);
+    ersetze(
+      popup.koerper,
+      fehlt(p) ? h("p", { class: "klein leise" }, "Fehlt – keine Leistungsbewertung.") : leistung,
+      h("div", { class: "anwesenheits-knoepfe" }, fehltKnopf),
+      material,
+      // Beobachtungen: eigenes Fach, keine Leistung („fehlt“ schließt sie nicht aus)
+      beobachtungenAbschnitt(stunde, person, danach, { schliessen: () => popup.schliessen(), lesen: nurLesen(stunde) })
+    );
   }
   zeichne();
   return popup;

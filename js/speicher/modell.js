@@ -297,12 +297,20 @@ export function personLoeschen(z, personId) {
   // Auch aus allen Unterrichtseinträgen entfernen (Schuljahr und Eintrag als neue Objekte ersetzen)
   const unterricht = { ...(z.unterricht || {}) };
   for (const [sj, jahr] of Object.entries(unterricht)) {
-    if (!Object.values(jahr).some((e) => e.eintraege && e.eintraege[personId])) continue;
+    const betrifft = (e) => (e.eintraege && e.eintraege[personId]) || (e.beobachtungen && e.beobachtungen[personId]);
+    if (!Object.values(jahr).some(betrifft)) continue;
     unterricht[sj] = Object.fromEntries(
       Object.entries(jahr).map(([kennung, e]) => {
-        if (!e.eintraege || !e.eintraege[personId]) return [kennung, e];
-        const { [personId]: _weg, ...rest } = e.eintraege;
-        return [kennung, { ...e, eintraege: rest }];
+        if (!betrifft(e)) return [kennung, e];
+        const { [personId]: _weg, ...rest } = e.eintraege || {};
+        const neu = { ...e, eintraege: rest };
+        // Beobachtungen der Person ebenfalls entfernen
+        if (e.beobachtungen) {
+          const { [personId]: _b, ...andere } = e.beobachtungen;
+          if (Object.keys(andere).length) neu.beobachtungen = andere;
+          else delete neu.beobachtungen;
+        }
+        return [kennung, neu];
       })
     );
   }
