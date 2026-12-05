@@ -6,6 +6,7 @@ import { oeffnePopup, meldung, dauerMeldung } from "../kern/popup.js";
 import { protokolliere } from "../kern/geraet.js";
 import * as tresor from "../speicher/tresor.js";
 import * as m from "../speicher/modell.js";
+import { leistungZeichen, leistungBeschriftung } from "./leistungsanzeige.js";
 import { LEISTUNGEN, VERSPAETUNG_MINUTEN, eintragVon, neuerEintrag, aufraeumen, personAendern, leistungText } from "../speicher/bewertung.js";
 
 // ---------- Speichern mit Rückgängig ----------
@@ -76,7 +77,7 @@ export function markierung(p) {
   if (!p) return null;
   const teile = [];
   if (p.anwesenheit === "e" || p.anwesenheit === "u") teile.push(h("span", { class: "mk-fehlt" }, "x", h("small", {}, p.anwesenheit)));
-  if (p.leistung) teile.push(h("span", { class: "mk-leistung" }, leistungText(p.leistung)));
+  if (p.leistung) teile.push(h("span", { class: "mk-leistung" }, leistungZeichen(p.leistung)));
   if (p.anwesenheit === "v") teile.push(h("span", { class: "mk-spaet", title: `${p.minuten} Minuten verspätet` }, symbol("uhr"), String(p.minuten || "")));
   if (p.material) teile.push(h("span", { class: "mk-material", title: "Material fehlt" }, symbol("material")));
   return teile.length ? h("span", { class: "markierung" }, teile) : null;
@@ -107,14 +108,14 @@ export function bewertungsPopup(stunde, person, anker, danach) {
             type: "button",
             class: "leistungs-knopf",
             "aria-pressed": String(p.leistung === wert),
-            "aria-label": `Leistung ${text}`,
+            "aria-label": leistungBeschriftung(wert),
             onclick: async () => {
               const neu = p.leistung === wert ? null : wert;
               popup.schliessen();
               await aendern(stunde, (e) => personAendern(e, person.id, "leistung", neu), `${person.anzeige}: ${neu ? leistungText(neu) : "Bewertung entfernt"}`, danach);
             },
           },
-          text
+          leistungZeichen(wert)
         )
       )
     );

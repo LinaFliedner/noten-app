@@ -1154,3 +1154,14 @@ html.zieht, html.zieht * { cursor: grabbing !important; user-select: none; -webk
 .erinnerung-stunde { flex: 1 1 220px; }
 .chip-leise { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--text-leise); padding: 0 10px; }
 .chip-leise .symbol { width: 14px; height: 14px; }
+
+/* Leistungsanzeige: Smileys (eigene Linienzeichnungen) oder Symbole */
+.leistung-zeichen { display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
+.smiley { width: 1.35em; height: 1.35em; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.leistungs-knopf .smiley { width: 30px; height: 30px; }
+.leistungs-knopf[aria-pressed="true"] { background: var(--butter); }
+.mk-leistung:has(.smiley) { border: none; background: none; padding: 0; min-width: 0; }
+.mk-leistung .smiley { width: 1.5em; height: 1.5em; stroke-width: 1.9; }
+.leistung-zeichen.klein .smiley { width: 18px; height: 18px; }
+.leistung-zaehlung { display: inline-flex; flex-wrap: wrap; gap: 2px 8px; align-items: center; }
+.leistung-anzahl { display: inline-flex; align-items: center; gap: 2px; }

@@ -12,6 +12,7 @@ import { schuelerAnlegenPopup } from "../funktionen/schuelerimport.js";
 import { personLoeschenPopup } from "../funktionen/loeschen.js";
 import { sitzplanFuer, platzVon } from "../speicher/sitzplan.js";
 import { mitarbeitUebersicht } from "./verlauf.js";
+import { leistungZeichen, leistungZaehlung } from "../funktionen/leistungsanzeige.js";
 import * as bw from "../speicher/bewertung.js";
 import { oeffnePopup } from "../kern/popup.js";
 
@@ -35,11 +36,12 @@ function mitarbeitKarte(z, p, sj) {
                 {},
                 kursChip(kurs),
                 h("br"),
+                leistungZaehlung(s.leistung),
                 h(
                   "span",
                   { class: "klein" },
                   [
-                    bw.leistungKurz(s.leistung) || "noch keine Bewertung",
+                    s.leistung && Object.values(s.leistung).some(Boolean) ? null : "noch keine Bewertung",
                     `Fehlstunden ${s.fehlE + s.fehlU}${s.fehlU ? ` (davon unentsch. ${s.fehlU})` : ""}`,
                     s.verspaetet ? `Verspätungen ${s.verspaetet} (${s.minuten} Min.)` : null,
                     s.material ? `Material fehlt ${s.material}×` : null,
@@ -63,12 +65,12 @@ function eintraegePopup(kurs, p, eintraege) {
       [...eintraege].reverse().map((e) => {
         const d = e.eintraege[p.id];
         const teile = [
-          d.leistung ? `Mitarbeit ${bw.leistungText(d.leistung)}` : null,
+          d.leistung ? h("span", {}, "Mitarbeit ", leistungZeichen(d.leistung)) : null,
           d.anwesenheit === "e" ? "fehlt entschuldigt" : d.anwesenheit === "u" ? "fehlt unentschuldigt" : d.anwesenheit === "v" ? `${d.minuten} Min. verspätet` : null,
           d.material ? "Material fehlt" : null,
           e.ausgefallen ? "(Stunde ausgefallen – zählt nicht)" : null,
         ].filter(Boolean);
-        return h("li", {}, h("span", {}, bw.stundenText(e)), h("span", { class: "wert" }, teile.join(" · ")));
+        return h("li", {}, h("span", {}, bw.stundenText(e)), h("span", { class: "wert" }, teile.flatMap((t, i) => (i ? [" · ", t] : [t]))));
       })
     )
   );

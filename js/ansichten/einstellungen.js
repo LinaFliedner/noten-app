@@ -28,7 +28,12 @@ function erinnerungKarte(neuZeichnen) {
   return h(
     "section",
     { class: "karte" },
-    ueberschrift("Schnellbewertung", "Erinnerung „Stunde bewerten“", "h2"),
+    ueberschrift("Schnellbewertung", "Darstellung und Erinnerung", "h2"),
+    h("span", { class: "feld-name" }, "Darstellung der Leistung (ändert nur die Anzeige, nie die Daten)"),
+    chipAuswahl([["smileys", "Smileys"], ["symbole", "Symbole (++ · + · o · − · −−)"]], tresor.daten().einstellungen.leistungDarstellung === "symbole" ? "symbole" : "smileys", async (w) => {
+      await tresor.aendern((z) => void (z.einstellungen.leistungDarstellung = w));
+      neuZeichnen();
+    }, { beschriftung: "Darstellung der Leistung", klasse: "chips-klein" }),
     h("p", { class: "klein leise" }, "Nach dem Entsperren erinnert die App an vergangene Stunden, die noch keinen einzigen Eintrag haben."),
     schalter("Erinnerung anzeigen", e.an, (an) => speichern({ an })),
     e.an

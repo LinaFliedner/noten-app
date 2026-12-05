@@ -5,6 +5,7 @@ import { jetzt } from "../kern/zeit.js";
 import * as tresor from "../speicher/tresor.js";
 import * as m from "../speicher/modell.js";
 import * as b from "../speicher/bewertung.js";
+import { leistungZaehlung } from "../funktionen/leistungsanzeige.js";
 import { markierung, bewertungsPopup, aendern } from "../funktionen/bewerten.js";
 import { adresseVon } from "./schnellbewertung.js";
 
@@ -108,7 +109,7 @@ export function zeigeVerlauf(ziel, { param }) {
             }, markierung(daten))
           );
         }),
-        h("td", { class: "vl-summe" }, b.leistungKurz(s.leistung) || "–"),
+        h("td", { class: "vl-summe" }, leistungZaehlung(s.leistung) || "–"),
         h("td", { class: "vl-summe" }, `${s.fehlE + s.fehlU} (${s.fehlU})`)
       );
     });

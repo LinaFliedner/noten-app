@@ -16,6 +16,7 @@ import * as b from "../speicher/bewertung.js";
 import { sitzplanAnsicht, blickrichtung } from "./sitzplanansicht.js";
 import { angezeigtesSchuljahr } from "./schuljahrwahl.js";
 import { ohneSchuljahr } from "./kurse.js";
+import { leistungZeichen, leistungBeschriftung } from "../funktionen/leistungsanzeige.js";
 import { aendern, rueckgaengig, kannRueckgaengig, markierung, fehltKlasse, bewertungsPopup } from "../funktionen/bewerten.js";
 
 export const adresseVon = (stunde) => `#/schnellbewertung/${stunde.kurs}/${stunde.datum}/${stunde.stunden[0]}` + (stunde.zusaetzlich ? `/${stunde.stunden.join("-")}` : "");
@@ -226,13 +227,13 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
                       class: "leistungs-knopf",
                       disabled: lesen,
                       "aria-pressed": String(d.leistung === wert),
-                      "aria-label": `${p.anzeige}: ${text}`,
+                      "aria-label": `${p.anzeige}: ${leistungBeschriftung(wert)}`,
                       onclick: () => {
                         const neu = d.leistung === wert ? null : wert;
                         aendern(stunde, (e) => b.personAendern(e, p.id, "leistung", neu), `${p.anzeige}: ${neu ? b.leistungText(neu) : "Bewertung entfernt"}`, zeichne);
                       },
                     },
-                    text
+                    leistungZeichen(wert)
                   )
                 )
           ),
