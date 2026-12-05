@@ -34,6 +34,11 @@ const PFADE = {
   liste: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
   person: '<circle cx="12" cy="8" r="3.6"/><path d="M5 20.5c0-3.9 3.1-7 7-7s7 3.1 7 7"/>',
   unten: '<path d="M6 9.5l6 6 6-6"/>',
+  uhr: '<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M9.5 3h5"/>',
+  material: '<path d="M5 4.5h10.5a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2z"/><path d="M5 18a2 2 0 0 1 2-2h10.5"/>',
+  links: '<path d="M14.5 6l-6 6 6 6"/>',
+  rechts: '<path d="M9.5 6l6 6-6 6"/>',
+  verlauf: '<path d="M3 4.5h18M3 9.5h18M3 14.5h18M3 19.5h18M8.5 4.5v15"/>',
 };
 
 const NS = "http://www.w3.org/2000/svg";

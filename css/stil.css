@@ -1038,3 +1038,119 @@ html.zieht, html.zieht * { cursor: grabbing !important; user-select: none; -webk
 .kurs-sitz-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--a2); }
 .kurs-sitz-liste li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--a3); }
 .sitz-angabe { font-size: 14px; color: var(--text-leise); text-decoration: underline; text-decoration-color: var(--kante-stark); text-underline-offset: 4px; }
+
+/* =====================================================================
+   Schnellbewertung, Fehlzeiten, Verlauf (Auftrag 4)
+   Keine Ampelfarben: Symbole schwarz auf heller Fläche.
+   ===================================================================== */
+.leistungs-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.leistungs-knopf {
+  min-width: 52px; min-height: 52px; padding: 0 10px;
+  border-radius: 14px; border: 1.5px solid var(--kante-stark);
+  background: #fdfcf9; color: var(--text);
+  font-size: 20px; font-weight: 700; letter-spacing: 0.02em;
+  cursor: pointer; touch-action: manipulation;
+}
+.leistungs-knopf:hover:not(:disabled) { background: #f6f3ec; }
+.leistungs-knopf[aria-pressed="true"] { border-color: var(--text); box-shadow: inset 0 0 0 2px var(--text); background: var(--karte); }
+.anwesenheits-knoepfe { display: flex; flex-wrap: wrap; gap: 6px; }
+.anwesenheits-knopf {
+  min-height: var(--tippflaeche); padding: 0 12px;
+  display: inline-flex; align-items: center; gap: 6px;
+  border-radius: 999px; border: 1px dashed var(--kante-stark);
+  background: transparent; color: var(--text-leise); font-size: 14px; cursor: pointer;
+}
+.anwesenheits-knopf .symbol { width: 16px; height: 16px; }
+.anwesenheits-knopf[aria-pressed="true"] { border-style: solid; border-color: var(--text-leise); background: #efece5; color: var(--text); font-weight: 600; }
+.bewertungs-popup { max-width: 380px; }
+.bewertungs-popup .popup-koerper { gap: var(--a3); }
+.minuten-bereich:empty { display: none; }
+.minuten-bereich { display: flex; flex-direction: column; gap: 6px; }
+.minuten-bereich input { width: 80px; }
+.material-zeile { border-top: 1px dashed var(--kante); padding-top: var(--a2); }
+
+/* Markierungen auf Plätzen und in Zeilen */
+.markierung { display: inline-flex; align-items: center; gap: 3px; }
+.mk-leistung {
+  min-width: 1.9em; padding: 0 4px; border-radius: 6px;
+  background: #fff; border: 1px solid var(--text); color: var(--text);
+  font-weight: 800; font-size: 1.05em; line-height: 1.25; text-align: center;
+}
+.mk-fehlt { color: var(--text-leise); font-weight: 700; }
+.mk-fehlt small { font-size: 0.75em; margin-left: 1px; }
+.mk-spaet { display: inline-flex; align-items: center; gap: 1px; font-size: 0.8em; color: var(--text-leise); }
+.mk-spaet .symbol, .mk-material .symbol { width: 12px; height: 12px; }
+.mk-material { color: var(--text-leise); display: inline-flex; }
+.sp-bewertung .sp-platz { flex-direction: column; gap: 1px; padding: 1px 2px; }
+.sp-bewertung .sp-platz .markierung { font-size: 0.95em; }
+.sp-bewertung .sp-platz .mk-material { position: absolute; top: 2px; left: 2px; }
+.sp-platz.fehlt, .namenskarte.fehlt { background: #eeece7 !important; border-color: var(--kante) !important; color: var(--text-sehr-leise) !important; }
+.sp-platz.fehlt .sp-name { text-decoration: line-through; }
+
+/* Kopf, Leiste, Liste */
+.sb-kopfzeile { display: flex; align-items: center; gap: var(--a2); flex-wrap: wrap; }
+.sb-stundenwahl {
+  min-height: var(--tippflaeche); padding: 0 14px;
+  display: inline-flex; align-items: center; gap: 6px;
+  border-radius: 999px; border: 1px solid var(--kf-kante, var(--kante)); background: rgba(255, 255, 255, 0.7);
+  color: var(--kf-text, var(--text)); font-weight: 600; cursor: pointer;
+}
+.sb-stundenwahl .symbol { width: 16px; height: 16px; }
+.sb-kopf { gap: var(--a2); padding: var(--a4) var(--a5); }
+.sb-leiste { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--a2); }
+.sb-leiste:empty { display: none; }
+.sb-status { font-size: 14px; color: var(--text-leise); }
+.sb-flaeche { display: flex; flex-direction: column; gap: var(--a3); }
+.sb-sitzplan { display: flex; flex-direction: column; gap: var(--a2); }
+.sb-ohne-platz { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.sb-ohne-platz .namenskarte { cursor: pointer; }
+.sb-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; background: var(--karte); border: 1px solid var(--kante); border-radius: var(--radius); }
+.sb-liste li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--a2) var(--a3); padding: 8px var(--a4); border-bottom: 1px dashed var(--kante); }
+.sb-liste li:last-child { border-bottom: none; }
+.sb-liste li.fehlt .sb-name { color: var(--text-sehr-leise); }
+.sb-name { flex: 1 1 180px; min-width: 0; display: flex; align-items: center; gap: 6px; }
+.sb-zeichen { display: inline-flex; }
+.sb-ausgefallen { align-items: flex-start; }
+.rueckgaengig-leiste { display: flex; align-items: center; gap: var(--a2); padding: 2px 6px 2px 16px; }
+.rueckgaengig-leiste .textlink { min-height: 40px; font-weight: 600; }
+.kurs-wege { margin-top: var(--a1); }
+
+/* Verlauf: seitlich scrollbar, Namensspalte bleibt stehen */
+.vl-rahmen { overflow-x: auto; background: var(--karte); border: 1px solid var(--kante); border-radius: var(--radius); }
+.vl-tabelle { border-collapse: separate; border-spacing: 0; font-size: 13px; }
+.vl-tabelle th, .vl-tabelle td { border-bottom: 1px dashed var(--kante); padding: 0; text-align: center; white-space: nowrap; }
+.vl-tabelle thead th { padding: 6px 4px; font-weight: 600; color: var(--text-leise); vertical-align: bottom; }
+.vl-tabelle thead th a { color: var(--text); text-decoration: none; display: block; }
+.vl-tabelle thead th small { display: block; font-weight: 400; font-size: 11px; }
+.vl-name { position: sticky; left: 0; z-index: 1; background: var(--karte); text-align: left !important; padding: 0 var(--a3) !important; border-right: 1px solid var(--kante); min-width: 170px; }
+.vl-name a { color: var(--text); text-decoration: none; display: block; min-height: 44px; line-height: 44px; }
+.vl-zelle { width: 100%; min-width: 46px; min-height: 44px; border: none; background: none; cursor: pointer; font: inherit; }
+.vl-zelle:hover { background: rgba(0, 0, 0, 0.03); }
+.vl-aus { background: #f1eee8; color: var(--text-sehr-leise); min-width: 18px; width: 18px; }
+.vl-summe { padding: 0 var(--a3) !important; text-align: left !important; border-left: 1px solid var(--kante); }
+.fz-umschalter { font-size: 14px; }
+.fz-umschalter.unentschuldigt { border-color: var(--text-leise); font-weight: 700; }
+
+/* Startseite */
+.jetzt-karte {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--a2) var(--a3);
+  padding: var(--a3) var(--a4); border-radius: var(--radius-klein);
+  background: var(--kf-flaeche); border: 1.5px solid var(--kf-text); color: var(--kf-text);
+}
+.jetzt-text { font-weight: 700; font-size: 17px; flex: 1; }
+.heute-zeile { display: flex; align-items: center; gap: 4px; }
+.heute-zeile .heute-stunde { flex: 1; }
+.heute-stunde.ausgefallen { opacity: 0.55; }
+.heute-stunde.ausgefallen .heute-kurs { text-decoration: line-through; }
+.heute-haken { color: var(--kf-text); display: inline-flex; }
+.heute-haken .symbol { width: 18px; height: 18px; stroke-width: 2.4; }
+.heute-pfeil .symbol { width: 16px; height: 16px; opacity: 0.6; }
+.heute-aus { color: var(--text-sehr-leise); }
+.heute-aus.aktiv { color: var(--rose-dunkel); background: var(--rose); }
+
+/* Erinnerung „Stunde bewerten“ */
+.erinnerung-stunden { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.erinnerung-stunden li { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.erinnerung-stunde { flex: 1 1 220px; }
+.chip-leise { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--text-leise); padding: 0 10px; }
+.chip-leise .symbol { width: 14px; height: 14px; }

@@ -11,6 +11,68 @@ import { ohneSchuljahr, hinweisPunkt, kursChip } from "./kurse.js";
 import { schuelerAnlegenPopup } from "../funktionen/schuelerimport.js";
 import { personLoeschenPopup } from "../funktionen/loeschen.js";
 import { sitzplanFuer, platzVon } from "../speicher/sitzplan.js";
+import { mitarbeitUebersicht } from "./verlauf.js";
+import * as bw from "../speicher/bewertung.js";
+import { oeffnePopup } from "../kern/popup.js";
+
+/** „Mitarbeit und Fehlzeiten“ pro Kurs (aktuelles Halbjahr). Steht nur hier, nie in Listen oder im Sitzplan. */
+function mitarbeitKarte(z, p, sj) {
+  const daten = mitarbeitUebersicht(z, p, sj);
+  return h(
+    "section",
+    { class: "karte" },
+    ueberschrift("Dieses Halbjahr", "Mitarbeit und Fehlzeiten", "h2"),
+    daten.length
+      ? h(
+          "ul",
+          { class: "liste" },
+          daten.map(({ kurs, summe: s, eintraege }) =>
+            h(
+              "li",
+              {},
+              h(
+                "span",
+                {},
+                kursChip(kurs),
+                h("br"),
+                h(
+                  "span",
+                  { class: "klein" },
+                  [
+                    bw.leistungKurz(s.leistung) || "noch keine Bewertung",
+                    `Fehlstunden ${s.fehlE + s.fehlU}${s.fehlU ? ` (davon unentsch. ${s.fehlU})` : ""}`,
+                    s.verspaetet ? `Verspätungen ${s.verspaetet} (${s.minuten} Min.)` : null,
+                    s.material ? `Material fehlt ${s.material}×` : null,
+                  ].filter(Boolean).join(" · ")
+                )
+              ),
+              eintraege.length ? textlink("Alle Einträge", () => eintraegePopup(kurs, p, eintraege)) : null
+            )
+          )
+        )
+      : h("p", { class: "liste-leer" }, "In keinem Kurs dieses Schuljahres.")
+  );
+}
+
+function eintraegePopup(kurs, p, eintraege) {
+  const popup = oeffnePopup({ kicker: kurs.name, titel: `${p.vorname} ${p.nachname}` });
+  popup.koerper.append(
+    h(
+      "ul",
+      { class: "liste" },
+      [...eintraege].reverse().map((e) => {
+        const d = e.eintraege[p.id];
+        const teile = [
+          d.leistung ? `Mitarbeit ${bw.leistungText(d.leistung)}` : null,
+          d.anwesenheit === "e" ? "fehlt entschuldigt" : d.anwesenheit === "u" ? "fehlt unentschuldigt" : d.anwesenheit === "v" ? `${d.minuten} Min. verspätet` : null,
+          d.material ? "Material fehlt" : null,
+          e.ausgefallen ? "(Stunde ausgefallen – zählt nicht)" : null,
+        ].filter(Boolean);
+        return h("li", {}, h("span", {}, bw.stundenText(e)), h("span", { class: "wert" }, teile.join(" · ")));
+      })
+    )
+  );
+}
 
 // Filter bleiben erhalten, solange die App entsperrt ist.
 const filter = { suche: "", klasse: "", kurs: "", alle: false };
@@ -382,10 +444,11 @@ function schuelerSeite(ziel, id, sj) {
     h("div", { class: "raster" }, grunddaten, kurseKarte),
     zuklappbar("Kontakt", "Kontaktdaten", kontaktInhalt),
     zuklappbar("Unterstützung und Organisation", "Sensible Angaben", unterstuetzungInhalt),
+    mitarbeitKarte(z, p, sj),
     h(
       "section",
       { class: "karte" },
-      ueberschrift("Bald", "Noten, Bewertungen, Beobachtungen", "h2"),
+      ueberschrift("Bald", "Noten und Beobachtungen", "h2"),
       h("div", { class: "platzhalter-flaeche" }, "Dieser Bereich folgt bald.")
     )
   );

@@ -115,6 +115,26 @@ Voraussetzung: iPadOS 18 oder neuer, Touch ID oder Face ID ist in den iPad-Einst
 - [ ] 59. Kursseite → „Liste“ → „Nach Sitzplan sortieren“. Schülerseite zeigt „Sitzt in Raum …, … Reihe“.
 - [ ] 60. Stundenplan → Feld des Kurses antippen → „Raum: Standard … · ändern“ → anderen Raum wählen. Der Raum steht klein im Feld.
 
+## Q. Schnellbewertung (Version 0.4.0)
+
+- [ ] 61. Während einer Stunde laut Stundenplan: Startseite zeigt „Jetzt: … · Raum …“ → „Schnellbewertung“. Die laufende Stunde öffnet sich.
+- [ ] 62. Platz antippen → „+“ antippen. Das Pop-up schließt sich, auf dem Platz steht „+“. Unten erscheint kurz „Rückgängig“.
+- [ ] 63. Denselben Platz → „+“ noch einmal → die Bewertung ist weg.
+- [ ] 64. Platz → „x unentschuldigt“ → Platz ausgegraut, eine vorhandene Bewertung verschwindet.
+- [ ] 65. Platz → „verspätet“ → „10“ → das Pop-up bleibt offen → „o“ → „Material fehlt“ einschalten.
+- [ ] 66. Umschalter „Liste“ → eine Person direkt in der Zeile bewerten. App schließen und neu öffnen: Die Liste ist für diesen Kurs gemerkt.
+- [ ] 67. Pfeile ‹ › blättern zu den Stunden davor und danach. Kopfzeile antippen → Datum ändern → „Andere Stunde“ → Stunde wählen → öffnen.
+- [ ] 68. „…“ oben → „Stunde fiel aus“ → „Doch nicht ausgefallen“.
+- [ ] 69. Während der Bewertung die App sperren lassen (1 Min.). Nach dem Entsperren: dieselbe Stunde, alle Einträge da.
+
+## R. Fehlzeiten, Verlauf, Erinnerung
+
+- [ ] 70. Kursseite → „Fehlzeiten“: Eintrag antippen schaltet zwischen entschuldigt und unentschuldigt. Eine Doppelstunde zählt 2 Fehlstunden.
+- [ ] 71. Kursseite → „Verlauf“: seitlich wischen, die Namen bleiben links stehen. Eine Zelle antippen und ändern.
+- [ ] 72. Schülerseite: „Mitarbeit und Fehlzeiten“ zeigt die Anzahl je Symbol; „Alle Einträge“ zeigt die Liste.
+- [ ] 73. Am nächsten Tag entsperren: Pop-up „Für heute“ mit „Stunde bewerten“ (Chips in Kursfarbe). Antippen öffnet genau diese Stunde. „Ausgefallen“ und „…“ → „Keine Bewertung nötig“ entfernen eine Zeile.
+- [ ] 74. Einstellungen → Erinnerung „Stunde bewerten“: aus/an, 3/7/14 Tage.
+
 ## Nach dem Test
 
 Wenn du die Test-Einrichtung löschen und mit echten Daten neu beginnen willst: App-Symbol lange drücken → „App entfernen“. Dabei werden alle Daten **dieser** App gelöscht. Den Passkey „Noten-App“ kannst du unter Einstellungen → Passwörter löschen.

@@ -14,6 +14,8 @@ import { neuZeichnenAnOrt } from "../kern/seite.js";
 import { aktiveRaeume, raum as raumVon } from "../speicher/raeume.js";
 import { sitzplanFuer, sitzReihenfolge } from "../speicher/sitzplan.js";
 import { sitzplanAnsicht, blickrichtung, blickUmschalter } from "./sitzplanansicht.js";
+import * as bewertung from "../speicher/bewertung.js";
+import { adresseVon, wechselPopup } from "./schnellbewertung.js";
 
 // Ansicht der Kursseite (nur für diese Sitzung, wird nicht gespeichert)
 const kursAnsicht = { modus: "liste", nachSitzplan: false };
@@ -142,6 +144,13 @@ function kursSeite(ziel, id, neuZeichnen) {
         lesen ? null : textlink("im Stundenplan ändern", () => (location.hash = "#/stundenplan"), { klasse: "textlink-leise" })
       ),
       raumZeile(k, lesen),
+      h(
+        "div",
+        { class: "aktionen kurs-wege" },
+        lesen ? null : knopfHaupt("Schnellbewertung", () => schnellbewertungOeffnen(k), { symbolName: "schnellbewertung" }),
+        textlink("Verlauf", () => (location.hash = `#/verlauf/${k.id}`), { symbolName: "verlauf", klasse: "textlink-leise" }),
+        textlink("Fehlzeiten", () => (location.hash = `#/fehlzeiten/${k.id}`), { symbolName: "uhr", klasse: "textlink-leise" })
+      ),
       k.fach ? h("p", { class: "klein" }, `Fach: ${k.fach}`) : null,
       k.notiz ? h("p", { class: "kurs-notiz" }, k.notiz) : null
     )
@@ -243,6 +252,20 @@ function kursSeite(ziel, id, neuZeichnen) {
           ]
     )
   );
+}
+
+/** Schnellbewertung für diesen Kurs: laufende bzw. letzte Stunde, sonst Auswahl. */
+function schnellbewertungOeffnen(k) {
+  const z = tresor.daten();
+  const akt = bewertung.aktuelleStunde(z, jetzt());
+  if (akt && akt.stunde.kurs === k.id) return (location.hash = adresseVon(akt.stunde));
+  for (let n = 0; n <= 60; n++) {
+    const d = new Date(jetzt());
+    d.setDate(d.getDate() - n);
+    const liste = bewertung.stundenEinesTages(z, d).stunden.filter((s) => s.kurs === k.id && bewertung.istVorbei(s, jetzt()));
+    if (liste.length) return (location.hash = adresseVon(liste[liste.length - 1]));
+  }
+  wechselPopup(null, k);
 }
 
 /** „Raum: 204 · ändern“ im Kurskopf (Standardraum). */

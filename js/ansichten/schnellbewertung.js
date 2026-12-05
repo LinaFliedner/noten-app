@@ -1,0 +1,404 @@
+// Schnellbewertung (#/schnellbewertung/<Kurs>/<Datum>/<Stunde>[/<zusätzliche Stunden "3-4">]).
+// Stunden kommen nur aus der zentralen Stundenabfrage, der Sitzplan nur aus sitzplanFuer()
+// und wird mit der gemeinsamen Sitzplan-Darstellung angezeigt.
+// Gespeichert wird genau einmal pro Tipp – nie beim Öffnen, Blättern oder Ansichtswechsel.
+import { h, ersetze, anhaengen, ueberschrift, knopfHaupt, textlink, hinweis, eingabe, feld } from "../kern/dom.js";
+import { symbol } from "../kern/symbole.js";
+import { oeffnePopup, meldung, aktionsMenue } from "../kern/popup.js";
+import { jetzt, datumMitTag } from "../kern/zeit.js";
+import { protokolliere } from "../kern/geraet.js";
+import { neuZeichnenAnOrt } from "../kern/seite.js";
+import * as tresor from "../speicher/tresor.js";
+import * as m from "../speicher/modell.js";
+import { raum as raumVon } from "../speicher/raeume.js";
+import { sitzplanFuer, sitzReihenfolge } from "../speicher/sitzplan.js";
+import * as b from "../speicher/bewertung.js";
+import { sitzplanAnsicht, blickrichtung } from "./sitzplanansicht.js";
+import { angezeigtesSchuljahr } from "./schuljahrwahl.js";
+import { ohneSchuljahr } from "./kurse.js";
+import { aendern, rueckgaengig, kannRueckgaengig, markierung, fehltKlasse, bewertungsPopup } from "../funktionen/bewerten.js";
+
+export const adresseVon = (stunde) => `#/schnellbewertung/${stunde.kurs}/${stunde.datum}/${stunde.stunden[0]}` + (stunde.zusaetzlich ? `/${stunde.stunden.join("-")}` : "");
+
+const listeSortierung = { nachSitzplan: false };
+
+export async function zeigeSchnellbewertung(ziel, { params }) {
+  const z = tresor.daten();
+  const [kursId, datum, nr, zusatz] = params;
+  if (!kursId) return startAuswahl(ziel);
+
+  const kurs = m.kurs(z, kursId);
+  if (!kurs) return anhaengen(ziel, ueberschrift("Schnellbewertung", "Nicht gefunden"), h("div", { class: "karte" }, h("p", {}, "Diesen Kurs gibt es nicht mehr.")));
+  let stunde = b.unterrichtsstunde(z, kurs.id, datum, nr);
+  if (!stunde && zusatz) stunde = b.zusaetzlicheStunde(z, kurs.id, datum, zusatz.split("-").map(Number));
+  if (!stunde) {
+    anhaengen(ziel, ueberschrift("Schnellbewertung", kurs.name), h("div", { class: "karte" }, h("p", {}, "Diese Stunde steht nicht (mehr) im Stundenplan."), h("div", { class: "aktionen" }, textlink("Andere Stunde wählen", () => wechselPopup(null, kurs)))));
+    return;
+  }
+  if (tresor.ansichtVon(kurs.id) === null) await tresor.ansichtenLaden();
+  document.title = `Schnellbewertung ${kurs.name} · Noten-App`;
+  const sj = m.schuljahr(z, kurs.schuljahr);
+  const lesen = sj.archiviert;
+  const tagInfo = b.stundenEinesTages(z, stunde.datum);
+  const raumObj = stunde.raum ? raumVon(z, stunde.raum) : null;
+
+  const kopfZeile = h("div", { class: "sb-kopfzeile" });
+  const status = h("p", { class: "sb-status", role: "status" });
+  const flaeche = h("div", { class: "sb-flaeche" });
+  const leiste = h("div", { class: "sb-leiste" });
+
+  anhaengen(
+    ziel,
+    h(
+      "section",
+      { class: `karte kurs-kopf sb-kopf kf-${kurs.farbe}` },
+      h(
+        "div",
+        { class: "kurs-kopf-oben" },
+        ueberschrift("Schnellbewertung", kurs.name),
+        h(
+          "button",
+          { type: "button", class: "symbolknopf", "aria-label": "Weitere Aktionen", onclick: (e) => kopfMenue(e.currentTarget) },
+          symbol("mehr")
+        )
+      ),
+      kopfZeile
+    ),
+    tagInfo.art === "ferien" || tagInfo.art === "frei" ? hinweis(`${tagInfo.name}: An diesem Tag ist eigentlich kein Unterricht. Bewerten ist trotzdem möglich.`, { art: "hinweis-butter" }) : null,
+    lesen ? h("p", { class: "klein leise" }, "Archiviert – nur lesen.") : null,
+    leiste,
+    status,
+    flaeche
+  );
+
+  // Kopfzeile: ‹ Datum · Stunde · Raum ›
+  const vorher = b.nachbarStunde(z, stunde, -1);
+  const nachher = b.nachbarStunde(z, stunde, 1);
+  ersetze(
+    kopfZeile,
+    h("button", { type: "button", class: "symbolknopf", "aria-label": "Vorherige Stunde dieses Kurses", disabled: !vorher, onclick: () => vorher && (location.hash = adresseVon(vorher)) }, symbol("links")),
+    h(
+      "button",
+      { type: "button", class: "sb-stundenwahl", onclick: () => wechselPopup(stunde, kurs) },
+      `${datumMitTag(m.ausIso(stunde.datum))} · ${b.stundenText(stunde, { mitTag: false }).split(" · ")[1]}` + (raumObj ? ` · Raum ${raumObj.name}` : "") + (stunde.zusaetzlich ? " · zusätzlich" : ""),
+      symbol("unten")
+    ),
+    h("button", { type: "button", class: "symbolknopf", "aria-label": "Nächste Stunde dieses Kurses", disabled: !nachher, onclick: () => nachher && (location.hash = adresseVon(nachher)) }, symbol("rechts"))
+  );
+
+  // Sitzplan für diese Stunde: nur über die zentrale Funktion
+  const sitz = sitzplanFuer(kurs.id, { raum: stunde.raum, datum: stunde.datum });
+  const personen = [...sitz.plaetze.filter((p) => p.person).map((p) => p.person), ...sitz.ohnePlatz];
+  const mitSitzplan = sitz.status === "ok";
+  const vollName = new Map(personen.map((p) => [p.id, m.person(z, p.id)]));
+
+  function eintrag() {
+    return b.eintragVon(tresor.daten(), stunde);
+  }
+
+  function zeichne() {
+    const e = eintrag();
+    const daten = (e && e.eintraege) || {};
+    // Fortschritt
+    let bewertet = 0, fehlen = 0, spaet = 0;
+    for (const p of personen) {
+      const d = daten[p.id] || {};
+      if (d.leistung) bewertet += 1;
+      if (d.anwesenheit === "e" || d.anwesenheit === "u") fehlen += 1;
+      if (d.anwesenheit === "v") spaet += 1;
+    }
+    ersetze(status, `${bewertet} von ${personen.length} bewertet · ${fehlen} ${fehlen === 1 ? "fehlt" : "fehlen"} · ${spaet} verspätet`);
+
+    if (e && e.ausgefallen) {
+      ersetze(leiste);
+      ersetze(
+        flaeche,
+        h(
+          "div",
+          { class: "karte sb-ausgefallen" },
+          h("p", { class: "heute-frei" }, "Diese Stunde ist ausgefallen."),
+          hatEintraegeText(e),
+          lesen ? null : h("div", { class: "aktionen" }, knopfHaupt("Doch nicht ausgefallen", () => aendern(stunde, (x) => ((x.ausgefallen = false), x), "Stunde nicht ausgefallen", zeichne)))
+        )
+      );
+      return;
+    }
+
+    const modus = mitSitzplan ? tresor.ansichtVon(kurs.id) || "sitzplan" : "liste";
+    ersetze(
+      leiste,
+      h(
+        "div",
+        { class: "chips chips-klein", role: "group", "aria-label": "Ansicht" },
+        [
+          ["sitzplan", "Sitzplan"],
+          ["liste", "Liste"],
+        ].map(([w, t]) =>
+          h("button", { type: "button", class: "chip", "aria-pressed": String(modus === w), disabled: w === "sitzplan" && !mitSitzplan, onclick: () => tresor.ansichtMerken(kurs.id, w).then(zeichne) }, t)
+        )
+      ),
+      modus === "liste" && mitSitzplan
+        ? h("label", { class: "haken-zeile klein" }, (() => {
+            const c = h("input", { type: "checkbox", checked: listeSortierung.nachSitzplan, onchange: (ev) => ((listeSortierung.nachSitzplan = ev.target.checked), zeichne()) });
+            return [c, h("span", { class: "haken-kasten" }, symbol("haken")), h("span", {}, "Nach Sitzplan sortieren")];
+          })())
+        : null
+    );
+
+    if (!mitSitzplan && sitz.status !== "kein-kurs") {
+      flaeche.replaceChildren();
+      anhaengen(
+        flaeche,
+        h("div", { class: "sitzplan-leer" }, h("p", {}, "Für diesen Kurs gibt es noch keinen Sitzplan" + (raumObj ? ` in Raum ${raumObj.name}` : "") + "."), lesen ? null : h("div", { class: "aktionen" }, textlink("Sitzplan anlegen", () => (location.hash = raumObj ? `#/sitzplan/${kurs.id}/${raumObj.id}` : `#/sitzplan/${kurs.id}`))))
+      );
+      flaeche.append(listeAnsicht(daten));
+      return;
+    }
+    ersetze(flaeche, modus === "liste" ? listeAnsicht(daten) : sitzplanBereich(daten));
+  }
+
+  const hatEintraegeText = (e) => (b.hatEintraege(e) ? h("p", { class: "klein leise" }, "Die Einträge dieser Stunde bleiben gespeichert, zählen aber nicht, solange sie als ausgefallen markiert ist.") : null);
+
+  function tippen(person, anker) {
+    if (lesen) return;
+    bewertungsPopup(stunde, person, anker, zeichne);
+  }
+
+  // ---------- Sitzplanansicht ----------
+  function sitzplanBereich(daten) {
+    const hochkant = window.matchMedia("(max-width: 900px), (orientation: portrait)").matches;
+    const ansicht = sitzplanAnsicht(sitz, {
+      modus: "bewertung",
+      kursFarbe: kurs.farbe,
+      passend: true,
+      reserve: sitz.ohnePlatz.length ? (hochkant ? 110 : 90) : 24,
+      beiPlatzTipp: (p, el) => p.person && tippen(p.person, el),
+      platzZusatz: (p) => p.person && markierung(daten[p.person.id]),
+      platzKlasse: (p) => p.person && fehltKlasse(daten[p.person.id]),
+    });
+    return h(
+      "div",
+      { class: "sb-sitzplan" },
+      h("div", { class: "sp-raster-bereich" }, ansicht),
+      sitz.ohnePlatz.length
+        ? h(
+            "div",
+            { class: "sb-ohne-platz" },
+            h("span", { class: "klein leise" }, "Ohne Platz:"),
+            sitz.ohnePlatz.map((p) =>
+              h("button", { type: "button", class: `namenskarte kf-${kurs.farbe} ${fehltKlasse(daten[p.id])}`, onclick: (ev) => tippen(p, ev.currentTarget) }, p.anzeige, markierung(daten[p.id]))
+            )
+          )
+        : null
+    );
+  }
+
+  // ---------- Listenansicht: Knöpfe direkt in der Zeile ----------
+  function listeAnsicht(daten) {
+    let liste = [...personen];
+    const name = (p) => vollName.get(p.id);
+    liste.sort((a, b2) => name(a).nachname.localeCompare(name(b2).nachname, "de") || name(a).vorname.localeCompare(name(b2).vorname, "de"));
+    if (listeSortierung.nachSitzplan && mitSitzplan) {
+      const rang = sitzReihenfolge(sitz, blickrichtung());
+      const r = (p) => (rang.has(p.id) ? rang.get(p.id) : 1e6);
+      liste.sort((a, c) => r(a) - r(c));
+    }
+    return h(
+      "ul",
+      { class: "sb-liste" },
+      liste.map((p) => {
+        const d = daten[p.id] || {};
+        const fehlt = d.anwesenheit === "e" || d.anwesenheit === "u";
+        return h(
+          "li",
+          { class: fehlt ? "fehlt" : "" },
+          h("span", { class: "sb-name" }, h("span", {}, h("strong", {}, name(p).nachname), name(p).vorname ? `, ${name(p).vorname}` : ""), h("span", { class: "sb-zeichen" }, markierung({ ...d, leistung: null }))),
+          h(
+            "span",
+            { class: "leistungs-knoepfe" },
+            fehlt
+              ? h("span", { class: "klein leise" }, `fehlt ${d.anwesenheit === "e" ? "entschuldigt" : "unentschuldigt"}`)
+              : b.LEISTUNGEN.map(([wert, text]) =>
+                  h(
+                    "button",
+                    {
+                      type: "button",
+                      class: "leistungs-knopf",
+                      disabled: lesen,
+                      "aria-pressed": String(d.leistung === wert),
+                      "aria-label": `${p.anzeige}: ${text}`,
+                      onclick: () => {
+                        const neu = d.leistung === wert ? null : wert;
+                        aendern(stunde, (e) => b.personAendern(e, p.id, "leistung", neu), `${p.anzeige}: ${neu ? b.leistungText(neu) : "Bewertung entfernt"}`, zeichne);
+                      },
+                    },
+                    text
+                  )
+                )
+          ),
+          lesen ? null : h("button", { type: "button", class: "symbolknopf", "aria-label": `Anwesenheit und Material: ${p.anzeige}`, onclick: (ev) => tippen(p, ev.currentTarget) }, symbol("mehr"))
+        );
+      })
+    );
+  }
+
+  // ---------- Menü im Kopf ----------
+  function kopfMenue(anker) {
+    const e = eintrag();
+    aktionsMenue(anker, "Diese Stunde", [
+      { text: "Verlauf des Kurses", symbolName: "verlauf", aktion: () => (location.hash = `#/verlauf/${kurs.id}`) },
+      lesen ? null : kannRueckgaengig() ? { text: "Letzte Änderung rückgängig", symbolName: "wiederherstellen", aktion: () => rueckgaengig(zeichne) } : null,
+      lesen ? null : e && e.ausgefallen ? { text: "Doch nicht ausgefallen", symbolName: "haken", aktion: () => aendern(stunde, (x) => ((x.ausgefallen = false), x), "Stunde nicht ausgefallen", zeichne) } : { text: "Stunde fiel aus", symbolName: "schliessen", aktion: () => ausfallen() },
+      lesen || !b.hatEintraege(e) ? null : { text: "Alle Bewertungen dieser Stunde zurücksetzen", symbolName: "loeschen", warnung: true, aktion: () => zuruecksetzen() },
+    ]);
+  }
+
+  function ausfallen() {
+    const e = eintrag();
+    const setzen = () => aendern(stunde, (x) => ((x.ausgefallen = true), x), "Stunde als ausgefallen markiert", zeichne);
+    if (!b.hatEintraege(e)) return setzen();
+    const popup = oeffnePopup({ kicker: kurs.name, titel: "Stunde fiel aus?" });
+    popup.koerper.append(hinweis("Diese Stunde hat schon Einträge. Sie bleiben gespeichert, zählen aber nicht, solange die Stunde als ausgefallen markiert ist."));
+    anhaengen(popup.fuss, knopfHaupt("Als ausgefallen markieren", () => (popup.schliessen(), setzen())), textlink("Abbrechen", () => popup.schliessen(), { pfeil: false, klasse: "textlink-leise" }));
+  }
+
+  function zuruecksetzen() {
+    const popup = oeffnePopup({ kicker: kurs.name, titel: "Alles zurücksetzen?" });
+    popup.koerper.append(h("p", {}, "Alle Bewertungen, Fehlzeiten und Material-Markierungen dieser Stunde werden entfernt. Vorher wird automatisch ein Sicherungspunkt angelegt."));
+    const knopf = knopfHaupt("Zurücksetzen", async () => {
+      knopf.disabled = true;
+      try {
+        await tresor.sicherungspunktAnlegen("Vor dem Zurücksetzen einer Stunde");
+      } catch (f) {
+        protokolliere("Sicherungspunkt", f);
+      }
+      popup.schliessen();
+      aendern(stunde, (x) => ((x.eintraege = {}), x), "Stunde zurückgesetzt", zeichne);
+    }, { symbolName: "loeschen" });
+    knopf.classList.add("knopf-warnung");
+    anhaengen(popup.fuss, knopf, textlink("Abbrechen", () => popup.schliessen(), { pfeil: false, klasse: "textlink-leise" }));
+  }
+
+  zeichne();
+}
+
+// =====================================================================
+// Stunde wechseln: Kurs, Datum, Stunde – oder „＋ Andere Stunde“
+// =====================================================================
+export function wechselPopup(stunde, kursStart) {
+  const z = tresor.daten();
+  const sj = m.aktivesSchuljahr(z);
+  let kursId = kursStart ? kursStart.id : null;
+  let datum = stunde ? stunde.datum : m.isoDatum(jetzt());
+  const popup = oeffnePopup({ kicker: "Schnellbewertung", titel: "Stunde wählen" });
+
+  function zeichne() {
+    const kurse = sj ? m.kurseSortiert(m.kurseImJahr(z, sj.id)) : [];
+    const datumFeld = eingabe("date", datum, { onchange: (e) => ((datum = e.target.value || datum), zeichne()) });
+    const kurs = kursId && m.kurs(z, kursId);
+    const amTag = kurs ? b.stundenEinesTages(z, datum).stunden.filter((s) => s.kurs === kurs.id) : [];
+    const raster = kurs ? m.schuljahr(z, kurs.schuljahr).stundenraster : [];
+    let andere = [];
+    const andereBereich = h("div", {});
+    const zeigeAndere = () => {
+      ersetze(
+        andereBereich,
+        h("p", { class: "klein leise" }, "Stunde(n) wählen – zwei direkt aufeinanderfolgende ergeben eine Doppelstunde:"),
+        h(
+          "div",
+          { class: "chips chips-klein" },
+          raster.map((s) =>
+            h("button", {
+              type: "button",
+              class: "chip",
+              "aria-pressed": String(andere.includes(s.nr)),
+              onclick: () => {
+                andere = andere.includes(s.nr) ? andere.filter((x) => x !== s.nr) : [...andere, s.nr].sort((a, c) => a - c).slice(-2);
+                if (andere.length === 2 && andere[1] !== andere[0] + 1) andere = [s.nr];
+                zeigeAndere();
+              },
+            }, `${s.nr}.`)
+          )
+        ),
+        andere.length ? knopfHaupt("Öffnen", () => (popup.schliessen(), (location.hash = adresseVon(b.zusaetzlicheStunde(z, kurs.id, datum, andere))))) : null
+      );
+    };
+    ersetze(
+      popup.koerper,
+      h("div", { class: "chips chips-klein", role: "group", "aria-label": "Kurs" }, kurse.map((k) => h("button", { type: "button", class: `kurs-chip kf-${k.farbe}`, "aria-pressed": String(k.id === kursId), onclick: () => ((kursId = k.id), zeichne()) }, k.name))),
+      feld("Datum", datumFeld),
+      kurs
+        ? h(
+            "div",
+            { class: "formular" },
+            amTag.length
+              ? h("div", { class: "chips" }, amTag.map((s) => h("button", { type: "button", class: "chip", onclick: () => (popup.schliessen(), (location.hash = adresseVon(s))) }, b.stundenText(s, { mitTag: false }).split(" · ")[1])))
+              : h("p", { class: "klein leise" }, "An diesem Tag hat der Kurs laut Stundenplan keine Stunde."),
+            textlink("Andere Stunde", zeigeAndere, { symbolName: "hinzufuegen", pfeil: false }),
+            andereBereich
+          )
+        : h("p", { class: "klein leise" }, "Wähle zuerst einen Kurs.")
+    );
+  }
+  zeichne();
+}
+
+// =====================================================================
+// Einstieg ohne Stunde: laufende Stunde, sonst letzte von heute, sonst Auswahl
+// =====================================================================
+function startAuswahl(ziel) {
+  const z = tresor.daten();
+  const sj = angezeigtesSchuljahr();
+  if (!sj) return ohneSchuljahr(ziel, "Schnellbewertung");
+  const aktuell = b.aktuelleStunde(z, jetzt());
+  if (aktuell) {
+    history.replaceState(null, "", adresseVon(aktuell.stunde));
+    return zeigeSchnellbewertung(ziel, { params: [aktuell.stunde.kurs, aktuell.stunde.datum, String(aktuell.stunde.stunden[0])] });
+  }
+  const kurse = m.kurseSortiert(m.kurseImJahr(z, sj.id));
+  anhaengen(
+    ziel,
+    ueberschrift(`Schuljahr ${sj.name}`, "Schnellbewertung"),
+    h(
+      "section",
+      { class: "karte" },
+      h("p", {}, "Heute läuft gerade keine Stunde. Welchen Kurs möchtest du bewerten?"),
+      kurse.length
+        ? h(
+            "div",
+            { class: "chips" },
+            kurse.map((k) =>
+              h("button", {
+                type: "button",
+                class: `kurs-chip kf-${k.farbe}`,
+                onclick: () => {
+                  const s = letzteStunde(z, k.id);
+                  if (s) location.hash = adresseVon(s);
+                  else wechselPopup(null, k);
+                },
+              }, k.name)
+            )
+          )
+        : h("p", { class: "klein leise" }, "Noch keine Kurse angelegt."),
+      h("div", { class: "aktionen" }, textlink("Stunde frei wählen", () => wechselPopup(null, null)))
+    )
+  );
+}
+
+/** Letzte vergangene Stunde eines Kurses (bis 60 Tage zurück), sonst die nächste. */
+function letzteStunde(z, kursId) {
+  const heute = jetzt();
+  for (let n = 0; n <= 60; n++) {
+    const d = new Date(heute);
+    d.setDate(d.getDate() - n);
+    const liste = b.stundenEinesTages(z, d).stunden.filter((s) => s.kurs === kursId && b.istVorbei(s, heute));
+    if (liste.length) return liste[liste.length - 1];
+  }
+  for (let n = 0; n <= 30; n++) {
+    const d = new Date(heute);
+    d.setDate(d.getDate() + n);
+    const liste = b.stundenEinesTages(z, d).stunden.filter((s) => s.kurs === kursId);
+    if (liste.length) return liste[0];
+  }
+  return null;
+}

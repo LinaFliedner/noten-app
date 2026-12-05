@@ -14,6 +14,8 @@ import { zeigeSchuljahre } from "./schuljahr.js";
 import { zeigeSitzplaene } from "./sitzplaene.js";
 import { zeigeSitzplanEditor } from "./sitzplaneditor.js";
 import { zeigeRaumEditor } from "./raumeditor.js";
+import { zeigeSchnellbewertung } from "./schnellbewertung.js";
+import { zeigeVerlauf, zeigeFehlzeiten } from "./verlauf.js";
 import { editorOffen, editorAbmelden, darfVerlassen } from "../funktionen/entwurf.js";
 import { registriereZeichnen } from "../kern/seite.js";
 import { schuljahrKasten, archivBand, beiSchuljahrWechsel } from "./schuljahrwahl.js";
@@ -24,7 +26,7 @@ export const BEREICHE = [
   { id: "schueler", name: "Schüler", ansicht: zeigeSchueler },
   { id: "stundenplan", name: "Stundenplan", ansicht: zeigeStundenplan },
   { id: "sitzplaene", name: "Sitzpläne", ansicht: zeigeSitzplaene },
-  { id: "schnellbewertung", name: "Schnellbewertung" },
+  { id: "schnellbewertung", name: "Schnellbewertung", ansicht: zeigeSchnellbewertung },
   { id: "noten", name: "Noten" },
   { id: "beobachtungen", name: "Beobachtungen" },
   { id: "korrekturen", name: "Korrekturen" },
@@ -35,6 +37,8 @@ const WEITERE = [
   { id: "schuljahr", name: "Schuljahr", ansicht: zeigeSchuljahre },
   { id: "sitzplan", name: "Sitzplan", ansicht: zeigeSitzplanEditor, nav: "sitzplaene" },
   { id: "raum", name: "Raum", ansicht: zeigeRaumEditor, nav: "sitzplaene" },
+  { id: "verlauf", name: "Verlauf", ansicht: zeigeVerlauf, nav: "kurse" },
+  { id: "fehlzeiten", name: "Fehlzeiten", ansicht: zeigeFehlzeiten, nav: "kurse" },
 ];
 
 let rahmen = null;

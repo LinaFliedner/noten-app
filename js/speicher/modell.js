@@ -277,6 +277,11 @@ export function kursLoeschen(z, kursId) {
   z.kurse = z.kurse.filter((x) => x.id !== kursId);
   z.zugehoerigkeiten = z.zugehoerigkeiten.filter((zu) => zu.kurs !== kursId);
   z.sitzplaene = (z.sitzplaene || []).filter((sp) => sp.kurs !== kursId);
+  // Unterrichtseinträge des Kurses entfernen (Schuljahr als neues Objekt ersetzen)
+  const unterricht = { ...(z.unterricht || {}) };
+  for (const [sj, jahr] of Object.entries(unterricht))
+    if (Object.values(jahr).some((e) => e.kurs === kursId)) unterricht[sj] = Object.fromEntries(Object.entries(jahr).filter(([, e]) => e.kurs !== kursId));
+  z.unterricht = unterricht;
   for (const sj of z.schuljahre)
     for (const plan of sj.stundenplaene)
       for (const [feld, wert] of Object.entries(plan.felder)) if (wert && wert.kurs === kursId) delete plan.felder[feld];
@@ -286,6 +291,19 @@ export function kursLoeschen(z, kursId) {
 export function personLoeschen(z, personId) {
   z.personen = z.personen.filter((p) => p.id !== personId);
   z.zugehoerigkeiten = z.zugehoerigkeiten.filter((zu) => zu.person !== personId);
+  // Auch aus allen Unterrichtseinträgen entfernen (Schuljahr und Eintrag als neue Objekte ersetzen)
+  const unterricht = { ...(z.unterricht || {}) };
+  for (const [sj, jahr] of Object.entries(unterricht)) {
+    if (!Object.values(jahr).some((e) => e.eintraege && e.eintraege[personId])) continue;
+    unterricht[sj] = Object.fromEntries(
+      Object.entries(jahr).map(([kennung, e]) => {
+        if (!e.eintraege || !e.eintraege[personId]) return [kennung, e];
+        const { [personId]: _weg, ...rest } = e.eintraege;
+        return [kennung, { ...e, eintraege: rest }];
+      })
+    );
+  }
+  z.unterricht = unterricht;
   // Auch aus allen Sitzplan-Versionen entfernen (der Platz wird dort frei).
   for (const sp of z.sitzplaene || [])
     for (const v of sp.versionen) for (const [platz, pid] of Object.entries(v.belegung)) if (pid === personId) delete v.belegung[platz];

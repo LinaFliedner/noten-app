@@ -81,16 +81,73 @@ async function passkeyEintragOeffnen(eintrag) {
   }
 }
 
+/** Vollständiges Paket (für Sicherungspunkte und Sicherungsdateien): alles in einem. */
 async function datenPaket(schluessel, z) {
   return { formatVersion: z.formatVersion, ...(await k.verschluesseln(schluessel, z)) };
+}
+
+// Ablage im Gerät: Damit ein Tipp in der Schnellbewertung schnell gespeichert ist, liegen die
+// Unterrichtseinträge je Schuljahr in einem eigenen verschlüsselten Teilpaket. Im Arbeitsspeicher
+// und für alle Bereiche bleibt es EIN Datenbestand (daten()).
+const TEIL_PRAEFIX = "unterricht-";
+const ohneUnterricht = (z) => {
+  const { unterricht, ...rest } = z;
+  return rest;
+};
+
+async function hauptSchreiben(schluessel, z) {
+  await db.schreibe("daten", "zustand", await datenPaket(schluessel, ohneUnterricht(z)));
+}
+
+async function jahrSchreiben(schluessel, z, sjId) {
+  const jahr = (z.unterricht || {})[sjId];
+  if (!jahr || !Object.keys(jahr).length) return db.loesche("daten", TEIL_PRAEFIX + sjId);
+  await db.schreibe("daten", TEIL_PRAEFIX + sjId, { formatVersion: z.formatVersion, ...(await k.verschluesseln(schluessel, jahr)) });
+}
+
+async function allesSchreiben(schluessel, z) {
+  await hauptSchreiben(schluessel, z);
+  const jahre = Object.keys(z.unterricht || {});
+  for (const sj of jahre) await jahrSchreiben(schluessel, z, sj);
+  // Teilpakete von Schuljahren, die es nicht mehr gibt, entfernen
+  for (const schl of await db.schluesselListe("daten"))
+    if (typeof schl === "string" && schl.startsWith(TEIL_PRAEFIX) && !jahre.includes(schl.slice(TEIL_PRAEFIX.length))) await db.loesche("daten", schl);
+}
+
+/** Speicherauftrag in der Warteschlange (nacheinander, nie gleichzeitig). */
+function inWarteschlange(arbeit) {
+  const auftrag = speicherKette.then(arbeit);
+  speicherKette = auftrag.catch(() => {});
+  return auftrag;
 }
 
 function speichern() {
   const schluessel = datenschluessel;
   const z = zustand;
-  const auftrag = speicherKette.then(async () => db.schreibe("daten", "zustand", await datenPaket(schluessel, z)));
-  speicherKette = auftrag.catch(() => {});
-  return auftrag;
+  return inWarteschlange(() => allesSchreiben(schluessel, z));
+}
+
+/** Liest den Datenbestand samt Teilpaketen. */
+async function allesLesen(schluessel, paket) {
+  let z;
+  try {
+    z = await k.entschluesseln(schluessel, paket);
+  } catch {
+    throw new TresorFehler("BESCHAEDIGT");
+  }
+  if (z.formatVersion >= 4) {
+    const unterricht = {};
+    for (const schl of await db.schluesselListe("daten")) {
+      if (typeof schl !== "string" || !schl.startsWith(TEIL_PRAEFIX)) continue;
+      try {
+        unterricht[schl.slice(TEIL_PRAEFIX.length)] = await k.entschluesseln(schluessel, await db.lies("daten", schl));
+      } catch {
+        throw new TresorFehler("BESCHAEDIGT");
+      }
+    }
+    z = { ...z, unterricht: { ...(z.unterricht || {}), ...unterricht } };
+  }
+  return z;
 }
 
 function setzeZustand(z) {
@@ -127,7 +184,7 @@ export async function einrichten(code) {
   if (await istEingerichtet()) throw new TresorFehler("SCHON_EINGERICHTET");
   const schluessel = await k.neuerDatenschluessel();
   const z = neuerZustand(jetzt());
-  await db.schreibe("daten", "zustand", await datenPaket(schluessel, z));
+  await allesSchreiben(schluessel, z);
   // „zugang“ zuletzt schreiben: erst damit gilt die App als eingerichtet.
   await db.schreibe("meta", "zugang", { code: await codeEintragErstellen(schluessel, code), passkey: null });
   datenschluessel = schluessel;
@@ -178,18 +235,15 @@ async function mitSchluesselOeffnen(schluessel) {
     await speichern();
     return;
   }
-  let z;
-  try {
-    z = await k.entschluesseln(schluessel, paket);
-  } catch {
-    throw new TresorFehler("BESCHAEDIGT");
-  }
+  let z = await allesLesen(schluessel, paket);
   const alteVersion = z.formatVersion;
   z = aufAktuellenStand(z); // wirft bei neuerem Format; dann bleibt alles unverändert
   datenschluessel = schluessel;
   setzeZustand(z);
   if (alteVersion < FORMAT_VERSION) {
-    await sicherungspunktSpeichern(paket, "Vor der Umwandlung auf ein neues Datenformat");
+    // Vorher-Stand vollständig sichern (bei Version 4+ samt Teilpaketen)
+    const vorher = alteVersion >= 4 ? await datenPaket(schluessel, await allesLesen(schluessel, paket)) : paket;
+    await sicherungspunktSpeichern(vorher, "Vor der Umwandlung auf ein neues Datenformat");
     await speichern();
   }
 }
@@ -220,14 +274,48 @@ export function daten() {
  */
 export async function aendern(fn) {
   pruefeEntsperrt();
-  const vorher = JSON.stringify(zustand);
-  const kopie = structuredClone(zustand);
+  const alt = zustand;
+  const vorher = JSON.stringify(ohneUnterricht(alt));
+  // Die Unterrichtseinträge werden nicht kopiert (sie können groß sein). Wer sie ändern muss,
+  // ersetzt das betroffene Schuljahr als neues Objekt (siehe modell.js: kursLoeschen, personLoeschen).
+  const kopie = structuredClone(ohneUnterricht(alt));
+  kopie.unterricht = alt.unterricht || {};
   const rueckgabe = fn(kopie);
   const neu = rueckgabe === undefined ? kopie : rueckgabe;
-  if (JSON.stringify(neu) === vorher) return false;
-  neu.geaendert = jetzt().toISOString();
+  const altJ = alt.unterricht || {};
+  const neuJ = neu.unterricht || {};
+  const jahre = [...new Set([...Object.keys(altJ), ...Object.keys(neuJ)])].filter((sj) => altJ[sj] !== neuJ[sj]);
+  const hauptGeaendert = JSON.stringify(ohneUnterricht(neu)) !== vorher;
+  if (!hauptGeaendert && !jahre.length) return false;
+  if (hauptGeaendert) neu.geaendert = jetzt().toISOString();
   setzeZustand(neu);
-  await speichern();
+  const schluessel = datenschluessel;
+  await inWarteschlange(async () => {
+    if (hauptGeaendert) await hauptSchreiben(schluessel, neu);
+    for (const sj of jahre) await jahrSchreiben(schluessel, neu, sj);
+  });
+  meldeAenderung();
+  return true;
+}
+
+/**
+ * Schnelle Änderung EINER Unterrichtsstunde (Schnellbewertung): fn bekommt eine Kopie des Eintrags
+ * (oder null) und gibt den neuen Eintrag zurück (null = Eintrag entfernen).
+ * Gespeichert wird nur das Teilpaket dieses Schuljahres. Gibt true/false zurück.
+ */
+export async function unterrichtAendern(sjId, kennung, fn) {
+  pruefeEntsperrt();
+  const jahr = (zustand.unterricht || {})[sjId] || {};
+  const alt = jahr[kennung] || null;
+  const neuEintrag = fn(alt ? structuredClone(alt) : null) || null;
+  if (JSON.stringify(neuEintrag) === JSON.stringify(alt)) return false;
+  const neuJahr = { ...jahr };
+  if (neuEintrag) neuJahr[kennung] = neuEintrag;
+  else delete neuJahr[kennung];
+  const neu = { ...zustand, unterricht: { ...(zustand.unterricht || {}), [sjId]: neuJahr } };
+  setzeZustand(neu);
+  const schluessel = datenschluessel;
+  await inWarteschlange(() => jahrSchreiben(schluessel, neu, sjId));
   meldeAenderung();
   return true;
 }
@@ -345,10 +433,23 @@ export async function sicherungspunktWiederherstellen(id) {
     throw new TresorFehler("BESCHAEDIGT");
   }
   z = aufAktuellenStand(z);
+  if (!z.unterricht) z.unterricht = {};
   await sicherungspunktAnlegen("Vor einer Wiederherstellung");
   setzeZustand(z);
   await speichern();
   meldeAenderung();
+}
+
+// ---------- Ansicht pro Kurs (nur Gerät, keine Schülerdaten, nicht Teil der Daten) ----------
+let ansichten = null;
+export async function ansichtenLaden() {
+  ansichten = (await db.lies("meta", "ansichten")) || {};
+  return ansichten;
+}
+export const ansichtVon = (kursId) => (ansichten && ansichten[kursId]) || null;
+export async function ansichtMerken(kursId, wert) {
+  ansichten = { ...(ansichten || {}), [kursId]: wert };
+  await db.schreibe("meta", "ansichten", ansichten);
 }
 
 // ---------- Wochensicherung ----------
@@ -441,7 +542,7 @@ export async function sicherungUebernehmen(geoeffnet) {
 /** Neues Gerät: Einrichtung direkt aus einer Sicherung. Der Code der Sicherung gilt dann auch hier. */
 export async function einrichtenAusSicherung(geoeffnet) {
   if (await istEingerichtet()) throw new TresorFehler("SCHON_EINGERICHTET");
-  await db.schreibe("daten", "zustand", await datenPaket(geoeffnet.schluessel, geoeffnet.zustand));
+  await allesSchreiben(geoeffnet.schluessel, geoeffnet.zustand);
   await db.schreibe("meta", "zugang", { code: geoeffnet.datei.zugang.code, passkey: null });
   datenschluessel = geoeffnet.schluessel;
   setzeZustand(structuredClone(geoeffnet.zustand));

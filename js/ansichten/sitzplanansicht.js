@@ -8,6 +8,7 @@
 //     modus:         "anzeige" | "editor" | "raum" | "mini",
 //     beiPlatzTipp:  (platz, element) => …   Plätze werden antippbar (z. B. Schnellbewertung)
 //     platzZusatz:   (platz) => Node         Zusatzinhalt je Platz (z. B. Bewertungssymbole)
+//     platzKlasse:   (platz) => "…"          zusätzliche CSS-Klasse je Platz (z. B. „fehlt“)
 //     hervorheben:   Platz-id
 //     passend:       true → Raster passt ohne Scrollen in die freie Fläche; "locker" → passt nach dem Scrollen auf den Bildschirm
 //   })
@@ -57,7 +58,7 @@ export function raumAlsErgebnis(raum) {
 
 const SEITEN_GEDREHT = { oben: "unten", unten: "oben", links: "rechts", rechts: "links" };
 
-export function sitzplanAnsicht(ergebnis, { blickrichtung: richtung = blickrichtung(), modus = "anzeige", beiPlatzTipp = null, platzZusatz = null, hervorheben = null, passend = false, reserve = 24, ausgewaehlt = null, kursFarbe = null } = {}) {
+export function sitzplanAnsicht(ergebnis, { blickrichtung: richtung = blickrichtung(), modus = "anzeige", beiPlatzTipp = null, platzZusatz = null, platzKlasse = null, hervorheben = null, passend = false, reserve = 24, ausgewaehlt = null, kursFarbe = null } = {}) {
   const { breite, tiefe } = ergebnis.raster;
   const vorne = richtung === "vorne";
   // Anzeige-Koordinaten (1-basiert für CSS-Grid). Von vorne wird alles um 180° gedreht, Schrift bleibt lesbar.
@@ -114,7 +115,7 @@ export function sitzplanAnsicht(ergebnis, { blickrichtung: richtung = blickricht
       tippbar ? "button" : "div",
       {
         type: tippbar ? "button" : null,
-        class: "sp-platz" + (p.person ? " besetzt" : " frei") + (p.id === hervorheben ? " hervorgehoben" : ""),
+        class: "sp-platz" + (p.person ? " besetzt" : " frei") + (p.id === hervorheben ? " hervorgehoben" : "") + (platzKlasse ? " " + (platzKlasse(p) || "") : ""),
         "data-platz": p.id,
         "data-person": p.person ? p.person.id : null,
         "data-ablage": modus === "editor" ? "platz" : null,

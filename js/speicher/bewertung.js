@@ -1,0 +1,276 @@
+// ===================================================================
+// Unterrichtsstunden und ihre Einträge (Schnellbewertung, Fehlzeiten, Material, Ausfall).
+//
+// Eine Unterrichtsstunde = Kurs + Datum + Stunde(n). Welche Stunden es gibt, kommt AUSSCHLIESSLICH
+// aus der zentralen Stundenabfrage stundenAm() (Doppelstunden = ein Block = eine Unterrichtsstunde).
+// Dazu kommen „zusätzliche“ Stunden, die nicht im Stundenplan stehen.
+//
+// Gespeichert wird nur über tresor.unterrichtAendern() – einmal pro Tipp.
+// Leer = nicht bewertet (nie schlecht). Leistung, Anwesenheit und Material sind getrennt.
+// ===================================================================
+import * as m from "./modell.js";
+import { stundenAm, bloecke, stundenKennung } from "./unterricht.js";
+
+export const LEISTUNGEN = [
+  ["++", "++"],
+  ["+", "+"],
+  ["o", "o"],
+  ["-", "−"],
+  ["--", "−−"],
+];
+export const leistungText = (w) => (LEISTUNGEN.find(([k]) => k === w) || [null, ""])[1];
+export const VERSPAETUNG_MINUTEN = [5, 10, 15, 20, 30];
+
+const tag = (d) => (typeof d === "string" ? d : m.isoDatum(d));
+function plusTage(iso, n) {
+  const d = m.ausIso(iso);
+  d.setDate(d.getDate() + n);
+  return m.isoDatum(d);
+}
+const hhmm = (d) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+
+/** Eintrag (gespeicherte Angaben) einer Unterrichtsstunde oder null. */
+export function eintragVon(z, stunde) {
+  return ((z.unterricht || {})[stunde.schuljahr] || {})[stunde.kennung] || null;
+}
+
+export const hatEintraege = (e) => !!(e && e.eintraege && Object.keys(e.eintraege).length);
+
+/** Unterrichtsstunde aus einem gespeicherten Eintrag (z. B. zusätzliche Stunde). */
+function ausEintrag(z, kennung, e) {
+  const k = m.kurs(z, e.kurs);
+  const sj = k && m.schuljahr(z, k.schuljahr);
+  const raster = sj ? sj.stundenraster : [];
+  const erste = raster.find((s) => s.nr === e.stunden[0]);
+  const letzte = raster.find((s) => s.nr === e.stunden[e.stunden.length - 1]);
+  return {
+    kennung,
+    kurs: e.kurs,
+    datum: e.datum,
+    stunden: [...e.stunden],
+    von: erste ? erste.von : "",
+    bis: letzte ? letzte.bis : "",
+    raum: k ? k.standardRaum : null,
+    zusaetzlich: !!e.zusaetzlich,
+    schuljahr: k ? k.schuljahr : null,
+  };
+}
+
+// Schnellzugriff: gespeicherte Einträge nach Datum (pro Datenstand einmal berechnet)
+const datumsIndex = new WeakMap();
+function nachDatum(z) {
+  const u = z.unterricht || {};
+  let index = datumsIndex.get(u);
+  if (!index) {
+    index = new Map();
+    for (const jahr of Object.values(u))
+      for (const [kennung, e] of Object.entries(jahr)) {
+        if (!index.has(e.datum)) index.set(e.datum, []);
+        index.get(e.datum).push([kennung, e]);
+      }
+    if (Object.isFrozen(u)) datumsIndex.set(u, index);
+  }
+  return index;
+}
+
+/** Alle Unterrichtsstunden eines Tages (laut Stundenplan + zusätzliche + gespeicherte). */
+export function stundenEinesTages(z, datum) {
+  const iso = tag(datum);
+  const t = stundenAm(iso, z);
+  const liste = bloecke(t.stunden).map((block) => {
+    const k = m.kurs(z, block[0].kurs);
+    return {
+      kennung: stundenKennung(block[0].kurs, iso, block[0].nr),
+      kurs: block[0].kurs,
+      datum: iso,
+      stunden: block.map((s) => s.nr),
+      von: block[0].von,
+      bis: block[block.length - 1].bis,
+      raum: block[0].raum,
+      zusaetzlich: false,
+      schuljahr: k.schuljahr,
+    };
+  });
+  // Gespeicherte Einträge dieses Tages, die nicht (mehr) im Stundenplan stehen
+  const bekannt = new Set(liste.map((s) => s.kennung));
+  for (const [kennung, e] of nachDatum(z).get(iso) || []) if (!bekannt.has(kennung) && m.kurs(z, e.kurs)) liste.push(ausEintrag(z, kennung, e));
+  liste.sort((a, b) => a.stunden[0] - b.stunden[0]);
+  return { art: t.art, name: t.name, stunden: liste };
+}
+
+/** Eine bestimmte Unterrichtsstunde (Kurs, Datum, eine ihrer Stunden) oder null. */
+export function unterrichtsstunde(z, kursId, datum, nr) {
+  return stundenEinesTages(z, datum).stunden.find((s) => s.kurs === kursId && s.stunden.includes(Number(nr))) || null;
+}
+
+/** Neue zusätzliche Stunde (noch nicht gespeichert – gespeichert wird erst beim ersten Tipp). */
+export function zusaetzlicheStunde(z, kursId, datum, nrs) {
+  const k = m.kurs(z, kursId);
+  const sj = m.schuljahr(z, k.schuljahr);
+  const stunden = [...nrs].sort((a, b) => a - b);
+  const erste = sj.stundenraster.find((s) => s.nr === stunden[0]);
+  const letzte = sj.stundenraster.find((s) => s.nr === stunden[stunden.length - 1]);
+  return { kennung: stundenKennung(kursId, tag(datum), stunden[0]), kurs: kursId, datum: tag(datum), stunden, von: erste ? erste.von : "", bis: letzte ? letzte.bis : "", raum: k.standardRaum, zusaetzlich: true, schuljahr: k.schuljahr };
+}
+
+/** Unterrichtsstunden eines Kurses in einem Zeitraum (chronologisch). */
+export function stundenDesKurses(z, kursId, vonIso, bisIso) {
+  const liste = [];
+  for (let iso = vonIso; iso <= bisIso; iso = plusTage(iso, 1)) for (const s of stundenEinesTages(z, iso).stunden) if (s.kurs === kursId) liste.push(s);
+  return liste;
+}
+
+/** Vorherige / nächste Unterrichtsstunde desselben Kurses (sucht bis zu 120 Tage). */
+export function nachbarStunde(z, stunde, richtung) {
+  const amTag = stundenEinesTages(z, stunde.datum).stunden.filter((s) => s.kurs === stunde.kurs);
+  const i = amTag.findIndex((s) => s.kennung === stunde.kennung);
+  if (amTag[i + richtung]) return amTag[i + richtung];
+  for (let n = 1; n <= 120; n++) {
+    const iso = plusTage(stunde.datum, n * richtung);
+    const liste = stundenEinesTages(z, iso).stunden.filter((s) => s.kurs === stunde.kurs);
+    if (liste.length) return richtung > 0 ? liste[0] : liste[liste.length - 1];
+  }
+  return null;
+}
+
+/** Laufende Stunde – sonst die zuletzt vergangene Stunde von heute – sonst null. */
+export function aktuelleStunde(z, jetzt) {
+  const zeit = hhmm(jetzt);
+  const heute = stundenEinesTages(z, jetzt).stunden.filter((s) => !m.schuljahr(z, s.schuljahr)?.archiviert);
+  const laufend = heute.find((s) => s.von <= zeit && zeit < s.bis);
+  if (laufend) return { stunde: laufend, laufend: true };
+  const vorbei = heute.filter((s) => s.bis && s.bis <= zeit);
+  return vorbei.length ? { stunde: vorbei[vorbei.length - 1], laufend: false } : null;
+}
+
+/** Ist die Stunde schon vorbei? */
+export function istVorbei(stunde, jetzt) {
+  const heute = m.isoDatum(jetzt);
+  return stunde.datum < heute || (stunde.datum === heute && stunde.bis && stunde.bis <= hhmm(jetzt));
+}
+
+/** Offene Stunden der letzten Tage (vorbei, nicht ausgefallen, nicht „keine Bewertung nötig“, ohne Eintrag). */
+export function offeneStunden(z, jetzt, tage) {
+  const heute = m.isoDatum(jetzt);
+  const liste = [];
+  for (let n = 0; n < tage; n++) {
+    const iso = plusTage(heute, -n);
+    for (const s of stundenEinesTages(z, iso).stunden) {
+      const sj = m.schuljahr(z, s.schuljahr);
+      if (!sj || sj.archiviert || !istVorbei(s, jetzt)) continue;
+      const e = eintragVon(z, s);
+      if (e && (e.ausgefallen || e.keineBewertung || hatEintraege(e))) continue;
+      liste.push(s);
+    }
+  }
+  return liste.sort((a, b) => (a.datum === b.datum ? b.stunden[0] - a.stunden[0] : a.datum < b.datum ? 1 : -1));
+}
+
+// ---------- Einträge ändern (auf einer Kopie, innerhalb von tresor.unterrichtAendern) ----------
+export function neuerEintrag(stunde) {
+  return { kurs: stunde.kurs, datum: stunde.datum, stunden: [...stunde.stunden], zusaetzlich: !!stunde.zusaetzlich, eintraege: {} };
+}
+
+/** Leere Angaben entfernen; ganz leerer Eintrag → null (wird gelöscht). */
+export function aufraeumen(e) {
+  if (!e) return null;
+  for (const [pid, p] of Object.entries(e.eintraege)) {
+    if (!p.leistung) delete p.leistung;
+    if (!p.anwesenheit) delete p.anwesenheit;
+    if (p.anwesenheit !== "v") delete p.minuten;
+    if (!p.material) delete p.material;
+    if (!Object.keys(p).length) delete e.eintraege[pid];
+  }
+  if (!e.ausgefallen) delete e.ausgefallen;
+  if (!e.keineBewertung) delete e.keineBewertung;
+  if (!e.zusaetzlich) delete e.zusaetzlich;
+  return Object.keys(e.eintraege).length || e.ausgefallen || e.keineBewertung ? e : null;
+}
+
+/** Ein Tipp: Änderung an einer Person. art: "leistung" | "anwesenheit" | "material". */
+export function personAendern(e, pid, art, wert, minuten = null) {
+  const p = (e.eintraege[pid] = { ...(e.eintraege[pid] || {}) });
+  // Wer fehlt, bekommt keine Leistungsbewertung (die Oberfläche bietet sie dann gar nicht an)
+  if (art === "leistung") p.leistung = p.anwesenheit === "e" || p.anwesenheit === "u" ? undefined : wert;
+  if (art === "material") p.material = !!wert;
+  if (art === "anwesenheit") {
+    p.anwesenheit = wert;
+    if (wert === "v") p.minuten = minuten;
+    // Wer fehlt, bekommt keine Leistungsbewertung
+    if (wert === "e" || wert === "u") delete p.leistung;
+  }
+  return e;
+}
+
+// ---------- Auswertungen ----------
+/** Zeiträume eines Schuljahres: Quartale (Mitte = halbe Zeit des Halbjahres), Halbjahre, ganzes Jahr. */
+export function zeitraeume(sj) {
+  const mitte = (a, b) => {
+    const t = (m.ausIso(a).getTime() + m.ausIso(b).getTime()) / 2;
+    return m.isoDatum(new Date(t));
+  };
+  const ende1 = plusTage(sj.halbjahr2, -1);
+  const m1 = mitte(sj.beginn, ende1);
+  const m2 = mitte(sj.halbjahr2, sj.ende);
+  return {
+    q1: [sj.beginn, m1],
+    q2: [plusTage(m1, 1), ende1],
+    q3: [sj.halbjahr2, m2],
+    q4: [plusTage(m2, 1), sj.ende],
+    h1: [sj.beginn, ende1],
+    h2: [sj.halbjahr2, sj.ende],
+    jahr: [sj.beginn, sj.ende],
+  };
+}
+
+/** Zeitraum „dieses Quartal“ / „dieses Halbjahr“ / „Schuljahr“ für ein Datum. */
+export function aktuellerZeitraum(sj, iso, art) {
+  const zr = zeitraeume(sj);
+  const d = iso < sj.beginn ? sj.beginn : iso > sj.ende ? sj.ende : iso;
+  if (art === "jahr") return zr.jahr;
+  if (art === "halbjahr") return d >= sj.halbjahr2 ? zr.h2 : zr.h1;
+  return ["q1", "q2", "q3", "q4"].map((q) => zr[q]).find(([a, b]) => a <= d && d <= b) || zr.q1;
+}
+
+/** Alle gespeicherten Einträge eines Kurses in einem Zeitraum. */
+export function eintraegeDesKurses(z, kursId, vonIso, bisIso) {
+  const k = m.kurs(z, kursId);
+  const jahr = (z.unterricht || {})[k.schuljahr] || {};
+  return Object.entries(jahr)
+    .filter(([, e]) => e.kurs === kursId && e.datum >= vonIso && e.datum <= bisIso)
+    .map(([kennung, e]) => ({ kennung, ...e }))
+    .sort((a, b) => (a.datum === b.datum ? a.stunden[0] - b.stunden[0] : a.datum < b.datum ? -1 : 1));
+}
+
+/** Summen pro Person (ausgefallene Stunden zählen nicht). Fehlstunden = Anzahl Stunden (Doppelstunde = 2). */
+export function summen(z, kursId, vonIso, bisIso) {
+  const ergebnis = new Map();
+  const leer = () => ({ leistung: { "++": 0, "+": 0, o: 0, "-": 0, "--": 0 }, fehlE: 0, fehlU: 0, verspaetet: 0, minuten: 0, material: 0 });
+  for (const e of eintraegeDesKurses(z, kursId, vonIso, bisIso)) {
+    if (e.ausgefallen) continue;
+    for (const [pid, p] of Object.entries(e.eintraege)) {
+      if (!ergebnis.has(pid)) ergebnis.set(pid, leer());
+      const s = ergebnis.get(pid);
+      if (p.leistung) s.leistung[p.leistung] += 1;
+      if (p.anwesenheit === "e") s.fehlE += e.stunden.length;
+      if (p.anwesenheit === "u") s.fehlU += e.stunden.length;
+      if (p.anwesenheit === "v") (s.verspaetet += 1), (s.minuten += p.minuten || 0);
+      if (p.material) s.material += 1;
+    }
+  }
+  return { fuer: (pid) => ergebnis.get(pid) || leer() };
+}
+
+/** „++ 3 · + 5 · o 2“ (nur vorkommende Symbole). */
+export function leistungKurz(l) {
+  return LEISTUNGEN.filter(([k]) => l[k]).map(([k, t]) => `${t} ${l[k]}`).join(" · ");
+}
+
+/** Text für eine Stunde: „Mo 07.12. · 3.–4. Std.“ */
+export function stundenText(stunde, { mitTag = true } = {}) {
+  const d = m.ausIso(stunde.datum);
+  const wt = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"][d.getDay()];
+  const nr = stunde.stunden.length > 1 ? `${stunde.stunden[0]}.–${stunde.stunden[stunde.stunden.length - 1]}.` : `${stunde.stunden[0]}.`;
+  return `${mitTag ? wt + " " : ""}${m.tagMonat(stunde.datum)} · ${nr} Std.`;
+}
+

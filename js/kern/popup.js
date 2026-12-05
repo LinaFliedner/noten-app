@@ -51,7 +51,12 @@ export function oeffnePopup({ kicker = "", titel = "", breit = false, beimSchlie
   stapel.push(eintrag);
   document.documentElement.classList.add("popup-offen");
   document.body.append(hintergrund);
-  if (anker && !window.matchMedia("(max-width: 834px) and (orientation: portrait)").matches) verankern(hintergrund, fenster, anker);
+  if (anker && !window.matchMedia("(max-width: 834px) and (orientation: portrait)").matches) {
+    verankern(hintergrund, fenster, anker);
+    // Der Inhalt kommt meist erst danach dazu: Position bei jeder Größenänderung neu anpassen
+    const beobachter = new ResizeObserver(() => (fenster.isConnected ? verankern(hintergrund, fenster, anker) : beobachter.disconnect()));
+    beobachter.observe(fenster);
+  }
   fenster.focus({ preventScroll: true });
 
   return { koerper, fuss, fenster, schliessen, setzeTitel, istOffen: () => !geschlossen };

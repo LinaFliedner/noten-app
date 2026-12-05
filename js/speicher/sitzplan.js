@@ -76,7 +76,9 @@ const tag = (iso) => iso.slice(0, 10);
 function mitgliederAm(z, kursId, iso) {
   return m
     .zugehoerigkeitenVonKurs(z, kursId)
-    .filter((zu) => (iso ? zu.seit <= iso && (!zu.bis || zu.bis > iso) : !zu.bis))
+    // Mitglied an einem Tag: nicht vorher ausgetreten. (Wer später angelegt wurde, gehört auch zu früheren
+    // Stunden – Kurse werden oft erst nach Schuljahresbeginn eingetragen.)
+    .filter((zu) => (iso ? !zu.bis || zu.bis > iso : !zu.bis))
     .map((zu) => m.person(z, zu.person))
     .filter(Boolean);
 }

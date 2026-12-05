@@ -1,9 +1,16 @@
 // Startseite: Begrüßung mit Datum, „Heute“ (aus der zentralen Stunden-Abfrage), Wochensicherung.
 import { h, ueberschrift, textlink, knopfHaupt, anhaengen, ersetze } from "../kern/dom.js";
+import { symbol } from "../kern/symbole.js";
+import * as bw from "../speicher/bewertung.js";
+import { raum as raumVon } from "../speicher/raeume.js";
+import { aendern } from "../funktionen/bewerten.js";
+import { adresseVon } from "./schnellbewertung.js";
+import { zeigeFaelligeErinnerungen } from "../funktionen/erinnerungen.js";
+import { neuZeichnenAnOrt } from "../kern/seite.js";
 import { jetzt, datumLang, gruss, uhrzeit } from "../kern/zeit.js";
 import * as tresor from "../speicher/tresor.js";
 import * as m from "../speicher/modell.js";
-import { stundenAm, laufendeStunde, bloecke } from "../speicher/unterricht.js";
+import { stundenAm } from "../speicher/unterricht.js";
 import { wochensicherungFaellig, wochensicherungText } from "../funktionen/wochensicherung.js";
 
 export async function zeigeStart(ziel) {
@@ -24,6 +31,7 @@ export async function zeigeStart(ziel) {
       "div",
       { class: "raster" },
       heuteKarte,
+      offenKarte(),
       h(
         "section",
         { class: "karte" + (faellig ? " karte-pastell-butter" : "") },
@@ -60,40 +68,89 @@ function zeichneHeute(karte) {
     inhalt = [h("p", { class: "heute-frei" }, tag.name), h("p", { class: "klein leise" }, tag.art === "ferien" ? "Ferien – kein Unterricht." : "Unterrichtsfreier Tag.")];
   } else if (tag.art === "wochenende") {
     inhalt = [h("p", { class: "heute-frei" }, "Wochenende – kein Unterricht.")];
-  } else if (!tag.stunden.length) {
-    inhalt = [
-      h("p", { class: "heute-frei" }, "Heute hast du keinen Unterricht."),
-      !tag.schuljahr.stundenraster.length || !Object.keys((tag.plan && tag.plan.felder) || {}).length
-        ? h("div", { class: "aktionen" }, textlink("Stundenplan ausfüllen", () => (location.hash = "#/stundenplan")))
-        : null,
-    ];
   } else {
-    const zeit = `${String(jetztZeit.getHours()).padStart(2, "0")}:${String(jetztZeit.getMinutes()).padStart(2, "0")}`;
-    const laufend = laufendeStunde(tag.stunden, zeit);
-    inhalt = [
-      h(
-        "ul",
-        { class: "heute-liste" },
-        bloecke(tag.stunden).map((block) => {
-          const k = m.kurs(z, block[0].kurs);
-          const istJetzt = laufend && block.some((s) => s.nr === laufend.nr);
-          const vorbei = block[block.length - 1].bis <= zeit;
-          const nummern = block.length > 1 ? `${block[0].nr}.–${block[block.length - 1].nr}.` : `${block[0].nr}.`;
-          return h(
-            "li",
-            {},
-            h(
-              "a",
-              { class: `heute-stunde kf-${k.farbe}` + (istJetzt ? " jetzt" : "") + (vorbei && !istJetzt ? " vorbei" : ""), href: `#/kurse/${k.id}` },
-              h("span", { class: "heute-zeit" }, h("strong", {}, `${nummern} Std.`), h("span", {}, `${block[0].von} – ${block[block.length - 1].bis}`)),
-              h("span", { class: "heute-kurs" }, k.name),
-              istJetzt ? h("span", { class: "jetzt-marke" }, "Jetzt") : null
-            )
-          );
-        })
-      ),
-      h("p", { class: "klein leise" }, `Stand: ${uhrzeit(jetztZeit)} Uhr`),
-    ];
+    // Unterrichtsstunden von heute (Doppelstunden als ein Block) – aus der zentralen Abfrage
+    const stunden = bw.stundenEinesTages(z, jetztZeit).stunden;
+    if (!stunden.length) {
+      inhalt = [
+        h("p", { class: "heute-frei" }, "Heute hast du keinen Unterricht."),
+        !tag.schuljahr.stundenraster.length || !Object.keys((tag.plan && tag.plan.felder) || {}).length
+          ? h("div", { class: "aktionen" }, textlink("Stundenplan ausfüllen", () => (location.hash = "#/stundenplan")))
+          : null,
+      ];
+    } else {
+      const zeit = `${String(jetztZeit.getHours()).padStart(2, "0")}:${String(jetztZeit.getMinutes()).padStart(2, "0")}`;
+      const laufend = stunden.find((s) => s.von <= zeit && zeit < s.bis);
+      const jetztBlock = laufend
+        ? (() => {
+            const k = m.kurs(z, laufend.kurs);
+            const r = laufend.raum && raumVon(z, laufend.raum);
+            return h(
+              "div",
+              { class: `jetzt-karte kf-${k.farbe}` },
+              h("span", { class: "jetzt-marke" }, "Jetzt"),
+              h("span", { class: "jetzt-text" }, `${k.name}${r ? ` · Raum ${r.name}` : ""}`),
+              knopfHaupt("Schnellbewertung", () => (location.hash = adresseVon(laufend)), { symbolName: "schnellbewertung" })
+            );
+          })()
+        : null;
+      inhalt = [
+        jetztBlock,
+        h(
+          "ul",
+          { class: "heute-liste" },
+          stunden.map((s) => {
+            const k = m.kurs(z, s.kurs);
+            const e = bw.eintragVon(z, s);
+            const aus = !!(e && e.ausgefallen);
+            const istJetzt = laufend && laufend.kennung === s.kennung;
+            const vorbei = s.bis <= zeit && !istJetzt;
+            const nummern = s.stunden.length > 1 ? `${s.stunden[0]}.–${s.stunden[s.stunden.length - 1]}.` : `${s.stunden[0]}.`;
+            return h(
+              "li",
+              { class: "heute-zeile" },
+              h(
+                "a",
+                { class: `heute-stunde kf-${k.farbe}` + (istJetzt ? " jetzt" : "") + (vorbei ? " vorbei" : "") + (aus ? " ausgefallen" : ""), href: adresseVon(s), title: "Schnellbewertung" },
+                h("span", { class: "heute-zeit" }, h("strong", {}, `${nummern} Std.`), h("span", {}, `${s.von} – ${s.bis}`)),
+                h("span", { class: "heute-kurs" }, k.name),
+                bw.hatEintraege(e) && !aus ? h("span", { class: "heute-haken", title: "Schon bewertet" }, symbol("haken")) : null,
+                istJetzt ? h("span", { class: "jetzt-marke" }, "Jetzt") : null,
+                h("span", { class: "heute-pfeil" }, symbol("pfeil"))
+              ),
+              h(
+                "button",
+                {
+                  type: "button",
+                  class: "symbolknopf heute-aus" + (aus ? " aktiv" : ""),
+                  "aria-label": aus ? `${k.name}: doch nicht ausgefallen` : `${k.name}: Stunde fiel aus`,
+                  title: aus ? "Doch nicht ausgefallen" : "Ausgefallen",
+                  onclick: () => aendern(s, (x) => ((x.ausgefallen = !aus), x), aus ? `${k.name}: nicht ausgefallen` : `${k.name}: ausgefallen`, neuZeichnenAnOrt),
+                },
+                symbol("schliessen")
+              )
+            );
+          })
+        ),
+        h("p", { class: "klein leise" }, `Stand: ${uhrzeit(jetztZeit)} Uhr · Antippen öffnet die Schnellbewertung`),
+      ];
+    }
   }
   ersetze(karte, kopf, inhalt);
+}
+
+/** Karte „Noch nicht bewertet“ – nur, wenn etwas offen ist. Öffnet das Erinnerungs-Pop-up. */
+function offenKarte() {
+  const z = tresor.daten();
+  const e = z.einstellungen.erinnerungBewerten || { an: true, tage: 7 };
+  if (!e.an) return null;
+  const offen = bw.offeneStunden(z, jetzt(), e.tage).length;
+  if (!offen) return null;
+  return h(
+    "section",
+    { class: "karte karte-pastell-butter" },
+    ueberschrift("Erinnerung", "Noch nicht bewertet", "h2"),
+    h("p", {}, offen === 1 ? "1 Stunde ist noch nicht bewertet." : `${offen} Stunden sind noch nicht bewertet.`),
+    h("div", { class: "aktionen" }, textlink("Ansehen", () => zeigeFaelligeErinnerungen()))
+  );
 }

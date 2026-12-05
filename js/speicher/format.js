@@ -38,11 +38,21 @@
 // sitzplaene[]       { id, kurs, raum, versionen[] { id, gespeichert, belegung: { <Platz-id>: <Person-id> } } }
 //                      Jedes Speichern hängt eine Version an; die neueste gilt. Versionen werden nie gelöscht.
 //
+// Ab Version 4:
+// einstellungen.erinnerungBewerten  { an: true, tage: 7 }
+// unterricht         { <Schuljahr-id>: { <Kennung Kurs|Datum|erste Stunde>: {
+//                        kurs, datum, stunden: [3, 4], zusaetzlich, ausgefallen, keineBewertung,
+//                        eintraege: { <Person-id>: { leistung: "++"|"+"|"o"|"-"|"--", anwesenheit: "e"|"u"|"v", minuten, material } }
+//                    } } }
+//                      Leere Felder fehlen einfach (leer = nicht bewertet, nie schlecht).
+//                      Leistung, Anwesenheit und Material sind getrennt; Auftrag 5 liest nur „leistung“.
+//                      Im Gerät liegt jedes Schuljahr als eigenes verschlüsseltes Teilpaket (siehe tresor.js).
+//
 // Eine einzelne Unterrichtsstunde wird eindeutig benannt durch Kurs + Datum + Stunde
 // (siehe stundenKennung() in unterricht.js) – für Auftrag 4.
 // ---------------------------------------------------------------------------
 
-export const FORMAT_VERSION = 3;
+export const FORMAT_VERSION = 4;
 
 export class FormatFehler extends Error {
   constructor(code) {
@@ -61,6 +71,7 @@ export function neuerZustand(zeitpunkt) {
       autoSperreMinuten: 5,
       hinweisPunkt: false,
       blickrichtung: "vorne",
+      erinnerungBewerten: { an: true, tage: 7 },
     },
     aktivesSchuljahr: null,
     schuljahre: [],
@@ -69,6 +80,7 @@ export function neuerZustand(zeitpunkt) {
     zugehoerigkeiten: [],
     raeume: [],
     sitzplaene: [],
+    unterricht: {},
   };
 }
 
@@ -94,6 +106,13 @@ const UMWANDLUNGEN = {
     raeume: [],
     sitzplaene: [],
   }),
+  // Version 3 → 4: Unterrichtseinträge (Schnellbewertung, Fehlzeiten, Ausfälle) kommen dazu.
+  3: (z) => ({
+    ...z,
+    formatVersion: 4,
+    einstellungen: { erinnerungBewerten: { an: true, tage: 7 }, ...(z.einstellungen || {}) },
+    unterricht: {},
+  }),
 };
 
 export function aufAktuellenStand(zustand) {
@@ -117,6 +136,7 @@ export function zusammenfassung(zustand) {
     ["Schülerinnen und Schüler", String((zustand.personen || []).length)],
     ["Räume", String((zustand.raeume || []).filter((r) => !r.geloescht).length)],
     ["Sitzpläne", String((zustand.sitzplaene || []).length)],
+    ["Bewertete Stunden", String(Object.values(zustand.unterricht || {}).reduce((n, jahr) => n + Object.values(jahr).filter((e) => e.eintraege && Object.keys(e.eintraege).length).length, 0))],
     ["Datenformat", `Version ${zustand.formatVersion}`],
   ];
 }

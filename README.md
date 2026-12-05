@@ -17,7 +17,7 @@ Adresse: **https://linafliedner.github.io/noten-app/**
 
 Wichtig: Die App auf dem Home-Bildschirm hat einen eigenen, dauerhaften Speicher. Daten, die im normalen Safari-Tab eingegeben werden, sind dort nicht zu sehen.
 
-## Was die App kann (Stand 0.3.0)
+## Was die App kann (Stand 0.4.0)
 
 - **Schuljahre** mit zwei Halbjahren, Ferien und freien Tagen. Genau ein Schuljahr ist aktiv; frühere Schuljahre bleiben im Archiv lesbar.
 - **Kurse** (Sek I und Sek II) mit Kursart, Kursfarbe und – in Sek II – Belegung (LK1, LK2, AB3, AB4, Schriftlich, Mündlich).
@@ -26,6 +26,9 @@ Wichtig: Die App auf dem Home-Bildschirm hat einen eigenen, dauerhaften Speicher
 - Sensible Angaben und Kontakte sind auf der Schülerseite zugeklappt und erscheinen nie in Listen.
 - **Räume** (für alle Schuljahre) mit Einzel- und Doppeltischen, Gruppentischen und Lehrerpult; jeder Platz hat eine feste Kennung.
 - **Sitzpläne** pro Kurs und Raum, mit Versionen. Eine zentrale Funktion (`js/speicher/sitzplan.js`, `sitzplanFuer`) beantwortet „Welcher Sitzplan gilt?“; eine Darstellung (`js/ansichten/sitzplanansicht.js`) zeigt ihn überall gleich an. Gespeichert wird nur bei „Sitzplan speichern“ / „Raum speichern“.
+- **Schnellbewertung** (++ · + · o · − · −−) in Sitzplan- und Listenansicht, Fehlzeiten (entschuldigt, unentschuldigt, verspätet), „Material fehlt“, Ausfall. Gespeichert wird einmal pro Tipp, mit Rückgängig. Doppelstunde = eine Bewertung, aber 2 Fehlstunden.
+- **Verlauf** und **Fehlzeiten** pro Kurs, „Mitarbeit und Fehlzeiten“ auf der Schülerseite, Erinnerung „Stunde bewerten“ im gemeinsamen Erinnerungs-Pop-up.
+- Keine Notenumrechnung (kommt in Auftrag 5). Leer heißt immer „nicht bewertet“.
 
 ## Sicherheit in Kürze
 
@@ -68,12 +71,18 @@ Zum Testen lässt sich lokal ein Datum (und eine Uhrzeit) vorgeben: `http://loca
 | `js/speicher/raeume.js` | Räume: Raster, Tische, Plätze (Rechenhilfen) |
 | `js/speicher/sitzplan.js` | **die** zentrale Funktion „Welcher Sitzplan gilt?“ |
 | `js/ansichten/sitzplanansicht.js` | **die** Sitzplan-Darstellung (Editor, Kursseite, später Schnellbewertung) |
+| `js/speicher/bewertung.js` | Unterrichtsstunden, Einträge, Fehlzeiten, offene Stunden, Zeiträume |
+| `js/ansichten/schnellbewertung.js` | Schnellbewertung (Sitzplan und Liste) |
+| `js/ansichten/verlauf.js` | Verlauf und Fehlzeiten eines Kurses |
+| `js/funktionen/bewerten.js` | Pop-up am Platz, Markierungen, Speichern mit Rückgängig |
 | `js/kern/ziehen.js` | Ziehen und Ablegen mit Finger und Maus |
 | `js/funktionen/entwurf.js` | Entwürfe: Nachfrage beim Verlassen, Rettung über die automatische Sperre |
 | `js/ansichten/` | Bildschirme (Einrichtung, Sperre, Start, Schuljahr, Kurse, Schüler, Stundenplan, Einstellungen, Seitenleiste) |
 | `js/funktionen/` | Sicherung, Wiederherstellen, Erinnerungen, automatische Sperre, Updates, Schüler-Import, Kurszuordnung, Löschen |
 | `sw.js` | Offline-Helfer (nur für `/noten-app/`) |
 | `fonts/` | Schriften *Sue Ellen Francisco* (OFL) und *Homemade Apple* (Apache 2.0), lokal eingebunden |
+
+Im Gerät liegen die Unterrichtseinträge je Schuljahr als eigenes verschlüsseltes Teilpaket (`unterricht-<Schuljahr>`), damit ein Tipp schnell gespeichert ist. Für alle Bereiche bleibt `tresor.js` die einzige Stelle; Sicherungen enthalten immer alles.
 
 Alle Speicherorte im Browser tragen das Präfix `noten-app` (Datenbank `noten-app-db`, Cache `noten-app-…`).
 

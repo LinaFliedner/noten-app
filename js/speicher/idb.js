@@ -9,7 +9,8 @@ const DB_VERSION = 1; // Aufbau der Datenbank (Tabellen). Nicht verwechseln mit 
 
 // Tabellen („Stores“):
 //   meta             – technische Angaben (eingepackte Schlüssel, Zeitpunkte). Keine Schülerdaten.
-//   daten            – der verschlüsselte Datenbestand (ein Eintrag „zustand“)
+//   daten            – der verschlüsselte Datenbestand: „zustand“ (alles außer Unterrichtseinträgen)
+//                      und je Schuljahr „unterricht-<Schuljahr-id>“ (Schnellbewertung, Fehlzeiten …)
 //   sicherungspunkte – verschlüsselte Sicherungspunkte
 export const STORES = ["meta", "daten", "sicherungspunkte"];
 
@@ -64,6 +65,7 @@ async function ausfuehren(store, modus, arbeit, versuch = 1) {
 
 export const lies = (store, schluessel) => ausfuehren(store, "readonly", (s) => s.get(schluessel));
 export const alle = (store) => ausfuehren(store, "readonly", (s) => s.getAll());
+export const schluesselListe = (store) => ausfuehren(store, "readonly", (s) => s.getAllKeys());
 export const loesche = (store, schluessel) => ausfuehren(store, "readwrite", (s) => s.delete(schluessel));
 /** Bei „sicherungspunkte“ steckt der Schlüssel im Eintrag selbst (id), dann schluessel weglassen. */
 export const schreibe = (store, schluessel, wert) =>

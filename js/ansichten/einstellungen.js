@@ -19,6 +19,29 @@ import {
   protokolliere,
 } from "../kern/geraet.js";
 
+function erinnerungKarte(neuZeichnen) {
+  const e = tresor.daten().einstellungen.erinnerungBewerten || { an: true, tage: 7 };
+  const speichern = async (neu) => {
+    await tresor.aendern((z) => void (z.einstellungen.erinnerungBewerten = { ...e, ...neu }));
+    neuZeichnen();
+  };
+  return h(
+    "section",
+    { class: "karte" },
+    ueberschrift("Schnellbewertung", "Erinnerung „Stunde bewerten“", "h2"),
+    h("p", { class: "klein leise" }, "Nach dem Entsperren erinnert die App an vergangene Stunden, die noch keinen einzigen Eintrag haben."),
+    schalter("Erinnerung anzeigen", e.an, (an) => speichern({ an })),
+    e.an
+      ? h(
+          "div",
+          { class: "feld" },
+          h("span", { class: "feld-name" }, "Zeitraum"),
+          chipAuswahl([[3, "3 Tage"], [7, "7 Tage"], [14, "14 Tage"]], e.tage, (tage) => speichern({ tage }), { beschriftung: "Zeitraum der Erinnerung", klasse: "chips-klein" })
+        )
+      : null
+  );
+}
+
 function schuljahrKarte() {
   const sj = aktivesSchuljahr(tresor.daten());
   return h(
@@ -190,7 +213,7 @@ export async function zeigeEinstellungen(ziel, { neuZeichnen }) {
       : h("p", { class: "klein leise" }, "Hinweis: Auf dem Mac läuft die App in Safari. Die Daten hier sind getrennt von denen auf dem iPad gespeichert.")
   );
 
-  anhaengen(ziel, h("div", { class: "raster" }, sicherheit, sicherung), h("div", { class: "raster" }, sicherungspunkte, speicher), h("div", { class: "raster" }, datenschutz, schuljahrKarte()));
+  anhaengen(ziel, h("div", { class: "raster" }, sicherheit, sicherung), h("div", { class: "raster" }, sicherungspunkte, speicher), h("div", { class: "raster" }, datenschutz, schuljahrKarte()), h("div", { class: "raster" }, erinnerungKarte(neuZeichnen)));
 
   // ---------- Abläufe in Pop-ups ----------
   function codeAendern() {
