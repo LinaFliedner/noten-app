@@ -1,0 +1,173 @@
+// ===================================================================
+// Die EINE Sitzplan-Darstellung: Raster mit Tafel, Tischen, Plätzen und Namen.
+// Genutzt vom Sitzplan-Editor, der Kursseite, der Übersicht, dem Raumeditor
+// und später der Schnellbewertung.
+//
+//   sitzplanAnsicht(ergebnis, {
+//     blickrichtung: "vorne" | "hinten",
+//     modus:         "anzeige" | "editor" | "raum" | "mini",
+//     beiPlatzTipp:  (platz, element) => …   Plätze werden antippbar (z. B. Schnellbewertung)
+//     platzZusatz:   (platz) => Node         Zusatzinhalt je Platz (z. B. Bewertungssymbole)
+//     hervorheben:   Platz-id
+//     passend:       true → Raster passt ohne Scrollen in die freie Fläche; "locker" → passt nach dem Scrollen auf den Bildschirm
+//   })
+//
+// ergebnis kommt immer aus sitzplanFuer() (bzw. für den Raumeditor aus raumAlsErgebnis()).
+// Die Darstellung verändert nie Daten.
+// ===================================================================
+import { h } from "../kern/dom.js";
+import * as tresor from "../speicher/tresor.js";
+import { anliegend, zellen } from "../speicher/raeume.js";
+
+// ---------- Blickrichtung ----------
+// Voreinstellung aus den Einstellungen; ein Umschalten in Editor oder Kursseite gilt für diese Sitzung
+// in allen Sitzplanansichten und speichert nichts.
+let sitzungsRichtung = null;
+export function blickrichtung() {
+  return sitzungsRichtung || (tresor.istEntsperrt() && tresor.daten().einstellungen.blickrichtung) || "vorne";
+}
+export function setzeBlickrichtung(richtung) {
+  sitzungsRichtung = richtung;
+}
+export function setzeSitzungsRichtungZurueck() {
+  sitzungsRichtung = null;
+}
+
+/** Umschalter für die Blickrichtung (gilt für alle Sitzplanansichten, speichert nichts). */
+export function blickUmschalter(danach) {
+  const aktuell = blickrichtung();
+  return h(
+    "div",
+    { class: "chips chips-klein", role: "group", "aria-label": "Blickrichtung" },
+    [
+      ["vorne", "Von vorne (Tafel unten)"],
+      ["hinten", "Von hinten (Tafel oben)"],
+    ].map(([w, text]) =>
+      h("button", { type: "button", class: "chip", "aria-pressed": String(w === aktuell), onclick: () => (setzeBlickrichtung(w), danach()) }, text)
+    )
+  );
+}
+
+/** Ein Raum ohne Personen als Ergebnis (für Raumeditor und Raumvorschau). */
+export function raumAlsErgebnis(raum) {
+  const plaetze = [];
+  for (const t of raum.tische) zellen(t).forEach((c, n) => plaetze.push({ id: t.plaetze[n], x: c.x, y: c.y, tisch: t.id, person: null }));
+  return { status: "raum", raum, raster: { breite: raum.breite, tiefe: raum.tiefe }, pult: raum.pult, tische: raum.tische, plaetze, ohnePlatz: [], frei: [] };
+}
+
+const SEITEN_GEDREHT = { oben: "unten", unten: "oben", links: "rechts", rechts: "links" };
+
+export function sitzplanAnsicht(ergebnis, { blickrichtung: richtung = blickrichtung(), modus = "anzeige", beiPlatzTipp = null, platzZusatz = null, hervorheben = null, passend = false, reserve = 24, ausgewaehlt = null, kursFarbe = null } = {}) {
+  const { breite, tiefe } = ergebnis.raster;
+  const vorne = richtung === "vorne";
+  // Anzeige-Koordinaten (1-basiert für CSS-Grid). Von vorne wird alles um 180° gedreht, Schrift bleibt lesbar.
+  const spalte = (x) => (vorne ? breite - x : x + 1);
+  const zeile = (y) => (vorne ? tiefe - y : y + 2); // von hinten: Zeile 1 = Tafel
+
+  const flaeche = h("div", {
+    class: "sp-flaeche",
+    style:
+      `grid-template-columns:repeat(${breite}, var(--zelle-b));` +
+      (vorne ? `grid-template-rows:repeat(${tiefe}, var(--zelle)) var(--tafel-hoehe)` : `grid-template-rows:var(--tafel-hoehe) repeat(${tiefe}, var(--zelle))`),
+    role: "grid",
+    "aria-label": vorne ? "Sitzplan, Blick von vorne (Tafel unten)" : "Sitzplan, Blick von hinten (Tafel oben)",
+  });
+  flaeche.append(h("div", { class: "sp-tafel", style: `grid-row:${vorne ? tiefe + 1 : 1};grid-column:1 / -1` }, h("span", {}, "Tafel")));
+
+  const bereich = (teil) => {
+    const c = zellen(teil);
+    const xs = c.map((p) => spalte(p.x));
+    const ys = c.map((p) => zeile(p.y));
+    return `grid-column:${Math.min(...xs)} / ${Math.max(...xs) + 1};grid-row:${Math.min(...ys)} / ${Math.max(...ys) + 1}`;
+  };
+
+  if (ergebnis.pult) flaeche.append(h("div", { class: "sp-pult", "data-teil": "pult", style: bereich({ ...ergebnis.pult, typ: "pult" }) }, h("span", {}, "Pult")));
+
+  const raumFuerSeiten = { tische: ergebnis.tische };
+  for (const t of ergebnis.tische) {
+    const seiten = anliegend(raumFuerSeiten, t);
+    const klassen = Object.entries(seiten)
+      .filter(([, an]) => an)
+      .map(([s]) => " an-" + (vorne ? SEITEN_GEDREHT[s] : s))
+      .join("");
+    flaeche.append(
+      h("div", {
+        class: "sp-tisch" + klassen + (ausgewaehlt && ausgewaehlt.has(t.id) ? " ausgewaehlt" : ""),
+        "data-teil": t.id,
+        style: bereich(t),
+      })
+    );
+  }
+
+  for (const p of ergebnis.plaetze) {
+    const tippbar = !!beiPlatzTipp;
+    const inhalt = [];
+    if (p.person && modus !== "mini") {
+      inhalt.push(h("span", { class: "sp-name" }, p.person.anzeige));
+      if (p.person.hinweis) inhalt.push(h("span", { class: "hinweis-punkt sp-punkt", "aria-label": "Hinweis vorhanden" }));
+    }
+    if (platzZusatz) {
+      const zusatz = platzZusatz(p);
+      if (zusatz) inhalt.push(zusatz);
+    }
+    const el = h(
+      tippbar ? "button" : "div",
+      {
+        type: tippbar ? "button" : null,
+        class: "sp-platz" + (p.person ? " besetzt" : " frei") + (p.id === hervorheben ? " hervorgehoben" : ""),
+        "data-platz": p.id,
+        "data-person": p.person ? p.person.id : null,
+        "data-ablage": modus === "editor" ? "platz" : null,
+        "aria-label": p.person ? p.person.anzeige : "freier Platz",
+        style: `grid-column:${spalte(p.x)};grid-row:${zeile(p.y)}`,
+      },
+      inhalt
+    );
+    if (tippbar) el.addEventListener("click", () => beiPlatzTipp(p, el));
+    flaeche.append(el);
+  }
+
+  const wurzel = h("div", { class: `sitzplan sp-${modus}` + (vorne ? " sp-vorne" : "") + (kursFarbe ? ` kf-${kursFarbe}` : "") }, flaeche);
+  if (modus === "mini") {
+    wurzel.style.setProperty("--zelle", "12px");
+    wurzel.style.setProperty("--zelle-b", "12px");
+  }
+  else anpassen(wurzel, ergebnis.raster, passend, reserve);
+  return wurzel;
+}
+
+/** Kästchengröße so wählen, dass das Raster in die Breite (und bei „passend“ auch in die Höhe) passt. */
+function anpassen(wurzel, { breite, tiefe }, passend, reserve) {
+  let war = false;
+  const berechnen = () => {
+    if (!wurzel.isConnected) {
+      if (war) {
+        window.removeEventListener("resize", berechnen);
+        beobachter.disconnect();
+      }
+      return;
+    }
+    war = true;
+    // Alle Kästchen sind gleich groß. Damit Namen lesbar bleiben, dürfen sie etwas breiter als hoch sein.
+    const w = wurzel.clientWidth;
+    let breiteK = w / breite;
+    let hoeheK = breiteK;
+    if (passend) {
+      const oben = wurzel.getBoundingClientRect().top;
+      // Liegt der Plan weiter unten auf der Seite, soll er nach dem Scrollen ganz auf den Bildschirm passen.
+      // „locker“ (z. B. Kursseite): weiter unten auf der Seite darf der Plan nach dem Scrollen ganz sichtbar sein.
+      const strikt = window.innerHeight - Math.max(0, oben) - reserve;
+      const frei = passend === "locker" ? Math.max(strikt, window.innerHeight * 0.62) : strikt;
+      hoeheK = Math.min(breiteK, frei / (tiefe + 0.55));
+    }
+    hoeheK = Math.max(26, Math.min(80, Math.floor(hoeheK)));
+    breiteK = Math.max(hoeheK, Math.min(Math.floor(breiteK), Math.floor(hoeheK * 1.7), 120));
+    wurzel.style.setProperty("--zelle", `${hoeheK}px`);
+    wurzel.style.setProperty("--zelle-b", `${breiteK}px`);
+  };
+  const beobachter = new ResizeObserver(berechnen);
+  beobachter.observe(wurzel);
+  requestAnimationFrame(berechnen);
+  window.addEventListener("resize", berechnen, { passive: true });
+  wurzel.neuBerechnen = berechnen;
+}

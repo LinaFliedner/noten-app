@@ -882,3 +882,159 @@ details.zuklapp[open] > summary { margin-bottom: var(--a4); padding-bottom: var(
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* =====================================================================
+   Räume und Sitzpläne (Auftrag 3)
+   ===================================================================== */
+
+/* ---------- Die eine Sitzplan-Darstellung ---------- */
+.sitzplan { width: 100%; --zelle: 48px; --zelle-b: 48px; --tafel-hoehe: max(22px, calc(var(--zelle) * 0.55)); --sp-tisch-kante: var(--kante-stark); --sp-platz-flaeche: var(--papier); --sp-platz-kante: var(--kante); --sp-platz-text: var(--text); }
+.sitzplan[class*="kf-"] { --sp-tisch-kante: var(--kf-kante); --sp-platz-flaeche: var(--kf-flaeche); --sp-platz-kante: var(--kf-kante); --sp-platz-text: var(--kf-text); }
+.sp-flaeche {
+  display: grid;
+  /* Spalten und Zeilen setzt die Darstellung passend zur Raumgröße */
+  width: max-content;
+  margin: 0 auto;
+  position: relative;
+  /* sehr dezentes Punkteraster im Kästchenabstand – kein Millimeterpapier */
+  background-image: radial-gradient(var(--punkt) 1px, transparent 1.4px);
+  background-size: var(--zelle-b) var(--zelle);
+  background-position: calc(var(--zelle-b) / -2) calc(var(--zelle) * 0.05);
+  border-radius: var(--radius-klein);
+}
+.sp-vorne .sp-flaeche { background-position: calc(var(--zelle-b) / -2) calc(var(--zelle) / -2); }
+.sp-tafel {
+  margin: 3px calc(var(--zelle-b) * 0.6) 4px;
+  border-radius: 6px;
+  background: #3e5a4c;
+  color: #e9f0ea;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase;
+}
+.sp-vorne .sp-tafel { margin-top: 5px; margin-bottom: 1px; }
+.sp-mini { --tafel-hoehe: 7px; }
+.sp-tisch {
+  margin: 3px;
+  background: var(--karte);
+  border: 1px solid var(--sp-tisch-kante);
+  border-radius: 9px;
+  box-shadow: 0 1px 2px rgba(60, 50, 30, 0.06);
+}
+/* Aneinanderstoßende Tische verschmelzen optisch zu einem Gruppentisch */
+.sp-tisch.an-oben { margin-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; border-top-color: transparent; }
+.sp-tisch.an-unten { margin-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom-color: transparent; }
+.sp-tisch.an-links { margin-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; border-left-color: transparent; }
+.sp-tisch.an-rechts { margin-right: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; border-right-color: transparent; }
+.sp-tisch.ausgewaehlt { background: var(--butter); border-color: var(--butter-dunkel); }
+.sp-pult {
+  margin: 3px; border-radius: 9px;
+  background: #ece8df; border: 1px solid var(--kante-stark);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; color: var(--text-leise); letter-spacing: 0.08em;
+}
+.sp-platz {
+  position: relative; z-index: 1;
+  margin: calc(var(--zelle) * 0.09) calc(var(--zelle-b) * 0.035);
+  min-width: 0; min-height: 0;
+  padding: 0 2px;
+  border-radius: 7px;
+  border: 1px dashed transparent;
+  background: transparent;
+  display: flex; align-items: center; justify-content: center;
+  font: inherit;
+  font-size: clamp(10px, min(calc(var(--zelle) * 0.3), calc(var(--zelle-b) * 0.25)), 15px);
+  line-height: 1.1;
+  color: var(--sp-platz-text);
+  overflow: hidden;
+}
+button.sp-platz { cursor: pointer; }
+.sp-platz.frei { border-color: var(--kante); }
+.sp-platz.besetzt { background: var(--sp-platz-flaeche); border: 1px solid var(--sp-platz-kante); font-weight: 600; }
+.sp-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.sp-punkt { position: absolute; top: 3px; right: 3px; width: 6px; height: 6px; }
+.sp-platz.hervorgehoben { box-shadow: 0 0 0 3px var(--textmarker), 0 0 0 4px var(--butter-dunkel); }
+.sp-raum .sp-platz { border: 1px dashed var(--kante); }
+
+/* Ziehen: das Element hebt sich ab, der Ablageplatz leuchtet */
+html.zieht, html.zieht * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
+.sp-editor .sp-platz.besetzt, .namenskarte[data-ziehen], .raum-buehne .sp-tisch, .raum-buehne .sp-platz, .raum-buehne .sp-pult, .baustein {
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab;
+}
+.wird-gezogen { opacity: 0.35; }
+.zieh-geist {
+  z-index: 300; pointer-events: none; opacity: 0.95;
+  box-shadow: 0 10px 24px rgba(50, 40, 20, 0.22);
+  transform-origin: center; will-change: transform;
+  border-radius: 9px;
+}
+.ablage-aktiv { outline: 2.5px solid var(--himmel-dunkel); outline-offset: 1px; background-color: var(--himmel) !important; }
+.sp-schatten { z-index: 3; pointer-events: none; margin: 3px; border-radius: 7px; background: rgba(54, 96, 63, 0.18); border: 1.5px dashed var(--salbei-dunkel); }
+.sp-schatten.ungueltig { background: rgba(143, 52, 69, 0.15); border-color: var(--rose-dunkel); }
+
+/* Kleine Vorschau auf Karten */
+.sp-mini .sp-flaeche { background-image: none; margin: 0; }
+.sp-mini .sp-tafel { font-size: 0; margin: 2px 4px; border-radius: 3px; }
+.sp-mini .sp-tisch, .sp-mini .sp-pult { margin: 1px; border-radius: 3px; }
+.sp-mini .sp-pult { font-size: 0; }
+.sp-mini .sp-platz { margin: 2px; border-radius: 2px; padding: 0; }
+.sp-mini .sp-platz.frei { border: none; }
+.sitzplan-vorschau { display: block; padding: var(--a2) 0; overflow: hidden; }
+
+/* ---------- Sitzplan-Editor ---------- */
+.sitzplan-raumwahl { display: flex; flex-wrap: wrap; align-items: center; gap: var(--a2) var(--a3); }
+.raum-marke { display: inline-flex; align-items: center; gap: 6px; color: var(--text-leise); }
+.raum-marke .symbol { width: 18px; height: 18px; }
+.sitzplan-status { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--a4); font-size: 14px; }
+.entwurf-hinweis:not(:empty) {
+  font-size: 13px; padding: 2px 10px; border-radius: 999px;
+  background: var(--butter); color: var(--butter-dunkel); border: 1px solid var(--butter-kante);
+}
+.sitzplan-werkzeuge { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--a2) var(--a4); }
+.sp-arbeitsflaeche { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: var(--a4); align-items: start; }
+.sp-raster-bereich {
+  background: var(--karte); border: 1px solid var(--kante); border-radius: var(--radius);
+  padding: var(--a3); box-shadow: var(--schatten); min-width: 0;
+}
+.ohne-platz {
+  background: var(--karte); border: 1.5px dashed var(--kante-stark); border-radius: var(--radius);
+  padding: var(--a3) var(--a4); display: flex; flex-direction: column; gap: var(--a2);
+  position: sticky; top: var(--a4);
+}
+.ohne-platz-titel { font-size: 14px; font-weight: 600; color: var(--text-leise); }
+.namens-kaertchen { display: flex; flex-wrap: wrap; gap: 6px; }
+.namenskarte {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: var(--tippflaeche); padding: 0 12px;
+  border-radius: 10px; border: 1px solid var(--kf-kante, var(--kante)); background: var(--kf-flaeche, var(--papier)); color: var(--kf-text, var(--text));
+  font-size: 14px; font-weight: 600;
+}
+@media (max-width: 900px), (orientation: portrait) {
+  .sp-arbeitsflaeche { grid-template-columns: minmax(0, 1fr); }
+  .ohne-platz { position: static; }
+}
+
+/* ---------- Raumeditor ---------- */
+.baustein-leiste { display: flex; flex-wrap: wrap; align-items: center; gap: var(--a2); }
+.baustein { display: inline-flex; align-items: center; gap: 6px; }
+.baustein .symbol { width: 18px; height: 18px; }
+.leiste-trenner { width: 1px; height: 28px; background: var(--kante-stark); margin: 0 var(--a1); }
+.raum-buehne { background: var(--karte); border: 1px solid var(--kante); border-radius: var(--radius); padding: var(--a3); box-shadow: var(--schatten); }
+
+/* ---------- Übersichten ---------- */
+.reiter a.chip { display: inline-flex; align-items: center; text-decoration: none; color: var(--text); }
+.reiter a.chip[aria-selected="true"] { background: var(--butter); border-color: var(--butter-kante); color: var(--butter-dunkel); font-weight: 600; }
+.sitzplan-karte { min-height: 0; }
+.ohne-platz-marke {
+  font-size: 12px; padding: 2px 10px; border-radius: 999px;
+  background: var(--butter); color: var(--butter-dunkel); border: 1px solid var(--butter-kante); text-decoration: none;
+}
+.raum-karte { gap: var(--a2); }
+.raum-karte-name { font-weight: 700; font-size: 18px; color: var(--text); text-decoration: none; align-self: center; }
+.ansicht-leiste { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--a2); }
+.sitzplan-leer { padding: var(--a4); border: 1.5px dashed var(--kante-stark); border-radius: var(--radius-klein); display: flex; flex-direction: column; gap: var(--a2); }
+.plan-feld-raum { font-size: 11px; opacity: 0.85; }
+.plan-feld-raum.abweichend { font-style: italic; }
+.feld-raum-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: var(--a2); padding-top: var(--a2); border-top: 1px dashed var(--kante); }
+.kurs-sitz-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--a2); }
+.kurs-sitz-liste li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--a3); }
+.sitz-angabe { font-size: 14px; color: var(--text-leise); text-decoration: underline; text-decoration-color: var(--kante-stark); text-underline-offset: 4px; }

@@ -6,7 +6,8 @@
 //     art:   "unterricht" | "ferien" | "frei" | "wochenende" | "ausserhalb",
 //     name:  Name der Ferien bzw. des freien Tages (sonst ""),
 //     schuljahr, plan,
-//     stunden: [{ nr, von, bis, kurs, raum, kennung }]
+//     stunden: [{ nr, von, bis, kurs, raum, raumAbweichend, kennung }]
+//              raum = abweichender Raum des Stundenplan-Feldes, sonst Standardraum des Kurses (oder null)
 //   }
 //
 // Berücksichtigt das Schuljahr, den an diesem Datum gültigen Stundenplan,
@@ -59,10 +60,25 @@ export function stundenAm(datum, z = tresor.daten()) {
   if (!plan) return ergebnis;
   for (const s of sj.stundenraster) {
     const feld = plan.felder[feldSchluessel(wochentag, s.nr)];
-    if (feld && feld.kurs && z.kurse.some((k) => k.id === feld.kurs))
-      ergebnis.stunden.push({ nr: s.nr, von: s.von, bis: s.bis, kurs: feld.kurs, raum: feld.raum || null, kennung: stundenKennung(feld.kurs, iso, s.nr) });
+    const k = feld && feld.kurs && z.kurse.find((x) => x.id === feld.kurs);
+    if (k)
+      ergebnis.stunden.push({
+        nr: s.nr,
+        von: s.von,
+        bis: s.bis,
+        kurs: k.id,
+        // Raum: abweichender Raum dieses Feldes, sonst Standardraum des Kurses
+        raum: raumGueltig(z, feld.raum) || raumGueltig(z, k.standardRaum),
+        raumAbweichend: !!raumGueltig(z, feld.raum),
+        kennung: stundenKennung(k.id, iso, s.nr),
+      });
   }
   return ergebnis;
+}
+
+/** Raum-id, wenn es den Raum gibt (nicht gelöscht), sonst null. */
+function raumGueltig(z, id) {
+  return id && (z.raeume || []).some((r) => r.id === id && !r.geloescht) ? id : null;
 }
 
 /** Stunde, die zu einer Uhrzeit ("HH:MM") läuft, oder null. */

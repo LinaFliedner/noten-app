@@ -1,10 +1,11 @@
 // Einstellungen: Sicherheit, Sicherung, Speicherstatus, App-Version.
-import { h, ersetze, ueberschrift, knopfHaupt, textlink, hinweis, schalter, anhaengen } from "../kern/dom.js";
+import { h, ersetze, ueberschrift, knopfHaupt, textlink, hinweis, schalter, anhaengen, chipAuswahl } from "../kern/dom.js";
 import { oeffnePopup, meldung } from "../kern/popup.js";
 import { codefeld } from "./codefeld.js";
 import * as tresor from "../speicher/tresor.js";
 import { FORMAT_VERSION } from "../speicher/format.js";
 import { aktivesSchuljahr } from "../speicher/modell.js";
+import { setzeSitzungsRichtungZurueck } from "./sitzplanansicht.js";
 import { passkeyMoeglich, passkeyFehlertext } from "../speicher/passkey.js";
 import { AUTO_SPERRE_STUFEN } from "../funktionen/autosperre.js";
 import { sicherungsKnopf, wochensicherungText, SPEICHER_TIPP } from "../funktionen/wochensicherung.js";
@@ -93,11 +94,24 @@ export async function zeigeEinstellungen(ziel, { neuZeichnen }) {
   const datenschutz = h(
     "section",
     { class: "karte" },
-    ueberschrift("Datenschutz", "Vor der Klasse", "h2"),
+    ueberschrift("Datenschutz", "Vor der Klasse und Sitzplan", "h2"),
     h("p", { class: "klein leise" }, "Sensible Angaben (Förderbedarf, Schulbegleitung, DaZ) und Kontakte erscheinen nie in Listen, Kursseiten oder später im Sitzplan. Auf der Schülerseite sind sie zugeklappt."),
     schalter("Hinweis-Punkt in Listen", tresor.daten().einstellungen.hinweisPunkt, async (an) => {
       await tresor.aendern((z) => void (z.einstellungen.hinweisPunkt = an));
-    }, { hilfe: "Zeigt einen kleinen neutralen Punkt neben Namen mit sensiblen Angaben – ohne zu verraten, welche." })
+    }, { hilfe: "Zeigt einen kleinen neutralen Punkt neben Namen mit sensiblen Angaben – ohne zu verraten, welche." }),
+    h("p", { class: "klein leise" }, "Blickrichtung im Sitzplan (Voreinstellung für alle Sitzplanansichten)"),
+    chipAuswahl(
+      [
+        ["vorne", "Von vorne (Tafel unten)"],
+        ["hinten", "Von hinten (Tafel oben)"],
+      ],
+      tresor.daten().einstellungen.blickrichtung || "vorne",
+      async (w) => {
+        await tresor.aendern((z) => void (z.einstellungen.blickrichtung = w));
+        setzeSitzungsRichtungZurueck();
+      },
+      { beschriftung: "Blickrichtung im Sitzplan", klasse: "chips-klein" }
+    )
   );
 
   // ---------- Sicherung ----------

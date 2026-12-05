@@ -37,6 +37,7 @@ let zustand = null;
 let speicherKette = Promise.resolve();
 
 const beiSperreListe = new Set();
+const vorSperreListe = new Set();
 const beiAenderungListe = new Set();
 
 // ---------- Hilfen ----------
@@ -110,6 +111,12 @@ export const appVersion = () => APP_VERSION;
 export function beiSperre(f) {
   beiSperreListe.add(f);
 }
+/** f(ablegen) wird kurz vor dem Sperren aufgerufen; ablegen(inhalt) sichert einen Entwurf verschlüsselt. */
+export function vorSperre(f) {
+  vorSperreListe.add(f);
+  return () => vorSperreListe.delete(f);
+}
+
 export function beiAenderung(f) {
   beiAenderungListe.add(f);
   return () => beiAenderungListe.delete(f);
@@ -189,6 +196,13 @@ async function mitSchluesselOeffnen(schluessel) {
 
 export function sperren() {
   if (!datenschluessel) return;
+  // Offene Entwürfe (z. B. Sitzplan) vorher verschlüsselt ablegen – mit dem Schlüssel, der gleich verworfen wird.
+  const schluessel = datenschluessel;
+  for (const f of vorSperreListe) {
+    try {
+      f((inhalt) => entwurfAblegenMit(schluessel, inhalt));
+    } catch {}
+  }
   datenschluessel = null;
   zustand = null;
   for (const f of beiSperreListe) f();
@@ -216,6 +230,34 @@ export async function aendern(fn) {
   await speichern();
   meldeAenderung();
   return true;
+}
+
+// ---------- Entwurf (z. B. Sitzplan während der automatischen Sperre) ----------
+// Ein Entwurf ist KEIN gespeicherter Sitzplan. Er liegt verschlüsselt getrennt von den Daten
+// und wird nach dem Entsperren wieder in den Editor geholt.
+async function entwurfAblegenMit(schluessel, inhalt) {
+  await db.schreibe("meta", "entwurf", await k.verschluesseln(schluessel, inhalt));
+}
+
+export async function entwurfAblegen(inhalt) {
+  pruefeEntsperrt();
+  await entwurfAblegenMit(datenschluessel, inhalt);
+}
+
+export async function entwurfHolen() {
+  pruefeEntsperrt();
+  const paket = await db.lies("meta", "entwurf");
+  if (!paket) return null;
+  try {
+    return await k.entschluesseln(datenschluessel, paket);
+  } catch {
+    await db.loesche("meta", "entwurf");
+    return null;
+  }
+}
+
+export async function entwurfLoeschen() {
+  await db.loesche("meta", "entwurf");
 }
 
 // ---------- Code und Touch ID / Face ID ----------

@@ -92,6 +92,29 @@ Voraussetzung: iPadOS 18 oder neuer, Touch ID oder Face ID ist in den iPad-Einst
 - [ ] 42. Einstellungen → „Sicherung wiederherstellen“ → die Sicherung aus Schritt 17 (Version 0.1.0) auswählen und öffnen. Die Vorschau zeigt „Datenformat: Version 1 – wird auf Version 2 umgewandelt“. **Abbrechen.**
 - [ ] 43. Eine neue Sicherung erstellen und in der Vorschau beim Wiederherstellen prüfen: Anzahl Schuljahre, Kurse und Schüler stimmen. **Abbrechen.**
 
+## O. Räume (Version 0.3.0)
+
+- [ ] 44. Nach dem Update: Einstellungen → Sicherungspunkte enthält „Vor der Umwandlung auf ein neues Datenformat“.
+- [ ] 45. Sitzpläne → Reiter „Räume“ → „Raum“ → Name „Test 1“ → anlegen. Der Raumeditor öffnet sich.
+- [ ] 46. Mehrmals „Doppeltisch“ und „Einzeltisch“ antippen, außerdem „Lehrerpult“. Einen Tisch mit dem Finger ziehen: Er rastet im Raster ein.
+- [ ] 47. Einen Tisch auf einen anderen ziehen → er springt zurück, kurzer Hinweis.
+- [ ] 48. Zwei Tische direkt aneinanderschieben → sie wirken wie ein Gruppentisch.
+- [ ] 49. Tisch antippen → „Drehen“ → er steht senkrecht.
+- [ ] 50. „Mehrere auswählen“ → zwei Tische antippen → einen davon ziehen → beide bewegen sich.
+- [ ] 51. Ohne zu speichern auf „Kurse“ tippen → Frage „Seite verlassen?“ → „Weiter bearbeiten“ → „Raum speichern“.
+
+## P. Sitzplan
+
+- [ ] 52. Kursseite → „Raum … festlegen“ → Test-Raum wählen. Umschalter „Sitzplan“ → „Sitzplan anlegen“.
+- [ ] 53. Ein Namenskärtchen mit dem Finger auf einen Platz ziehen. Einen freien Platz antippen → Name aus der Liste wählen.
+- [ ] 54. Eine Person auf einen besetzten Platz ziehen → beide tauschen. Eine Person zurück nach „Ohne Platz“ ziehen.
+- [ ] 55. „Zufällig verteilen“ → alle ohne Platz bekommen einen Platz. Oben steht „Entwurf – noch nicht gespeichert“.
+- [ ] 56. Einstellungen → Automatisch sperren nach 1 Min. Im Sitzplan etwas ändern, nicht speichern, iPad 2 Minuten liegen lassen. Nach dem Entsperren ist der Entwurf wieder da.
+- [ ] 57. „Sitzplan speichern“ → „Gespeichert am …“. Noch eine Änderung speichern → „1 frühere Version“ → antippen → ältere Version ansehen.
+- [ ] 58. „Von hinten (Tafel oben)“ / „Von vorne (Tafel unten)“ umschalten: Namen bleiben lesbar. Hochkant und quer passt der ganze Plan auf den Bildschirm.
+- [ ] 59. Kursseite → „Liste“ → „Nach Sitzplan sortieren“. Schülerseite zeigt „Sitzt in Raum …, … Reihe“.
+- [ ] 60. Stundenplan → Feld des Kurses antippen → „Raum: Standard … · ändern“ → anderen Raum wählen. Der Raum steht klein im Feld.
+
 ## Nach dem Test
 
 Wenn du die Test-Einrichtung löschen und mit echten Daten neu beginnen willst: App-Symbol lange drücken → „App entfernen“. Dabei werden alle Daten **dieser** App gelöscht. Den Passkey „Noten-App“ kannst du unter Einstellungen → Passwörter löschen.

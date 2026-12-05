@@ -276,6 +276,7 @@ export function kursLoeschen(z, kursId) {
   pruefeBeschreibbar(z, k.schuljahr);
   z.kurse = z.kurse.filter((x) => x.id !== kursId);
   z.zugehoerigkeiten = z.zugehoerigkeiten.filter((zu) => zu.kurs !== kursId);
+  z.sitzplaene = (z.sitzplaene || []).filter((sp) => sp.kurs !== kursId);
   for (const sj of z.schuljahre)
     for (const plan of sj.stundenplaene)
       for (const [feld, wert] of Object.entries(plan.felder)) if (wert && wert.kurs === kursId) delete plan.felder[feld];
@@ -285,6 +286,9 @@ export function kursLoeschen(z, kursId) {
 export function personLoeschen(z, personId) {
   z.personen = z.personen.filter((p) => p.id !== personId);
   z.zugehoerigkeiten = z.zugehoerigkeiten.filter((zu) => zu.person !== personId);
+  // Auch aus allen Sitzplan-Versionen entfernen (der Platz wird dort frei).
+  for (const sp of z.sitzplaene || [])
+    for (const v of sp.versionen) for (const [platz, pid] of Object.entries(v.belegung)) if (pid === personId) delete v.belegung[platz];
 }
 
 /** Vorschau für das Löschen eines Kurses. */
@@ -293,5 +297,5 @@ export function kursLoeschVorschau(z, kursId) {
   const k = kurs(z, kursId);
   const sj = k && schuljahr(z, k.schuljahr);
   if (sj) for (const plan of sj.stundenplaene) for (const wert of Object.values(plan.felder)) if (wert && wert.kurs === kursId) felder += 1;
-  return { zuordnungen: mitgliedschaften(z, kursId).length, felder };
+  return { zuordnungen: mitgliedschaften(z, kursId).length, felder, sitzplaene: (z.sitzplaene || []).filter((sp) => sp.kurs === kursId).length };
 }

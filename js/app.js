@@ -13,6 +13,7 @@ import { registriereErinnerung, zeigeFaelligeErinnerungen } from "./funktionen/e
 import { wochensicherungFaellig, sicherungsKnopf, SPEICHER_TIPP } from "./funktionen/wochensicherung.js";
 import { zeigeInstallHinweis } from "./funktionen/installhinweis.js";
 import { schuljahrAnlegen } from "./ansichten/schuljahr.js";
+import { entwurfZurueckholen } from "./funktionen/entwurf.js";
 
 const wurzel = document.getElementById("app");
 
@@ -38,6 +39,9 @@ async function nachEntsperren({ ersterStart = false } = {}) {
   } catch (fehler) {
     protokolliere("Tagessicherung", fehler);
   }
+  // War beim Sperren ein Editor mit Entwurf offen? Dann genau dorthin zurück.
+  const entwurfAdresse = await entwurfZurueckholen();
+  if (entwurfAdresse) history.replaceState(null, "", entwurfAdresse);
   zeigeHauptrahmen(wurzel);
   dauerhaftenSpeicherAnfordern();
   // Noch kein Schuljahr (erster Start oder erstes Öffnen nach dem Update): freundlich durch das Anlegen führen.

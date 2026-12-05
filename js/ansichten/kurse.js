@@ -11,6 +11,12 @@ import { angezeigtesSchuljahr, nurLesen } from "./schuljahrwahl.js";
 import { schuelerHinzufuegenPopup } from "../funktionen/kurszuordnung.js";
 import { kursLoeschenPopup } from "../funktionen/loeschen.js";
 import { neuZeichnenAnOrt } from "../kern/seite.js";
+import { aktiveRaeume, raum as raumVon } from "../speicher/raeume.js";
+import { sitzplanFuer, sitzReihenfolge } from "../speicher/sitzplan.js";
+import { sitzplanAnsicht, blickrichtung, blickUmschalter } from "./sitzplanansicht.js";
+
+// Ansicht der Kursseite (nur für diese Sitzung, wird nicht gespeichert)
+const kursAnsicht = { modus: "liste", nachSitzplan: false };
 
 const heuteIso = () => m.isoDatum(jetzt());
 
@@ -135,16 +141,26 @@ function kursSeite(ziel, id, neuZeichnen) {
         h("span", {}, zeiten || "Noch keine Unterrichtszeiten."),
         lesen ? null : textlink("im Stundenplan ändern", () => (location.hash = "#/stundenplan"), { klasse: "textlink-leise" })
       ),
+      raumZeile(k, lesen),
       k.fach ? h("p", { class: "klein" }, `Fach: ${k.fach}`) : null,
       k.notiz ? h("p", { class: "kurs-notiz" }, k.notiz) : null
     )
   );
 
+  // Sitzplan: ausschließlich über die zentrale Funktion
+  const sitzplan = sitzplanFuer(k.id);
+
   // ---------- Schülerliste ----------
-  const mitglieder = m.mitgliedschaften(z, k.id)
+  let mitglieder = m.mitgliedschaften(z, k.id)
     .map((zu) => ({ zu, p: m.person(z, zu.person) }))
     .filter((x) => x.p)
     .sort((a, b) => a.p.nachname.localeCompare(b.p.nachname, "de") || a.p.vorname.localeCompare(b.p.vorname, "de"));
+  const mitSitzplan = sitzplan.status === "ok";
+  if (kursAnsicht.nachSitzplan && mitSitzplan) {
+    const rang = sitzReihenfolge(sitzplan, blickrichtung());
+    const r = (p) => (rang.has(p.id) ? rang.get(p.id) : 100000);
+    mitglieder = [...mitglieder].sort((a, b) => r(a.p) - r(b.p));
+  }
   const klassen = new Set(mitglieder.map((x) => m.klasseVon(x.p, sj.id)));
   const klasseZeigen = klassen.size > 1 || ["E-Kurs", "G-Kurs"].includes(k.kursart) || sekII;
   const fehlend = sekII ? mitglieder.filter((x) => !x.zu.belegung).length : 0;
@@ -196,11 +212,96 @@ function kursSeite(ziel, id, neuZeichnen) {
         ueberschrift(`${mitglieder.length} im Kurs`, "Schülerinnen und Schüler", "h2"),
         lesen ? null : knopfHaupt("Schüler", () => schuelerHinzufuegenPopup(k, { danach: neuZeichnenAnOrt }), { symbolName: "hinzufuegen" })
       ),
-      sekII && fehlend
-        ? h("p", { class: "klein leise" }, `Belegung: bei ${fehlend === 1 ? "einer Person" : `${fehlend} Personen`} noch nicht festgelegt (gestrichelt markiert).`)
-        : null,
-      liste
+      h(
+        "div",
+        { class: "ansicht-leiste" },
+        h(
+          "div",
+          { class: "chips chips-klein", role: "group", "aria-label": "Ansicht" },
+          [
+            ["liste", "Liste"],
+            ["sitzplan", "Sitzplan"],
+          ].map(([w, t]) => h("button", { type: "button", class: "chip", "aria-pressed": String(kursAnsicht.modus === w), onclick: () => ((kursAnsicht.modus = w), neuZeichnenAnOrt()) }, t))
+        ),
+        mitSitzplan && sitzplan.ohnePlatz.length
+          ? h("a", { class: "ohne-platz-marke", href: `#/sitzplan/${k.id}/${sitzplan.raum.id}` }, sitzplan.ohnePlatz.length === 1 ? "1 Person ohne Sitzplatz" : `${sitzplan.ohnePlatz.length} Personen ohne Sitzplatz`)
+          : null
+      ),
+      kursAnsicht.modus === "sitzplan"
+        ? sitzplanBereich(k, sitzplan, lesen)
+        : [
+            mitSitzplan && mitglieder.length
+              ? h("label", { class: "haken-zeile klein" }, (() => {
+                  const c = h("input", { type: "checkbox", checked: kursAnsicht.nachSitzplan, onchange: (e) => ((kursAnsicht.nachSitzplan = e.target.checked), neuZeichnenAnOrt()) });
+                  return [c, h("span", { class: "haken-kasten" }, symbol("haken")), h("span", {}, "Nach Sitzplan sortieren (von vorne links nach hinten rechts)")];
+                })())
+              : null,
+            sekII && fehlend
+              ? h("p", { class: "klein leise" }, `Belegung: bei ${fehlend === 1 ? "einer Person" : `${fehlend} Personen`} noch nicht festgelegt (gestrichelt markiert).`)
+              : null,
+            liste,
+          ]
     )
+  );
+}
+
+/** „Raum: 204 · ändern“ im Kurskopf (Standardraum). */
+function raumZeile(k, lesen) {
+  const z = tresor.daten();
+  const r = k.standardRaum && raumVon(z, k.standardRaum);
+  const name = r && !r.geloescht ? r.name : null;
+  return h(
+    "p",
+    { class: "kurs-zeiten" },
+    symbol("sitzplaene"),
+    h("span", {}, name ? `Raum ${name}` : "Noch kein Standardraum"),
+    lesen ? null : textlink(name ? "ändern" : "festlegen", (e) => standardRaumPopup(k, e.currentTarget), { klasse: "textlink-leise" })
+  );
+}
+
+function standardRaumPopup(k, anker) {
+  const raeume = aktiveRaeume(tresor.daten());
+  const popup = oeffnePopup({ kicker: k.name, titel: "Standardraum", anker });
+  const setzen = async (id) => {
+    try {
+      await tresor.aendern((d) => {
+        const kurs = d.kurse.find((x) => x.id === k.id);
+        m.pruefeBeschreibbar(d, kurs.schuljahr);
+        kurs.standardRaum = id;
+      });
+    } catch (f) {
+      protokolliere("Standardraum", f);
+      meldung("Das hat nicht geklappt.", { fehler: true });
+    }
+    popup.schliessen();
+    neuZeichnenAnOrt();
+  };
+  anhaengen(
+    popup.koerper,
+    raeume.length
+      ? h("div", { class: "chips chips-klein" }, raeume.map((r) => h("button", { type: "button", class: "chip", "aria-pressed": String(r.id === k.standardRaum), onclick: () => setzen(r.id) }, r.name)))
+      : h("p", { class: "klein leise" }, "Es gibt noch keine Räume.")
+  );
+  anhaengen(
+    popup.fuss,
+    k.standardRaum ? textlink("Kein Standardraum", () => setzen(null), { pfeil: false, klasse: "textlink-leise" }) : null,
+    textlink("Räume verwalten", () => (popup.schliessen(), (location.hash = "#/sitzplaene/raeume")))
+  );
+}
+
+/** Sitzplan-Ansicht auf der Kursseite: nur anzeigen, Name antippen → Schülerseite. */
+function sitzplanBereich(k, e, lesen) {
+  if (e.status === "kein-raum")
+    return h("div", { class: "sitzplan-leer" }, h("p", {}, "Für diesen Kurs ist noch kein Raum festgelegt. Lege oben einen Standardraum fest."), lesen ? null : h("div", { class: "aktionen" }, textlink("Sitzplan anlegen", () => (location.hash = `#/sitzplan/${k.id}`))));
+  if (e.status === "kein-sitzplan")
+    return h("div", { class: "sitzplan-leer" }, h("p", {}, `Für diesen Kurs gibt es noch keinen Sitzplan in Raum ${e.raum.name}.`), lesen ? null : h("div", { class: "aktionen" }, knopfHaupt("Sitzplan anlegen", () => (location.hash = `#/sitzplan/${k.id}/${e.raum.id}`), { symbolName: "sitzplaene" })));
+  return h(
+    "div",
+    { class: "formular" },
+    h("div", { class: "aktionen" }, blickUmschalter(neuZeichnenAnOrt), h("span", { class: "klein leise" }, `Raum ${e.raum.name} · gespeichert am ${m.datumDeutsch(e.gespeichert.slice(0, 10))}`)),
+    sitzplanAnsicht(e, { modus: "anzeige", kursFarbe: k.farbe, passend: "locker", beiPlatzTipp: (p) => p.person && (location.hash = `#/schueler/${p.person.id}`) }),
+    e.ohnePlatz.length ? h("p", { class: "klein leise" }, `Ohne Platz: ${e.ohnePlatz.map((p) => p.anzeige).join(", ")}`) : null,
+    h("div", { class: "aktionen" }, textlink(lesen ? "Sitzplan ansehen" : "Sitzplan bearbeiten", () => (location.hash = `#/sitzplan/${k.id}/${e.raum.id}`)))
   );
 }
 

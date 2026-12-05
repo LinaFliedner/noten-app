@@ -1,7 +1,7 @@
 // Offline-Helfer (Service Worker) der Noten-App.
 // Er speichert die Programmdateien auf dem Gerät, damit die App ohne Netz startet.
 // Er gilt nur für den Pfad /noten-app/ und fasst nur eigene Caches (Präfix „noten-app-“) an.
-// App-Version: 0.2.0
+// App-Version: 0.3.0
 // (Die Zeile oben wird von werkzeuge/version-erhoehen.sh mitgeändert, damit Browser das Update sicher bemerken.)
 
 importScripts("./js/version.js");
@@ -28,6 +28,7 @@ const DATEIEN = [
   "./js/kern/geraet.js",
   "./js/kern/popup.js",
   "./js/kern/seite.js",
+  "./js/kern/ziehen.js",
   "./js/kern/symbole.js",
   "./js/kern/zeit.js",
   "./js/speicher/format.js",
@@ -35,10 +36,13 @@ const DATEIEN = [
   "./js/speicher/krypto.js",
   "./js/speicher/modell.js",
   "./js/speicher/namensliste.js",
+  "./js/speicher/raeume.js",
+  "./js/speicher/sitzplan.js",
   "./js/speicher/passkey.js",
   "./js/speicher/tresor.js",
   "./js/speicher/unterricht.js",
   "./js/funktionen/autosperre.js",
+  "./js/funktionen/entwurf.js",
   "./js/funktionen/erinnerungen.js",
   "./js/funktionen/installhinweis.js",
   "./js/funktionen/kurszuordnung.js",
@@ -52,9 +56,13 @@ const DATEIEN = [
   "./js/ansichten/einstellungen.js",
   "./js/ansichten/hauptrahmen.js",
   "./js/ansichten/kurse.js",
+  "./js/ansichten/raumeditor.js",
   "./js/ansichten/schueler.js",
   "./js/ansichten/schuljahr.js",
   "./js/ansichten/schuljahrwahl.js",
+  "./js/ansichten/sitzplaene.js",
+  "./js/ansichten/sitzplaneditor.js",
+  "./js/ansichten/sitzplanansicht.js",
   "./js/ansichten/sperre.js",
   "./js/ansichten/start.js",
   "./js/ansichten/stundenplan.js",

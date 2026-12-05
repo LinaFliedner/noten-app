@@ -28,11 +28,21 @@
 //                      (bis = Tag, an dem die Person aus dem Kurs entfernt wurde; sonst null.
 //                       belegung nur Sek II: LK1, LK2, AB3, AB4, Schriftlich, Mündlich – für Auftrag 7)
 //
+// Ab Version 3:
+// einstellungen.blickrichtung  "vorne" (Tafel unten, Lehreransicht) oder "hinten" (Tafel oben)
+// kurse[].standardRaum         id eines Raums oder null
+// raeume[]           { id, name, breite, tiefe, pult: { x, y, richtung } | null, geloescht,
+//                      tische[] { id, typ: "einzel" | "doppel", x, y, richtung: "h" | "v", plaetze: [Platz-id, …] } }
+//                      Räume gelten für alle Schuljahre. Jeder Platz hat eine feste Kennung, die beim
+//                      Verschieben und Drehen am Tisch bleibt. x = Spalte, y = Reihe (y = 0 direkt an der Tafel).
+// sitzplaene[]       { id, kurs, raum, versionen[] { id, gespeichert, belegung: { <Platz-id>: <Person-id> } } }
+//                      Jedes Speichern hängt eine Version an; die neueste gilt. Versionen werden nie gelöscht.
+//
 // Eine einzelne Unterrichtsstunde wird eindeutig benannt durch Kurs + Datum + Stunde
 // (siehe stundenKennung() in unterricht.js) – für Auftrag 4.
 // ---------------------------------------------------------------------------
 
-export const FORMAT_VERSION = 2;
+export const FORMAT_VERSION = 3;
 
 export class FormatFehler extends Error {
   constructor(code) {
@@ -50,12 +60,15 @@ export function neuerZustand(zeitpunkt) {
     einstellungen: {
       autoSperreMinuten: 5,
       hinweisPunkt: false,
+      blickrichtung: "vorne",
     },
     aktivesSchuljahr: null,
     schuljahre: [],
     kurse: [],
     personen: [],
     zugehoerigkeiten: [],
+    raeume: [],
+    sitzplaene: [],
   };
 }
 
@@ -71,6 +84,15 @@ const UMWANDLUNGEN = {
     kurse: [],
     personen: [],
     zugehoerigkeiten: [],
+  }),
+  // Version 2 → 3: Räume und Sitzpläne kommen dazu, Kurse bekommen einen Standardraum.
+  2: (z) => ({
+    ...z,
+    formatVersion: 3,
+    einstellungen: { blickrichtung: "vorne", ...(z.einstellungen || {}) },
+    kurse: (z.kurse || []).map((k) => ({ standardRaum: null, ...k })),
+    raeume: [],
+    sitzplaene: [],
   }),
 };
 
@@ -93,6 +115,8 @@ export function zusammenfassung(zustand) {
     ["Schuljahre", String((zustand.schuljahre || []).length) + (aktiv ? ` (aktiv: ${aktiv.name})` : "")],
     ["Kurse", String((zustand.kurse || []).length)],
     ["Schülerinnen und Schüler", String((zustand.personen || []).length)],
+    ["Räume", String((zustand.raeume || []).filter((r) => !r.geloescht).length)],
+    ["Sitzpläne", String((zustand.sitzplaene || []).length)],
     ["Datenformat", `Version ${zustand.formatVersion}`],
   ];
 }

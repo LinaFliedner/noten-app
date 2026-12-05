@@ -11,6 +11,10 @@ import { zeigeKurse } from "./kurse.js";
 import { zeigeSchueler } from "./schueler.js";
 import { zeigeStundenplan } from "./stundenplan.js";
 import { zeigeSchuljahre } from "./schuljahr.js";
+import { zeigeSitzplaene } from "./sitzplaene.js";
+import { zeigeSitzplanEditor } from "./sitzplaneditor.js";
+import { zeigeRaumEditor } from "./raumeditor.js";
+import { editorOffen, editorAbmelden, darfVerlassen } from "../funktionen/entwurf.js";
 import { registriereZeichnen } from "../kern/seite.js";
 import { schuljahrKasten, archivBand, beiSchuljahrWechsel } from "./schuljahrwahl.js";
 
@@ -19,7 +23,7 @@ export const BEREICHE = [
   { id: "kurse", name: "Kurse", ansicht: zeigeKurse },
   { id: "schueler", name: "Schüler", ansicht: zeigeSchueler },
   { id: "stundenplan", name: "Stundenplan", ansicht: zeigeStundenplan },
-  { id: "sitzplaene", name: "Sitzpläne" },
+  { id: "sitzplaene", name: "Sitzpläne", ansicht: zeigeSitzplaene },
   { id: "schnellbewertung", name: "Schnellbewertung" },
   { id: "noten", name: "Noten" },
   { id: "beobachtungen", name: "Beobachtungen" },
@@ -27,14 +31,20 @@ export const BEREICHE = [
   { id: "einstellungen", name: "Einstellungen", ansicht: zeigeEinstellungen },
 ];
 // Seiten ohne eigenen Eintrag in der Seitenleiste
-const WEITERE = [{ id: "schuljahr", name: "Schuljahr", ansicht: zeigeSchuljahre }];
+const WEITERE = [
+  { id: "schuljahr", name: "Schuljahr", ansicht: zeigeSchuljahre },
+  { id: "sitzplan", name: "Sitzplan", ansicht: zeigeSitzplanEditor, nav: "sitzplaene" },
+  { id: "raum", name: "Raum", ansicht: zeigeRaumEditor, nav: "sitzplaene" },
+];
 
 let rahmen = null;
+let aktuelleAdresse = "";
 
 function adresse() {
-  const [id = "", param = ""] = location.hash.replace(/^#\/?/, "").split("/");
+  const [id = "", ...rest] = location.hash.replace(/^#\/?/, "").split("/");
   const bereich = BEREICHE.find((b) => b.id === id) || WEITERE.find((b) => b.id === id) || BEREICHE[0];
-  return { bereich, param: decodeURIComponent(param) };
+  const params = rest.map((t) => decodeURIComponent(t));
+  return { bereich, param: params[0] || "", params };
 }
 
 function platzhalter(ziel, bereich) {
@@ -46,9 +56,11 @@ function platzhalter(ziel, bereich) {
 
 function zeichneInhalt() {
   if (!rahmen || !rahmen.element.isConnected || !tresor.istEntsperrt()) return;
-  const { bereich, param } = adresse();
+  const { bereich, param, params } = adresse();
+  aktuelleAdresse = location.hash;
+  editorAbmelden();
   for (const link of rahmen.navigation.querySelectorAll("a")) {
-    if (link.dataset.bereich === bereich.id) link.setAttribute("aria-current", "page");
+    if (link.dataset.bereich === (bereich.nav || bereich.id)) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
   rahmen.kasten.replaceChildren(schuljahrKasten());
@@ -59,7 +71,7 @@ function zeichneInhalt() {
   if (band) innen.append(band);
   document.title = `${bereich.name} · Noten-App`;
   window.scrollTo(0, 0);
-  (bereich.ansicht || ((z) => platzhalter(z, bereich)))(innen, { neuZeichnen: zeichneInhalt, param });
+  (bereich.ansicht || ((z) => platzhalter(z, bereich)))(innen, { neuZeichnen: zeichneInhalt, param, params });
 }
 
 
@@ -115,8 +127,16 @@ export function zeigeHauptrahmen(ziel) {
 }
 
 window.addEventListener("hashchange", () => {
+  const neu = location.hash;
+  if (neu === aktuelleAdresse) return;
+  if (editorOffen()) {
+    // Ungespeicherte Änderungen: Adresse zurücksetzen und nachfragen
+    history.replaceState(null, "", aktuelleAdresse || "#/start");
+    darfVerlassen(() => (location.hash = neu));
+    return;
+  }
   schliesseAllePopups();
   zeichneInhalt();
 });
-beiSchuljahrWechsel(() => zeichneInhalt());
+beiSchuljahrWechsel(() => darfVerlassen(() => zeichneInhalt()));
 registriereZeichnen(zeichneInhalt);

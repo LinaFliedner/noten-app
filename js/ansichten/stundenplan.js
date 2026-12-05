@@ -10,6 +10,13 @@ import { WOCHENTAGE_LANG, feldSchluessel, planAm, aktuellerPlan } from "../speic
 import { angezeigtesSchuljahr, nurLesen } from "./schuljahrwahl.js";
 import { ohneSchuljahr } from "./kurse.js";
 import { neuZeichnenAnOrt } from "../kern/seite.js";
+import { aktiveRaeume, raum as raumVon } from "../speicher/raeume.js";
+
+/** Name eines Raums, wenn es ihn (noch) gibt. */
+function raumName(z, id) {
+  const r = id && raumVon(z, id);
+  return r && !r.geloescht ? r.name : null;
+}
 
 let gewaehlt = { sj: null, plan: null };
 tresor.beiSperre(() => (gewaehlt = { sj: null, plan: null }));
@@ -116,6 +123,9 @@ export function zeigeStundenplan(ziel, { neuZeichnen }) {
             onclick: (e) => (lesen ? k && (location.hash = `#/kurse/${k.id}`) : feldWaehlen(e.currentTarget, sj, plan, tag, s, k)),
           },
           k && !mitOben ? h("span", { class: "plan-feld-name" }, k.name) : null,
+          k && !mitOben && (raumName(z, eintrag.raum) || raumName(z, k.standardRaum))
+            ? h("span", { class: "plan-feld-raum" + (raumName(z, eintrag.raum) ? " abweichend" : "") }, raumName(z, eintrag.raum) || raumName(z, k.standardRaum))
+            : null,
           k && !mitOben && mitUnten ? h("span", { class: "plan-feld-zusatz" }, "Doppelstunde") : null
         )
       );
@@ -169,6 +179,45 @@ function feldWaehlen(anker, sj, plan, tag, stunde, aktuell) {
         )
       : h("p", {}, "Noch keine Kurse angelegt.")
   );
+  // Raum dieses Feldes: Standardraum des Kurses oder abweichender Raum
+  if (aktuell) {
+    const eintrag = plan.felder[feldSchluessel(tag, stunde.nr)] || {};
+    const std = raumName(z, aktuell.standardRaum);
+    const eigen = raumName(z, eintrag.raum);
+    const zeile = h("div", { class: "feld-raum-zeile" });
+    const anzeigen = () =>
+      ersetze(
+        zeile,
+        h("span", { class: "klein" }, eigen ? `Raum: ${eigen} (abweichend)` : `Raum: Standard${std ? ` (${std})` : " – keiner festgelegt"}`),
+        textlink("ändern", waehlen, { klasse: "textlink-leise" })
+      );
+    const waehlen = () =>
+      ersetze(
+        zeile,
+        h(
+          "div",
+          { class: "chips chips-klein" },
+          h("button", { type: "button", class: "chip", "aria-pressed": String(!eigen), onclick: () => raumSetzen(null) }, std ? `Standard (${std})` : "Standard"),
+          aktiveRaeume(z).map((r) => h("button", { type: "button", class: "chip", "aria-pressed": String(eintrag.raum === r.id), onclick: () => raumSetzen(r.id) }, r.name))
+        )
+      );
+    async function raumSetzen(id) {
+      try {
+        await tresor.aendern((d) => {
+          m.pruefeBeschreibbar(d, sj.id);
+          const p = d.schuljahre.find((s) => s.id === sj.id).stundenplaene.find((x) => x.id === plan.id);
+          const f = p.felder[feldSchluessel(tag, stunde.nr)];
+          if (f) f.raum = id;
+        });
+      } catch (fehler) {
+        protokolliere("Stundenplan-Raum", fehler);
+      }
+      popup.schliessen();
+      neuZeichnenAnOrt();
+    }
+    anzeigen();
+    anhaengen(popup.koerper, zeile);
+  }
   anhaengen(popup.fuss, 
     aktuell ? textlink("Feld leeren", () => setzen(null), { pfeil: false, klasse: "textlink-warnung", symbolName: "loeschen" }) : null,
     !kurse.length ? textlink("Kurs anlegen", () => (location.hash = "#/kurse")) : null

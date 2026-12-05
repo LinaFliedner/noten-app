@@ -17,13 +17,15 @@ Adresse: **https://linafliedner.github.io/noten-app/**
 
 Wichtig: Die App auf dem Home-Bildschirm hat einen eigenen, dauerhaften Speicher. Daten, die im normalen Safari-Tab eingegeben werden, sind dort nicht zu sehen.
 
-## Was die App kann (Stand 0.2.0)
+## Was die App kann (Stand 0.3.0)
 
 - **Schuljahre** mit zwei Halbjahren, Ferien und freien Tagen. Genau ein Schuljahr ist aktiv; frühere Schuljahre bleiben im Archiv lesbar.
 - **Kurse** (Sek I und Sek II) mit Kursart, Kursfarbe und – in Sek II – Belegung (LK1, LK2, AB3, AB4, Schriftlich, Mündlich).
 - **Schülerverwaltung**: jede Person nur einmal, Klasse pro Schuljahr, Anlegen einzeln, per eingefügter Liste oder CSV-Datei (mit Vorschau und Erkennung von Doppelten).
 - **Stundenplan**: festes Wochenraster Mo–Fr mit „gültig ab“. Eine zentrale Abfrage (`js/speicher/unterricht.js`) beantwortet „Welche Stunden habe ich an Tag X?“.
 - Sensible Angaben und Kontakte sind auf der Schülerseite zugeklappt und erscheinen nie in Listen.
+- **Räume** (für alle Schuljahre) mit Einzel- und Doppeltischen, Gruppentischen und Lehrerpult; jeder Platz hat eine feste Kennung.
+- **Sitzpläne** pro Kurs und Raum, mit Versionen. Eine zentrale Funktion (`js/speicher/sitzplan.js`, `sitzplanFuer`) beantwortet „Welcher Sitzplan gilt?“; eine Darstellung (`js/ansichten/sitzplanansicht.js`) zeigt ihn überall gleich an. Gespeichert wird nur bei „Sitzplan speichern“ / „Raum speichern“.
 
 ## Sicherheit in Kürze
 
@@ -63,6 +65,11 @@ Zum Testen lässt sich lokal ein Datum (und eine Uhrzeit) vorgeben: `http://loca
 | `js/speicher/modell.js` | Schuljahre, Kurse, Personen, Kurszugehörigkeiten: lesen und ändern |
 | `js/speicher/unterricht.js` | **die** zentrale Abfrage „Stunden an Datum X“ |
 | `js/speicher/namensliste.js` | Namenslisten und CSV erkennen |
+| `js/speicher/raeume.js` | Räume: Raster, Tische, Plätze (Rechenhilfen) |
+| `js/speicher/sitzplan.js` | **die** zentrale Funktion „Welcher Sitzplan gilt?“ |
+| `js/ansichten/sitzplanansicht.js` | **die** Sitzplan-Darstellung (Editor, Kursseite, später Schnellbewertung) |
+| `js/kern/ziehen.js` | Ziehen und Ablegen mit Finger und Maus |
+| `js/funktionen/entwurf.js` | Entwürfe: Nachfrage beim Verlassen, Rettung über die automatische Sperre |
 | `js/ansichten/` | Bildschirme (Einrichtung, Sperre, Start, Schuljahr, Kurse, Schüler, Stundenplan, Einstellungen, Seitenleiste) |
 | `js/funktionen/` | Sicherung, Wiederherstellen, Erinnerungen, automatische Sperre, Updates, Schüler-Import, Kurszuordnung, Löschen |
 | `sw.js` | Offline-Helfer (nur für `/noten-app/`) |

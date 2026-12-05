@@ -7,6 +7,8 @@ export function h(tag, attribute = {}, ...kinder) {
   for (const [name, wert] of Object.entries(attribute || {})) {
     if (wert === null || wert === undefined || wert === false) continue;
     if (name === "class") el.className = wert;
+    // Inline-Stile über CSSOM setzen (die Sicherheitsregeln der Seite verbieten style-Attribute)
+    else if (name === "style") el.style.cssText = String(wert);
     else if (name.startsWith("on") && typeof wert === "function") el.addEventListener(name.slice(2), wert);
     else if (wert === true) el.setAttribute(name, "");
     else el.setAttribute(name, String(wert));

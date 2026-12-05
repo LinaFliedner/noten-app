@@ -10,6 +10,7 @@ import { angezeigtesSchuljahr, nurLesen } from "./schuljahrwahl.js";
 import { ohneSchuljahr, hinweisPunkt, kursChip } from "./kurse.js";
 import { schuelerAnlegenPopup } from "../funktionen/schuelerimport.js";
 import { personLoeschenPopup } from "../funktionen/loeschen.js";
+import { sitzplanFuer, platzVon } from "../speicher/sitzplan.js";
 
 // Filter bleiben erhalten, solange die App entsperrt ist.
 const filter = { suche: "", klasse: "", kurs: "", alle: false };
@@ -236,7 +237,24 @@ function schuelerSeite(ziel, id, sj) {
     "section",
     { class: "karte" },
     ueberschrift(`Schuljahr ${sj.name}`, "Kurse", "h2"),
-    imJahr.length ? h("div", { class: "chips" }, imJahr.map((k) => kursChip(k))) : h("p", { class: "liste-leer" }, "In keinem Kurs dieses Schuljahres."),
+    imJahr.length
+      ? h(
+          "ul",
+          { class: "kurs-sitz-liste" },
+          imJahr.map((k) => {
+            // Platz aus der zentralen Sitzplan-Funktion
+            const e = sitzplanFuer(k.id);
+            const platz = e.status === "ok" ? platzVon(e, p.id) : null;
+            const text = e.status !== "ok" ? null : platz ? `Sitzt in Raum ${e.raum.name}, ${platz.reihe}. Reihe` : "noch ohne Platz";
+            return h(
+              "li",
+              {},
+              kursChip(k),
+              text ? h("a", { class: "sitz-angabe", href: `#/sitzplan/${k.id}/${e.raum.id}${platz ? `/${platz.id}` : ""}` }, text) : null
+            );
+          })
+        )
+      : h("p", { class: "liste-leer" }, "In keinem Kurs dieses Schuljahres."),
     frueherNachJahr.size
       ? h("p", { class: "klein leise" }, "Andere Schuljahre: ", [...frueherNachJahr].map(([jahr, namen]) => `${jahr}: ${[...namen].join(", ")}`).join(" · "))
       : null

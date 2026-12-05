@@ -23,7 +23,8 @@ export function kursLoeschenPopup(kurs, { danach = () => {} } = {}) {
       "ul",
       { class: "liste" },
       zeile("Schüler-Zuordnungen", `${vorschau.zuordnungen} werden entfernt`),
-      zeile("Stundenplan-Felder", `${vorschau.felder} werden geleert`)
+      zeile("Stundenplan-Felder", `${vorschau.felder} werden geleert`),
+      vorschau.sitzplaene ? zeile("Sitzpläne", `${vorschau.sitzplaene} werden gelöscht`) : null
     ),
     hinweis("Die Schülerinnen und Schüler bleiben in der Schülerverwaltung erhalten. Vorher wird automatisch ein Sicherungspunkt angelegt.", { art: "hinweis-warm" }),
     status
@@ -73,7 +74,7 @@ export function personLoeschenPopup(person, { danach = () => {} } = {}) {
       ? h("ul", { class: "liste" }, [...nachJahr].map(([jahr, kurse]) => zeile(`Schuljahr ${jahr}`, [...kurse].join(", "))))
       : h("p", { class: "liste-leer" }, "in keinem Kurs"),
     hinweis(
-      "Alle Angaben zu dieser Person werden aus allen Schuljahren gelöscht: Grunddaten, Kontakte, Unterstützung, Kurszugehörigkeiten. Das lässt sich nur über einen Sicherungspunkt rückgängig machen. Vorher wird automatisch ein Sicherungspunkt angelegt.",
+      "Alle Angaben zu dieser Person werden aus allen Schuljahren gelöscht: Grunddaten, Kontakte, Unterstützung, Kurszugehörigkeiten und Sitzplätze. Das lässt sich nur über einen Sicherungspunkt rückgängig machen. Vorher wird automatisch ein Sicherungspunkt angelegt.",
       { art: "hinweis-warm" }
     ),
     status
