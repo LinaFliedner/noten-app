@@ -11,21 +11,28 @@
 import * as m from "./modell.js";
 import { stundenAm, bloecke, stundenKennung } from "./unterricht.js";
 
-// Sieben Stufen mit festem Notenwert. Gespeichert wird nur der Schlüssel ("1", "2", "2-3" …).
+// Fünf Stufen mit festem Notenwert. Gespeichert wird nur der Schlüssel ("1" … "5").
 // Smileys sind reine Darstellung. Eine 6 gibt es in der mündlichen Mitarbeit nicht.
 export const LEISTUNGEN = [
   ["1", "1", 1.0],
   ["2", "2", 2.0],
-  ["2-3", "2–3", 2.5],
   ["3", "3", 3.0],
-  ["3-4", "3–4", 3.5],
   ["4", "4", 4.0],
   ["5", "5", 5.0],
 ];
-export const STUFEN_WERT = Object.fromEntries(LEISTUNGEN.map(([k, , w]) => [k, w]));
+// Zwischenstufen aus Version 0.5.x. Sie werden NICHT still umgewandelt: Die App zeigt die Anzahl,
+// die Lehrkraft entscheidet (zwischenstufen.js). Bis dahin zählen sie unverändert mit 2,5 bzw. 3,5
+// und werden als Ziffer angezeigt.
+export const ALTE_ZWISCHENSTUFEN = [
+  ["2-3", "2–3", 2.5, { besser: "2", schlechter: "3" }],
+  ["3-4", "3–4", 3.5, { besser: "3", schlechter: "4" }],
+];
+const ALLE_STUFEN = [...LEISTUNGEN, ...ALTE_ZWISCHENSTUFEN].sort((a, b) => a[2] - b[2]);
+export const STUFEN_WERT = Object.fromEntries(ALLE_STUFEN.map(([k, , w]) => [k, w]));
+export const istAlteZwischenstufe = (w) => ALTE_ZWISCHENSTUFEN.some(([k]) => k === String(w));
 /** Fehlt die Person in dieser Stunde? */
 export const fehlt = (p) => !!p && p.anwesenheit === "f";
-export const leistungText = (w) => (LEISTUNGEN.find(([k]) => k === String(w)) || [null, ""])[1];
+export const leistungText = (w) => (ALLE_STUFEN.find(([k]) => k === String(w)) || [null, ""])[1];
 
 const tag = (d) => (typeof d === "string" ? d : m.isoDatum(d));
 function plusTage(iso, n) {
@@ -250,13 +257,13 @@ export function eintraegeDesKurses(z, kursId, vonIso, bisIso) {
 /** Summen pro Person (ausgefallene Stunden zählen nicht). Fehlstunden = Anzahl Stunden (Doppelstunde = 2). */
 export function summen(z, kursId, vonIso, bisIso) {
   const ergebnis = new Map();
-  const leer = () => ({ leistung: Object.fromEntries(LEISTUNGEN.map(([k]) => [k, 0])), fehlt: 0, material: 0 });
+  const leer = () => ({ leistung: Object.fromEntries(ALLE_STUFEN.map(([k]) => [k, 0])), fehlt: 0, material: 0 });
   for (const e of eintraegeDesKurses(z, kursId, vonIso, bisIso)) {
     if (e.ausgefallen) continue;
     for (const [pid, p] of Object.entries(e.eintraege)) {
       if (!ergebnis.has(pid)) ergebnis.set(pid, leer());
       const s = ergebnis.get(pid);
-      if (p.leistung) s.leistung[p.leistung] += 1;
+      if (p.leistung && p.leistung in s.leistung) s.leistung[p.leistung] += 1;
       if (fehlt(p)) s.fehlt += 1;
       if (p.material) s.material += 1;
     }
@@ -266,7 +273,7 @@ export function summen(z, kursId, vonIso, bisIso) {
 
 /** „1: 3 · 2: 5“ (nur vorkommende Stufen, als Text). */
 export function leistungKurz(l) {
-  return LEISTUNGEN.filter(([k]) => l[k]).map(([k, t]) => `${t} ${l[k]}`).join(" · ");
+  return ALLE_STUFEN.filter(([k]) => l[k]).map(([k, t]) => `${t} ${l[k]}`).join(" · ");
 }
 
 /** Text für eine Stunde: „Mo 07.12. · 3.–4. Std.“ */
@@ -277,3 +284,39 @@ export function stundenText(stunde, { mitTag = true } = {}) {
   return `${mitTag ? wt + " " : ""}${m.tagMonat(stunde.datum)} · ${nr} Std.`;
 }
 
+
+// ---------- Alte Zwischenstufen (2–3, 3–4) ----------
+/** Zählt gespeicherte Zwischenstufen über alle Schuljahre: { "2-3": n, "3-4": m, gesamt }. */
+export function zwischenstufenZaehlen(z) {
+  const anzahl = { "2-3": 0, "3-4": 0, gesamt: 0 };
+  for (const jahr of Object.values(z.unterricht || {}))
+    for (const e of Object.values(jahr))
+      for (const p of Object.values(e.eintraege || {}))
+        if (p.leistung && istAlteZwischenstufe(p.leistung)) {
+          anzahl[p.leistung] += 1;
+          anzahl.gesamt += 1;
+        }
+  return anzahl;
+}
+
+/**
+ * Wandelt alle Zwischenstufen um: richtung "besser" (2–3 → 2, 3–4 → 3) oder "schlechter" (2–3 → 3, 3–4 → 4).
+ * Gibt das neue „unterricht“ zurück; nur betroffene Schuljahre und Stunden sind neue Objekte.
+ */
+export function zwischenstufenUmwandeln(unterricht, richtung) {
+  const ziel = Object.fromEntries(ALTE_ZWISCHENSTUFEN.map(([k, , , r]) => [k, r[richtung]]));
+  const neu = { ...unterricht };
+  for (const [sj, jahr] of Object.entries(unterricht || {})) {
+    let neuJahr = null;
+    for (const [kennung, e] of Object.entries(jahr)) {
+      const betroffen = Object.values(e.eintraege || {}).some((p) => p.leistung && ziel[p.leistung]);
+      if (!betroffen) continue;
+      const eintraege = {};
+      for (const [pid, p] of Object.entries(e.eintraege)) eintraege[pid] = p.leistung && ziel[p.leistung] ? { ...p, leistung: ziel[p.leistung] } : p;
+      if (!neuJahr) neuJahr = { ...jahr };
+      neuJahr[kennung] = { ...e, eintraege };
+    }
+    if (neuJahr) neu[sj] = neuJahr;
+  }
+  return neu;
+}

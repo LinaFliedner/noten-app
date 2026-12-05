@@ -33,7 +33,7 @@ function erinnerungKarte(neuZeichnen) {
     { class: "karte" },
     ueberschrift("Schnellbewertung", "Darstellung und Erinnerung", "h2"),
     h("span", { class: "feld-name" }, "Darstellung der Leistung (ändert nur die Anzeige, nie die Daten)"),
-    chipAuswahl([["smileys", "Smileys"], ["ziffern", "Ziffern (1 · 2 · 2–3 · 3 · 3–4 · 4 · 5)"]], tresor.daten().einstellungen.leistungDarstellung === "ziffern" ? "ziffern" : "smileys", async (w) => {
+    chipAuswahl([["smileys", "Smileys"], ["ziffern", "Ziffern (1 · 2 · 3 · 4 · 5)"]], tresor.daten().einstellungen.leistungDarstellung === "ziffern" ? "ziffern" : "smileys", async (w) => {
       await tresor.aendern((z) => void (z.einstellungen.leistungDarstellung = w));
       neuZeichnen();
     }, { beschriftung: "Darstellung der Leistung", klasse: "chips-klein" }),

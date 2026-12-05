@@ -1,5 +1,5 @@
 // ===================================================================
-// Die EINE Anzeige einer Leistungsstufe: Smiley (Standard) oder Ziffer (1 · 2 · 2–3 · 3 · 3–4 · 4 · 5).
+// Die EINE Anzeige einer Leistungsstufe: Smiley (Standard) oder Ziffer (1 · 2 · 3 · 4 · 5).
 // Reine Darstellung – gespeichert wird immer nur die Stufe.
 // Genutzt von: Pop-up am Sitzplatz, Sitzplatz, Liste, Verlauf (Zellen und Summen), Schülerseite.
 //
@@ -10,26 +10,27 @@
 import { h } from "../kern/dom.js";
 import { symbol } from "../kern/symbole.js";
 import * as tresor from "../speicher/tresor.js";
-import { LEISTUNGEN, leistungText } from "../speicher/bewertung.js";
+import { LEISTUNGEN, ALTE_ZWISCHENSTUFEN, istAlteZwischenstufe, leistungText } from "../speicher/bewertung.js";
 
-const NAMEN = { "1": "sehr gut, 1", "2": "gut, 2", "2-3": "zwischen 2 und 3", "3": "befriedigend, 3", "3-4": "zwischen 3 und 4", "4": "ausreichend, 4", "5": "mangelhaft, 5" };
-const ZWISCHEN = new Set(["2-3", "3-4"]);
+const NAMEN = { "1": "sehr gut, 1", "2": "gut, 2", "3": "befriedigend, 3", "4": "ausreichend, 4", "5": "mangelhaft, 5", "2-3": "alte Zwischenstufe 2 bis 3", "3-4": "alte Zwischenstufe 3 bis 4" };
+// Reihenfolge für „Anzahl je Smiley“ (alte Zwischenstufen nur, solange sie noch nicht umgewandelt sind)
+const REIHENFOLGE = [...LEISTUNGEN, ...ALTE_ZWISCHENSTUFEN].sort((a, b) => a[2] - b[2]).map(([k]) => k);
 
-// Deine eigenen Bilder (lokal, im Offline-Speicher): assets/smileys/smiley-1.png, smiley-2.png, smiley-2-3.png,
-// smiley-3.png, smiley-3-4.png, smiley-4.png, smiley-5.png. Angezeigt höchstens in Originalgröße.
+// Deine eigenen Bilder (lokal, im Offline-Speicher): assets/smileys/smiley-1.png … smiley-5.png.
+// Angezeigt höchstens in Originalgröße. Alte Zwischenstufen haben kein Bild und erscheinen als Ziffer.
 const bildPfad = (wert) => `assets/smileys/smiley-${wert}.png`;
 
 export const darstellung = () => (tresor.istEntsperrt() && tresor.daten().einstellungen.leistungDarstellung === "ziffern" ? "ziffern" : "smileys");
 
-/** Unsichtbare Beschriftung für Bedienungshilfen, z. B. „sehr gut, 1“ oder „zwischen 2 und 3“. */
+/** Unsichtbare Beschriftung für Bedienungshilfen, z. B. „sehr gut, 1“. */
 export const leistungBeschriftung = (wert) => NAMEN[String(wert)] || "";
 
 /** Ein Zeichen für eine Leistungsstufe (Smiley oder Symbol, je nach Einstellung). */
 export function leistungZeichen(wert, { klasse = "" } = {}) {
   if (!wert || !NAMEN[String(wert)]) return null;
   wert = String(wert);
-  const el = h("span", { class: (`leistung-zeichen stufe-${wert}${ZWISCHEN.has(wert) ? " zwischen" : ""} ` + klasse).trim(), role: "img", "aria-label": leistungBeschriftung(wert), title: leistungBeschriftung(wert) });
-  if (darstellung() === "ziffern") {
+  const el = h("span", { class: (`leistung-zeichen stufe-${wert} ` + klasse).trim(), role: "img", "aria-label": leistungBeschriftung(wert), title: leistungBeschriftung(wert) });
+  if (darstellung() === "ziffern" || istAlteZwischenstufe(wert)) {
     el.classList.add("als-symbol");
     el.append(h("span", { "aria-hidden": "true" }, leistungText(wert)));
     return el;
@@ -40,7 +41,7 @@ export function leistungZeichen(wert, { klasse = "" } = {}) {
 
 /** „Anzahl je Smiley“: Zeichen mit Anzahl für alle vorkommenden Stufen. */
 export function leistungZaehlung(anzahl) {
-  const teile = LEISTUNGEN.filter(([k]) => anzahl[k]).map(([k]) => h("span", { class: "leistung-anzahl" }, leistungZeichen(k, { klasse: "klein" }), String(anzahl[k])));
+  const teile = REIHENFOLGE.filter((k) => anzahl[k]).map((k) => h("span", { class: "leistung-anzahl" }, leistungZeichen(k, { klasse: "klein" }), String(anzahl[k])));
   return teile.length ? h("span", { class: "leistung-zaehlung" }, teile) : null;
 }
 

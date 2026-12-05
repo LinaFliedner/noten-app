@@ -1227,12 +1227,9 @@ html.zieht, html.zieht * { cursor: grabbing !important; user-select: none; -webk
 .leistung-zaehlung { margin-right: 10px; }
 
 /* Sieben Stufen in einer Reihe; Zwischenstufen etwas kleiner; graues X für „fehlt“ */
-.stufe-2-3 { --smiley-fuellung: #e6eec9; }
-.stufe-3-4 { --smiley-fuellung: #fbe3b4; }
 .leistungs-knoepfe { flex-wrap: nowrap; gap: 5px; }
 .leistungs-knopf { min-width: 48px; min-height: 48px; width: 48px; height: 48px; padding: 0; border-radius: 12px; }
 .leistungs-knopf .smiley, .leistungs-knopf .smiley-bild { width: 40px; height: 40px; }
-.leistungs-knopf .zwischen .smiley, .leistungs-knopf .zwischen .smiley-bild { width: 32px; height: 32px; }
 .leistungs-knopf .als-symbol { font-size: 17px; font-weight: 800; }
 .bewertungs-popup { max-width: 420px; }
 .sb-liste .leistungs-knoepfe { flex: 0 0 auto; }
@@ -1317,7 +1314,6 @@ html.zieht, html.zieht * { cursor: grabbing !important; user-select: none; -webk
 .smiley-bild { display: block; width: 100%; height: 100%; max-width: 85px; max-height: 85px; object-fit: contain; -webkit-user-drag: none; user-select: none; }
 .leistung-zeichen { width: 1.5em; height: 1.5em; }
 .leistungs-knopf .leistung-zeichen { width: 40px; height: 40px; }
-.leistungs-knopf .leistung-zeichen.zwischen { width: 32px; height: 32px; }
 .leistungs-knopf .leistung-zeichen.als-symbol { width: auto; height: auto; }
 .sb-smiley-feld .leistung-zeichen { width: 100%; height: 100%; }
 .leistung-zeichen.klein { width: 18px; height: 18px; }
@@ -1325,11 +1321,15 @@ html.zieht, html.zieht * { cursor: grabbing !important; user-select: none; -webk
 .leistung-zeichen.als-symbol { width: auto; height: auto; }
 .mk-leistung:has(.smiley-bild) { border: none; background: none; padding: 0; min-width: 0; }
 
-/* Smileys etwas kleiner für mehr Übersicht (Tippflächen bleiben ≥ 48 px) */
-.leistungs-knopf .leistung-zeichen { width: 30px; height: 30px; }
-.leistungs-knopf .leistung-zeichen.zwischen { width: 25px; height: 25px; }
+/* Smileys: Sitzplatz ca. 28 px, Bewertungsknöpfe 40 px (Tippflächen 48 px) */
+.leistungs-knopf .leistung-zeichen { width: 40px; height: 40px; }
 .sp-bewertung .sb-smiley-feld { width: clamp(22px, calc(var(--zelle) * 0.32), 30px); height: clamp(22px, calc(var(--zelle) * 0.32), 30px); }
 .mk-leistung .leistung-zeichen { width: 20px; height: 20px; }
 .leistung-zeichen.klein { width: 15px; height: 15px; }
 /* Das Bild füllt immer seinen (kleineren) Rahmen aus – ältere feste Bildgrößen gelten nicht mehr */
-.leistungs-knopf .smiley-bild, .leistungs-knopf .zwischen .smiley-bild, .leistung-zeichen.klein .smiley-bild { width: 100%; height: 100%; }
+.leistungs-knopf .smiley-bild, .leistung-zeichen.klein .smiley-bild { width: 100%; height: 100%; }
+/* Alte Zwischenstufen (noch nicht umgewandelt) erscheinen als Ziffer */
+.leistung-zeichen.stufe-2-3.als-symbol, .leistung-zeichen.stufe-3-4.als-symbol { white-space: nowrap; font-size: 0.9em; }
+/* Fünf Smileys: das Pop-up am Platz wird schmaler */
+.popup-verankert .popup.bewertungs-popup, .popup.bewertungs-popup { max-width: 360px; min-width: 320px; }
+@media (max-width: 834px) and (orientation: portrait) { .popup-verankert .popup.bewertungs-popup, .popup.bewertungs-popup { min-width: 0; max-width: none; } }

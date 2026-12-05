@@ -143,11 +143,11 @@ Voraussetzung: iPadOS 18 oder neuer, Touch ID oder Face ID ist in den iPad-Einst
 - [ ] 78. Die fünf Smileys sind farbig und auch klein (Verlauf) gut zu unterscheiden.
 - [ ] 79. Einstellungen → Schnellbewertung → Darstellung „Symbole“: überall schwarze ++ · + · o · − · −−. Zurück auf „Smileys“: Die Bewertungen sind unverändert.
 
-## T. Sieben Stufen und „fehlt“ (Version 0.5.0)
+## T. Stufen und „fehlt“ (Version 0.5.0, ab 0.5.3 fünf Stufen)
 
-- [ ] 80. Schnellbewertung: Das Pop-up zeigt sieben Smileys in einer Reihe (1 · 2 · 2–3 · 3 · 3–4 · 4 · 5). Bisherige Bewertungen sind erhalten (aus ++ wurde 1, aus −− wurde 5).
+- [ ] 80. Schnellbewertung: Das Pop-up zeigt fünf Smileys in einer Reihe (1 · 2 · 3 · 4 · 5). Bisherige Bewertungen sind erhalten (aus ++ wurde 1, aus −− wurde 5).
 - [ ] 81. „fehlt“ antippen: Auf dem Platz erscheint ein graues X, eine vorhandene Bewertung verschwindet. Noch einmal „fehlt“ → zurückgenommen.
-- [ ] 82. Einstellungen → Schnellbewertung → Darstellung „Ziffern“: überall 1 · 2 · 2–3 … in Schwarz. Zurück auf „Smileys“.
+- [ ] 82. Einstellungen → Schnellbewertung → Darstellung „Ziffern“: überall 1 · 2 · 3 · 4 · 5 in Schwarz. Zurück auf „Smileys“.
 
 ## U. Noten
 
@@ -160,6 +160,12 @@ Voraussetzung: iPadOS 18 oder neuer, Touch ID oder Face ID ist in den iPad-Einst
 - [ ] 89. „PDF“ → Hinweis lesen → Drucken-Fenster → als PDF sichern (iPad: Teilen-Symbol im Drucken-Fenster → In Dateien sichern).
 - [ ] 90. Sek-II-Kurs: Klausur in Punkten eintragen; Personen mit Belegung „Mündlich“ sind ausgegraut.
 - [ ] 91. Schülerseite: Abschnitt „Noten“ mit Gesamtnote; antippen zeigt die Berechnung.
+
+## V. Fünf Stufen und alte Zwischenstufen (Version 0.5.3)
+
+- [ ] 92. Nach dem Update entsperren: Gibt es noch Bewertungen mit 2–3 oder 3–4, erscheint „Alte Zwischenstufen – wie umwandeln?“ mit der Anzahl. „Später“ lässt alles unverändert (sie erscheinen bis dahin als Ziffer „2–3“ bzw. „3–4“ und zählen wie bisher).
+- [ ] 93. „Zur besseren Note“ (2–3 → 2, 3–4 → 3) oder „Zur schlechteren Note“ (2–3 → 3, 3–4 → 4) wählen. Danach zeigen Sitzplan, Liste und Verlauf nur noch die fünf Smileys. Unter Einstellungen → Sicherungspunkte steht „Vor Umwandlung der Zwischenstufen“.
+- [ ] 94. Smileys sind scharf: auf dem Sitzplatz klein (ca. 28 px), im Pop-up und in der Liste 40 px.
 
 ## Nach dem Test
 

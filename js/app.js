@@ -15,10 +15,12 @@ import { zeigeInstallHinweis } from "./funktionen/installhinweis.js";
 import { schuljahrAnlegen } from "./ansichten/schuljahr.js";
 import { entwurfZurueckholen } from "./funktionen/entwurf.js";
 import { stundeBewertenErinnerung } from "./funktionen/stundeerinnerung.js";
+import { zwischenstufenErinnerung } from "./funktionen/zwischenstufen.js";
 
 const wurzel = document.getElementById("app");
 
 // Erinnerungen, die nach dem Entsperren im gemeinsamen Pop-up erscheinen (Reihenfolge = Reihenfolge im Pop-up).
+registriereErinnerung(zwischenstufenErinnerung);
 registriereErinnerung(stundeBewertenErinnerung);
 registriereErinnerung({
   id: "wochensicherung",

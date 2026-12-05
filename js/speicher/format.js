@@ -64,12 +64,19 @@
 // zeugnis            { <Kurs-id>: { h1: { <Person-id>: Wert }, h2: { … } } }
 //                      Fehlende Noten werden nie gespeichert – leer heißt „keine Note“, nie 6 oder 0 Punkte.
 //
+// Ab Version 6:
+// unterricht…eintraege…leistung   nur noch fünf Stufen "1" … "5" (Notenwert 1,0 … 5,0).
+//                                 Zwischenstufen "2-3"/"3-4" aus Version 5 werden NICHT still umgewandelt:
+//                                 Sie bleiben gespeichert, bis die Lehrkraft in der App entscheidet
+//                                 (zur besseren oder schlechteren Note; siehe zwischenstufen.js).
+// einstellungen.noten.smileyPunkte { "1": 14, "2": 11, "3": 8, "4": 5, "5": 2 }
+//
 // Eine einzelne Unterrichtsstunde wird eindeutig benannt durch Kurs + Datum + Stunde
 // (siehe stundenKennung() in unterricht.js) – für Auftrag 4.
 // ---------------------------------------------------------------------------
 
-export const FORMAT_VERSION = 5;
-export const STANDARD_SMILEY_PUNKTE = { "1": 14, "2": 11, "2-3": 9.5, "3": 8, "3-4": 6.5, "4": 5, "5": 2 };
+export const FORMAT_VERSION = 6;
+export const STANDARD_SMILEY_PUNKTE = { "1": 14, "2": 11, "3": 8, "4": 5, "5": 2 };
 
 export class FormatFehler extends Error {
   constructor(code) {
@@ -168,6 +175,17 @@ const UMWANDLUNGEN = {
       ueberschreibungen: {},
       zeugnis: {},
     };
+  },
+  // Version 5 → 6: fünf Smiley-Stufen. Zwischenstufen in den Einträgen bleiben unverändert (die
+  // Lehrkraft entscheidet in der App); nur die Punkte-Einstellung für 2–3 und 3–4 entfällt.
+  5: (z) => {
+    const noten = { ...((z.einstellungen || {}).noten || {}) };
+    if (noten.smileyPunkte) {
+      noten.smileyPunkte = { ...noten.smileyPunkte };
+      delete noten.smileyPunkte["2-3"];
+      delete noten.smileyPunkte["3-4"];
+    }
+    return { ...z, formatVersion: 6, einstellungen: { ...(z.einstellungen || {}), noten } };
   },
 };
 

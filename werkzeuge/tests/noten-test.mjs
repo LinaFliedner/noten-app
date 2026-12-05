@@ -117,10 +117,10 @@ const L = (id, bereich, noten, gewicht = 1, datum = "2026-09-20") => ({ id, kurs
 {
   const z = datenstand({ bereiche: [{ id: "muendlich", name: "M", prozent: 100, art: "muendlich" }], smileys: { a: ["2-3", "3-4", "fehlt"] } });
   const e = n.ergebnisFuer(z, "k", "h1", "a");
-  gleich("Zwischenstufen 2–3 und 3–4 = 2,5 und 3,5", e.bereiche.muendlich.wert, 3);
+  gleich("Alte Zwischenstufen zählen bis zur Entscheidung wie bisher (2,5 und 3,5)", e.bereiche.muendlich.wert, 3);
   gleich("„fehlt“ zählt nicht zur Leistung", e.bereiche.muendlich.anzahl, 2);
   const z2 = datenstand({ jahrgang: "Q2", kursart: "Leistungskurs", schriftlich: 0, bereiche: [{ id: "muendlich", name: "M", prozent: 100, art: "muendlich" }], smileys: { a: ["2-3", "5"] } });
-  gleich("Sek II Standardpunkte 2–3 = 9,5 und 5 = 2", n.ergebnisFuer(z2, "k", "h1", "a").gesamt.wert, 5.75);
+  gleich("Sek II: alte 2–3 = Mittel aus 2 und 3 (9,5), 5 = 2", n.ergebnisFuer(z2, "k", "h1", "a").gesamt.wert, 5.75);
 }
 
 // ---------- Umwandlung alter Daten (Version 4 → 5) ----------
@@ -187,6 +187,36 @@ gleich("Punkte 10 = 2−", n.entsprechung(10), "2−");
   const z = datenstand({ bereiche: [{ id: "muendlich", name: "M", prozent: 100, art: "muendlich" }], smileys: { a: [1, 5] } });
   z.unterricht.sj["k|2026-09-11|1"].ausgefallen = true;
   gleich("Ausgefallene Stunde zählt nicht", n.ergebnisFuer(z, "k", "h1", "a").bereiche.muendlich.wert, 1);
+}
+
+// ---------- Fünf Stufen und alte Zwischenstufen (Version 5 → 6) ----------
+{
+  const f = await import("../../js/speicher/format.js");
+  const b = await import("../../js/speicher/bewertung.js");
+  gleich("Genau fünf Stufen", b.LEISTUNGEN.map(([k, , w]) => `${k}=${w}`), ["1=1", "2=2", "3=3", "4=4", "5=5"]);
+  gleich("Standardpunkte Sek II ohne Zwischenstufen", f.STANDARD_SMILEY_PUNKTE, { "1": 14, "2": 11, "3": 8, "4": 5, "5": 2 });
+  const alt = {
+    formatVersion: 5,
+    einstellungen: { leistungDarstellung: "smileys", noten: { halbe: "zugunsten", smileyPunkte: { "1": 15, "2": 11, "2-3": 9.5, "3": 8, "3-4": 6.5, "4": 5, "5": 2 } } },
+    kurse: [],
+    unterricht: { sj: { s1: { kurs: "k", datum: "2026-09-01", stunden: [1], eintraege: { a: { leistung: "2-3" }, b: { leistung: "3-4", material: true }, c: { leistung: "4" }, d: { anwesenheit: "f" } } }, s2: { kurs: "k", datum: "2026-09-02", stunden: [1], eintraege: { a: { leistung: "2-3" } } } }, sj2: { s3: { kurs: "k", datum: "2025-09-02", stunden: [1], eintraege: { a: { leistung: "1" } } } } },
+  };
+  const neu = f.aufAktuellenStand(structuredClone(alt));
+  gleich("Format wird 6", neu.formatVersion, 6);
+  gleich("Zwischenstufen werden NICHT still umgewandelt", neu.unterricht.sj.s1.eintraege.a.leistung, "2-3");
+  gleich("Eigene Punkte bleiben, Zwischenstufen-Punkte entfallen", neu.einstellungen.noten.smileyPunkte, { "1": 15, "2": 11, "3": 8, "4": 5, "5": 2 });
+  gleich("Anzahl wird gemeldet", b.zwischenstufenZaehlen(neu), { "2-3": 2, "3-4": 1, gesamt: 3 });
+  const besser = b.zwischenstufenUmwandeln(neu.unterricht, "besser");
+  gleich("Zur besseren Note: 2–3 → 2, 3–4 → 3", [besser.sj.s1.eintraege.a.leistung, besser.sj.s1.eintraege.b.leistung, besser.sj.s2.eintraege.a.leistung], ["2", "3", "2"]);
+  gleich("Material und andere Einträge bleiben", [besser.sj.s1.eintraege.b.material, besser.sj.s1.eintraege.c.leistung, besser.sj.s1.eintraege.d.anwesenheit], [true, "4", "f"]);
+  gleich("Nicht betroffenes Schuljahr bleibt dasselbe Objekt", besser.sj2 === neu.unterricht.sj2, true);
+  gleich("Danach keine Zwischenstufen mehr", b.zwischenstufenZaehlen({ unterricht: besser }).gesamt, 0);
+  const schlechter = b.zwischenstufenUmwandeln(neu.unterricht, "schlechter");
+  gleich("Zur schlechteren Note: 2–3 → 3, 3–4 → 4", [schlechter.sj.s1.eintraege.a.leistung, schlechter.sj.s1.eintraege.b.leistung], ["3", "4"]);
+  gleich("Ausgangsdaten unverändert", neu.unterricht.sj.s1.eintraege.a.leistung, "2-3");
+  // Ältere Sicherung (Version 4) läuft durch alle Schritte bis 6
+  const v4 = f.aufAktuellenStand({ formatVersion: 4, einstellungen: {}, kurse: [], unterricht: { sj: { s: { kurs: "k", datum: "2026-09-01", stunden: [1], eintraege: { a: { leistung: "+" } } } } } });
+  gleich("Sicherung aus Version 4: + → 2, Format 6", [v4.unterricht.sj.s.eintraege.a.leistung, v4.formatVersion], ["2", 6]);
 }
 
 console.log(fehler ? `\n${fehler} Test(s) fehlgeschlagen.` : "\nAlle Tests bestanden.");

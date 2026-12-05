@@ -116,6 +116,13 @@ export function einstellungenNoten(z) {
   return { halbe: n.halbe === "rechnerisch" ? "rechnerisch" : "zugunsten", smileyPunkte: { ...STANDARD_SMILEY_PUNKTE, ...(n.smileyPunkte || {}) } };
 }
 
+/** Punkte einer Stufe (Sek II). Noch nicht umgewandelte Zwischenstufen: Mittel der beiden Nachbarstufen. */
+function smileyPunkteVon(punkte, stufe) {
+  const alt = b.ALTE_ZWISCHENSTUFEN.find(([k]) => k === stufe);
+  if (alt) return (Number(punkte[alt[3].besser]) + Number(punkte[alt[3].schlechter])) / 2;
+  return Number(punkte[stufe]);
+}
+
 /** Gewichteter Durchschnitt; liefert null, wenn nichts zählt. */
 function mittel(liste) {
   const zaehlt = liste.filter((x) => x.wert !== null && x.wert !== undefined && x.gewicht > 0);
@@ -173,7 +180,7 @@ export function berechneKurs(z, kursId, schluessel) {
     for (const bereich of bereiche) {
       if (bereich.art === "muendlich") {
         const liste = stufen.get(pid) || [];
-        const werte = liste.map((s) => (sekII ? Number(smileyPunkte[s.stufe]) : b.STUFEN_WERT[s.stufe]));
+        const werte = liste.map((s) => (sekII ? smileyPunkteVon(smileyPunkte, s.stufe) : b.STUFEN_WERT[s.stufe]));
         const wert = werte.length ? werte.reduce((n, x) => n + x, 0) / werte.length : null;
         ergebnisBereiche[bereich.id] = teil(pid, bereich.id, wert, {
           anzahl: werte.length,
