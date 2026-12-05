@@ -224,7 +224,7 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
         return h(
           "li",
           { class: fehlt ? "fehlt" : "" },
-          h("span", { class: "sb-name" }, h("span", {}, h("strong", {}, name(p).nachname), name(p).vorname ? `, ${name(p).vorname}` : ""), h("span", { class: "sb-zeichen" }, markierung({ ...d, leistung: null }))),
+          h("span", { class: "sb-name" }, h("span", {}, h("strong", {}, name(p).nachname), name(p).vorname ? `, ${name(p).vorname}` : ""), h("span", { class: "sb-zeichen" }, markierung({ material: d.material }))),
           h(
             "span",
             { class: "leistungs-knoepfe" },

@@ -1312,3 +1312,15 @@ html.zieht, html.zieht * { cursor: grabbing !important; user-select: none; -webk
 }
 .popup-verankert .popup.bewertungs-popup, .popup.bewertungs-popup { max-width: 440px; min-width: 404px; }
 @media (max-width: 834px) and (orientation: portrait) { .popup.bewertungs-popup { min-width: 0; max-width: none; } }
+
+/* Deine Smiley-Bilder: höchstens Originalgröße, damit sie scharf bleiben */
+.smiley-bild { display: block; width: 100%; height: 100%; max-width: 85px; max-height: 85px; object-fit: contain; -webkit-user-drag: none; user-select: none; }
+.leistung-zeichen { width: 1.5em; height: 1.5em; }
+.leistungs-knopf .leistung-zeichen { width: 40px; height: 40px; }
+.leistungs-knopf .leistung-zeichen.zwischen { width: 32px; height: 32px; }
+.leistungs-knopf .leistung-zeichen.als-symbol { width: auto; height: auto; }
+.sb-smiley-feld .leistung-zeichen { width: 100%; height: 100%; }
+.leistung-zeichen.klein { width: 18px; height: 18px; }
+.mk-leistung .leistung-zeichen { width: 26px; height: 26px; }
+.leistung-zeichen.als-symbol { width: auto; height: auto; }
+.mk-leistung:has(.smiley-bild) { border: none; background: none; padding: 0; min-width: 0; }
