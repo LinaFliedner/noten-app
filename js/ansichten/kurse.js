@@ -6,6 +6,7 @@ import { jetzt } from "../kern/zeit.js";
 import { protokolliere } from "../kern/geraet.js";
 import * as tresor from "../speicher/tresor.js";
 import * as m from "../speicher/modell.js";
+import { standardNoten } from "../speicher/format.js";
 import { unterrichtszeiten } from "../speicher/unterricht.js";
 import { angezeigtesSchuljahr, nurLesen } from "./schuljahrwahl.js";
 import { schuelerHinzufuegenPopup } from "../funktionen/kurszuordnung.js";
@@ -148,8 +149,8 @@ function kursSeite(ziel, id, neuZeichnen) {
         "div",
         { class: "aktionen kurs-wege" },
         lesen ? null : knopfHaupt("Schnellbewertung", () => schnellbewertungOeffnen(k), { symbolName: "schnellbewertung" }),
-        textlink("Verlauf", () => (location.hash = `#/verlauf/${k.id}`), { symbolName: "verlauf", klasse: "textlink-leise" }),
-        textlink("Fehlzeiten", () => (location.hash = `#/fehlzeiten/${k.id}`), { symbolName: "uhr", klasse: "textlink-leise" })
+        textlink("Noten", () => (location.hash = `#/noten/${k.id}`), { symbolName: "noten", klasse: "textlink-leise" }),
+        textlink("Verlauf", () => (location.hash = `#/verlauf/${k.id}`), { symbolName: "verlauf", klasse: "textlink-leise" })
       ),
       k.fach ? h("p", { class: "klein" }, `Fach: ${k.fach}`) : null,
       k.notiz ? h("p", { class: "kurs-notiz" }, k.notiz) : null
@@ -490,7 +491,9 @@ export function kursFormular({ sj, kurs = null, danach = () => {} }) {
               Object.assign(d.kurse.find((k) => k.id === kurs.id), felder);
               return;
             }
-            d.kurse.push({ id, schuljahr: sj.id, ...felder, vorgaenger: vorlage ? vorlage.id : null });
+            const neuerKurs = { id, schuljahr: sj.id, ...felder, standardRaum: vorlage ? vorlage.standardRaum || null : null, vorgaenger: vorlage ? vorlage.id : null };
+            neuerKurs.noten = vorlage && vorlage.noten && m.stufe(vorlage.jahrgang) === m.stufe(felder.jahrgang) ? structuredClone(vorlage.noten) : standardNoten(neuerKurs);
+            d.kurse.push(neuerKurs);
             if (vorlage && schuelerUebernehmen) {
               const beideSekII = m.istSekII(vorlage) && m.stufe(w.jahrgang) === "Sek II";
               for (const zu of d.zugehoerigkeiten.filter((x) => x.kurs === vorlage.id && !x.bis))

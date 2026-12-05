@@ -48,11 +48,28 @@
 //                      Leistung, Anwesenheit und Material sind getrennt; Auftrag 5 liest nur „leistung“.
 //                      Im Gerät liegt jedes Schuljahr als eigenes verschlüsseltes Teilpaket (siehe tresor.js).
 //
+// Ab Version 5:
+// unterricht…eintraege…leistung   Stufe "1" | "2" | "2-3" | "3" | "3-4" | "4" | "5" (Notenwert 1,0 … 5,0).
+//                                 Früher ++/+/o/−/−− → "1"/"2"/"3"/"4"/"5".
+// unterricht…eintraege…anwesenheit  nur noch "f" (fehlt). Früher e/u → "f"; Verspätungen entfallen.
+// einstellungen.leistungDarstellung "smileys" | "ziffern"
+// einstellungen.noten             { halbe: "zugunsten" | "rechnerisch", smileyPunkte: { "1": 14, "2": 11, "2-3": 9.5, "3": 8, "3-4": 6.5, "4": 5, "5": 2 } }
+// kurse[].noten      { schriftlich: Prozent (0–100), jahr: "hj2" | "jahr",
+//                      bereiche[] { id, name, prozent, art: "muendlich" | "frei", ausgeblendet } }
+// leistungen[]       { id, kurs, bereich: "schriftlich" | Bereich-id, titel, datum, gewicht,
+//                      eintraege: { <Person-id>: { note: "2+" (Sek I) | 11 (Sek II), nb, nachschreiben, notiz, korrektur } } }
+//                      (korrektur: vorbereitet für den Korrekturtracker, Auftrag 7)
+// ueberschreibungen  { <Kurs-id>: { <Zeitraum q1|q2|h1|q3|q4|h2>: { <Person-id>: { <Teil>: { wert, grund, berechnet } } } } }
+//                      Teil: "gesamt" | "somi" | "schriftlich" | "muendlich" | Bereich-id
+// zeugnis            { <Kurs-id>: { h1: { <Person-id>: Wert }, h2: { … } } }
+//                      Fehlende Noten werden nie gespeichert – leer heißt „keine Note“, nie 6 oder 0 Punkte.
+//
 // Eine einzelne Unterrichtsstunde wird eindeutig benannt durch Kurs + Datum + Stunde
 // (siehe stundenKennung() in unterricht.js) – für Auftrag 4.
 // ---------------------------------------------------------------------------
 
-export const FORMAT_VERSION = 4;
+export const FORMAT_VERSION = 5;
+export const STANDARD_SMILEY_PUNKTE = { "1": 14, "2": 11, "2-3": 9.5, "3": 8, "3-4": 6.5, "4": 5, "5": 2 };
 
 export class FormatFehler extends Error {
   constructor(code) {
@@ -72,6 +89,8 @@ export function neuerZustand(zeitpunkt) {
       hinweisPunkt: false,
       blickrichtung: "vorne",
       erinnerungBewerten: { an: true, tage: 7 },
+      leistungDarstellung: "smileys",
+      noten: { halbe: "zugunsten", smileyPunkte: { ...STANDARD_SMILEY_PUNKTE } },
     },
     aktivesSchuljahr: null,
     schuljahre: [],
@@ -81,6 +100,9 @@ export function neuerZustand(zeitpunkt) {
     raeume: [],
     sitzplaene: [],
     unterricht: {},
+    leistungen: [],
+    ueberschreibungen: {},
+    zeugnis: {},
   };
 }
 
@@ -113,7 +135,55 @@ const UMWANDLUNGEN = {
     einstellungen: { erinnerungBewerten: { an: true, tage: 7 }, ...(z.einstellungen || {}) },
     unterricht: {},
   }),
+  // Version 4 → 5: sieben Smiley-Stufen, vereinfachtes „fehlt“ und Notenverwaltung.
+  4: (z) => {
+    const alt = { "++": "1", "+": "2", o: "3", "-": "4", "--": "5", 1: "1", 2: "2", 3: "3", 4: "4", 5: "5", 6: "5" };
+    const unterricht = {};
+    for (const [sj, jahr] of Object.entries(z.unterricht || {})) {
+      unterricht[sj] = {};
+      for (const [kennung, e] of Object.entries(jahr)) {
+        const eintraege = {};
+        for (const [pid, p] of Object.entries(e.eintraege || {})) {
+          const neu = { ...p };
+          if (neu.leistung !== undefined) neu.leistung = alt[neu.leistung] || String(neu.leistung);
+          // entschuldigt/unentschuldigt → „fehlt“; Verspätungen entfallen (eine Leistung bleibt erhalten)
+          if (neu.anwesenheit === "e" || neu.anwesenheit === "u") {
+            neu.anwesenheit = "f";
+            delete neu.leistung;
+          } else delete neu.anwesenheit;
+          delete neu.minuten;
+          if (Object.keys(neu).length) eintraege[pid] = neu;
+        }
+        unterricht[sj][kennung] = { ...e, eintraege };
+      }
+    }
+    const darstellung = z.einstellungen && z.einstellungen.leistungDarstellung === "symbole" ? "ziffern" : "smileys";
+    return {
+      ...z,
+      formatVersion: 5,
+      einstellungen: { ...(z.einstellungen || {}), leistungDarstellung: darstellung, noten: { halbe: "zugunsten", smileyPunkte: { ...STANDARD_SMILEY_PUNKTE } } },
+      kurse: (z.kurse || []).map((k) => ({ ...k, noten: k.noten || standardNoten(k) })),
+      unterricht,
+      leistungen: [],
+      ueberschreibungen: {},
+      zeugnis: {},
+    };
+  },
 };
+
+/** Standard-Notenvorlage eines Kurses (Abschnitt 2 von Auftrag 5). */
+export function standardNoten(kurs) {
+  const sekII = ["EF", "Q1", "Q2"].includes(kurs.jahrgang);
+  const zufall = () => (globalThis.crypto && crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2));
+  return {
+    schriftlich: !sekII && kurs.kursart === "Nebenfach" ? 0 : 50,
+    jahr: "hj2",
+    bereiche: [
+      { id: "muendlich", name: "Mündliche Mitarbeit", prozent: 60, art: "muendlich", ausgeblendet: false },
+      { id: zufall(), name: "Tests", prozent: 40, art: "frei", ausgeblendet: false },
+    ],
+  };
+}
 
 export function aufAktuellenStand(zustand) {
   if (!zustand || typeof zustand !== "object" || typeof zustand.formatVersion !== "number") throw new FormatFehler("UNGUELTIG");
@@ -136,6 +206,7 @@ export function zusammenfassung(zustand) {
     ["Schülerinnen und Schüler", String((zustand.personen || []).length)],
     ["Räume", String((zustand.raeume || []).filter((r) => !r.geloescht).length)],
     ["Sitzpläne", String((zustand.sitzplaene || []).length)],
+    ["Einzelleistungen", String((zustand.leistungen || []).length)],
     ["Bewertete Stunden", String(Object.values(zustand.unterricht || {}).reduce((n, jahr) => n + Object.values(jahr).filter((e) => e.eintraege && Object.keys(e.eintraege).length).length, 0))],
     ["Datenformat", `Version ${zustand.formatVersion}`],
   ];

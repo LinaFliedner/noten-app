@@ -1,10 +1,13 @@
 // Einstellungen: Sicherheit, Sicherung, Speicherstatus, App-Version.
-import { h, ersetze, ueberschrift, knopfHaupt, textlink, hinweis, schalter, anhaengen, chipAuswahl } from "../kern/dom.js";
+import { h, ersetze, ueberschrift, knopfHaupt, textlink, hinweis, schalter, anhaengen, chipAuswahl, eingabe } from "../kern/dom.js";
 import { oeffnePopup, meldung } from "../kern/popup.js";
 import { codefeld } from "./codefeld.js";
 import * as tresor from "../speicher/tresor.js";
 import { FORMAT_VERSION } from "../speicher/format.js";
 import { aktivesSchuljahr } from "../speicher/modell.js";
+import { STANDARD_SMILEY_PUNKTE } from "../speicher/format.js";
+import { LEISTUNGEN } from "../speicher/bewertung.js";
+import { leistungZeichen } from "../funktionen/leistungsanzeige.js";
 import { setzeSitzungsRichtungZurueck } from "./sitzplanansicht.js";
 import { passkeyMoeglich, passkeyFehlertext } from "../speicher/passkey.js";
 import { AUTO_SPERRE_STUFEN } from "../funktionen/autosperre.js";
@@ -30,7 +33,7 @@ function erinnerungKarte(neuZeichnen) {
     { class: "karte" },
     ueberschrift("Schnellbewertung", "Darstellung und Erinnerung", "h2"),
     h("span", { class: "feld-name" }, "Darstellung der Leistung (ändert nur die Anzeige, nie die Daten)"),
-    chipAuswahl([["smileys", "Smileys"], ["symbole", "Symbole (++ · + · o · − · −−)"]], tresor.daten().einstellungen.leistungDarstellung === "symbole" ? "symbole" : "smileys", async (w) => {
+    chipAuswahl([["smileys", "Smileys"], ["ziffern", "Ziffern (1 · 2 · 2–3 · 3 · 3–4 · 4 · 5)"]], tresor.daten().einstellungen.leistungDarstellung === "ziffern" ? "ziffern" : "smileys", async (w) => {
       await tresor.aendern((z) => void (z.einstellungen.leistungDarstellung = w));
       neuZeichnen();
     }, { beschriftung: "Darstellung der Leistung", klasse: "chips-klein" }),
@@ -44,6 +47,46 @@ function erinnerungKarte(neuZeichnen) {
           chipAuswahl([[3, "3 Tage"], [7, "7 Tage"], [14, "14 Tage"]], e.tage, (tage) => speichern({ tage }), { beschriftung: "Zeitraum der Erinnerung", klasse: "chips-klein" })
         )
       : null
+  );
+}
+
+function notenKarte(neuZeichnen) {
+  const e = { halbe: "zugunsten", smileyPunkte: { ...STANDARD_SMILEY_PUNKTE }, ...(tresor.daten().einstellungen.noten || {}) };
+  e.smileyPunkte = { ...STANDARD_SMILEY_PUNKTE, ...(e.smileyPunkte || {}) };
+  const speichern = async (neu) => {
+    await tresor.aendern((z) => void (z.einstellungen.noten = { ...e, ...neu }));
+    neuZeichnen();
+  };
+  return h(
+    "section",
+    { class: "karte" },
+    ueberschrift("Noten", "Rundung und Punkte", "h2"),
+    h("span", { class: "feld-name" }, "Genau x,50 (z. B. 2,50) in Sek I"),
+    chipAuswahl([["zugunsten", "zugunsten (→ 2−, Zeugnis 2)"], ["rechnerisch", "rechnerisch (→ 3+, Zeugnis 3)"]], e.halbe, (w) => speichern({ halbe: w }), { klasse: "chips-klein" }),
+    h("p", { class: "klein leise" }, "Sek II: Punkte werden kaufmännisch gerundet (x,5 nach oben)."),
+    h("span", { class: "feld-name" }, "Sek II: Punkte je Smiley-Stufe (mündliche Mitarbeit)"),
+    h(
+      "div",
+      { class: "smiley-punkte" },
+      LEISTUNGEN.map(([k, text]) =>
+        h(
+          "label",
+          { class: "feld" },
+          h("span", { class: "feld-name" }, leistungZeichen(k, { klasse: "klein" }), ` ${text}`),
+          eingabe("number", String(e.smileyPunkte[k]), {
+            min: 0,
+            max: 15,
+            step: 0.5,
+            inputmode: "decimal",
+            "aria-label": `Punkte für Stufe ${text}`,
+            onchange: (ev) => {
+              const w = Math.max(0, Math.min(15, Number(ev.target.value)));
+              if (!Number.isNaN(w)) speichern({ smileyPunkte: { ...e.smileyPunkte, [k]: w } });
+            },
+          })
+        )
+      )
+    )
   );
 }
 
@@ -218,7 +261,7 @@ export async function zeigeEinstellungen(ziel, { neuZeichnen }) {
       : h("p", { class: "klein leise" }, "Hinweis: Auf dem Mac läuft die App in Safari. Die Daten hier sind getrennt von denen auf dem iPad gespeichert.")
   );
 
-  anhaengen(ziel, h("div", { class: "raster" }, sicherheit, sicherung), h("div", { class: "raster" }, sicherungspunkte, speicher), h("div", { class: "raster" }, datenschutz, schuljahrKarte()), h("div", { class: "raster" }, erinnerungKarte(neuZeichnen)));
+  anhaengen(ziel, h("div", { class: "raster" }, sicherheit, sicherung), h("div", { class: "raster" }, sicherungspunkte, speicher), h("div", { class: "raster" }, datenschutz, schuljahrKarte()), h("div", { class: "raster" }, erinnerungKarte(neuZeichnen), notenKarte(neuZeichnen)));
 
   // ---------- Abläufe in Pop-ups ----------
   function codeAendern() {

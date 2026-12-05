@@ -11,15 +11,21 @@
 import * as m from "./modell.js";
 import { stundenAm, bloecke, stundenKennung } from "./unterricht.js";
 
+// Sieben Stufen mit festem Notenwert. Gespeichert wird nur der Schlüssel ("1", "2", "2-3" …).
+// Smileys sind reine Darstellung. Eine 6 gibt es in der mündlichen Mitarbeit nicht.
 export const LEISTUNGEN = [
-  ["++", "++"],
-  ["+", "+"],
-  ["o", "o"],
-  ["-", "−"],
-  ["--", "−−"],
+  ["1", "1", 1.0],
+  ["2", "2", 2.0],
+  ["2-3", "2–3", 2.5],
+  ["3", "3", 3.0],
+  ["3-4", "3–4", 3.5],
+  ["4", "4", 4.0],
+  ["5", "5", 5.0],
 ];
-export const leistungText = (w) => (LEISTUNGEN.find(([k]) => k === w) || [null, ""])[1];
-export const VERSPAETUNG_MINUTEN = [5, 10, 15, 20, 30];
+export const STUFEN_WERT = Object.fromEntries(LEISTUNGEN.map(([k, , w]) => [k, w]));
+/** Fehlt die Person in dieser Stunde? */
+export const fehlt = (p) => !!p && p.anwesenheit === "f";
+export const leistungText = (w) => (LEISTUNGEN.find(([k]) => k === String(w)) || [null, ""])[1];
 
 const tag = (d) => (typeof d === "string" ? d : m.isoDatum(d));
 function plusTage(iso, n) {
@@ -176,8 +182,8 @@ export function aufraeumen(e) {
   if (!e) return null;
   for (const [pid, p] of Object.entries(e.eintraege)) {
     if (!p.leistung) delete p.leistung;
-    if (!p.anwesenheit) delete p.anwesenheit;
-    if (p.anwesenheit !== "v") delete p.minuten;
+    if (p.anwesenheit !== "f") delete p.anwesenheit;
+    delete p.minuten;
     if (!p.material) delete p.material;
     if (!Object.keys(p).length) delete e.eintraege[pid];
   }
@@ -187,17 +193,16 @@ export function aufraeumen(e) {
   return Object.keys(e.eintraege).length || e.ausgefallen || e.keineBewertung ? e : null;
 }
 
-/** Ein Tipp: Änderung an einer Person. art: "leistung" | "anwesenheit" | "material". */
-export function personAendern(e, pid, art, wert, minuten = null) {
+/** Ein Tipp: Änderung an einer Person. art: "leistung" | "fehlt" | "material". */
+export function personAendern(e, pid, art, wert) {
   const p = (e.eintraege[pid] = { ...(e.eintraege[pid] || {}) });
   // Wer fehlt, bekommt keine Leistungsbewertung (die Oberfläche bietet sie dann gar nicht an)
-  if (art === "leistung") p.leistung = p.anwesenheit === "e" || p.anwesenheit === "u" ? undefined : wert;
+  if (art === "leistung") p.leistung = fehlt(p) ? undefined : wert;
   if (art === "material") p.material = !!wert;
-  if (art === "anwesenheit") {
-    p.anwesenheit = wert;
-    if (wert === "v") p.minuten = minuten;
+  if (art === "fehlt") {
+    p.anwesenheit = wert ? "f" : undefined;
     // Wer fehlt, bekommt keine Leistungsbewertung
-    if (wert === "e" || wert === "u") delete p.leistung;
+    if (wert) delete p.leistung;
   }
   return e;
 }
@@ -245,23 +250,21 @@ export function eintraegeDesKurses(z, kursId, vonIso, bisIso) {
 /** Summen pro Person (ausgefallene Stunden zählen nicht). Fehlstunden = Anzahl Stunden (Doppelstunde = 2). */
 export function summen(z, kursId, vonIso, bisIso) {
   const ergebnis = new Map();
-  const leer = () => ({ leistung: { "++": 0, "+": 0, o: 0, "-": 0, "--": 0 }, fehlE: 0, fehlU: 0, verspaetet: 0, minuten: 0, material: 0 });
+  const leer = () => ({ leistung: Object.fromEntries(LEISTUNGEN.map(([k]) => [k, 0])), fehlt: 0, material: 0 });
   for (const e of eintraegeDesKurses(z, kursId, vonIso, bisIso)) {
     if (e.ausgefallen) continue;
     for (const [pid, p] of Object.entries(e.eintraege)) {
       if (!ergebnis.has(pid)) ergebnis.set(pid, leer());
       const s = ergebnis.get(pid);
       if (p.leistung) s.leistung[p.leistung] += 1;
-      if (p.anwesenheit === "e") s.fehlE += e.stunden.length;
-      if (p.anwesenheit === "u") s.fehlU += e.stunden.length;
-      if (p.anwesenheit === "v") (s.verspaetet += 1), (s.minuten += p.minuten || 0);
+      if (fehlt(p)) s.fehlt += 1;
       if (p.material) s.material += 1;
     }
   }
   return { fuer: (pid) => ergebnis.get(pid) || leer() };
 }
 
-/** „++ 3 · + 5 · o 2“ (nur vorkommende Symbole). */
+/** „1: 3 · 2: 5“ (nur vorkommende Stufen, als Text). */
 export function leistungKurz(l) {
   return LEISTUNGEN.filter(([k]) => l[k]).map(([k, t]) => `${t} ${l[k]}`).join(" · ");
 }

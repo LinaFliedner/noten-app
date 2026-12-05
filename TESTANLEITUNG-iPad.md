@@ -143,6 +143,24 @@ Voraussetzung: iPadOS 18 oder neuer, Touch ID oder Face ID ist in den iPad-Einst
 - [ ] 78. Die fünf Smileys sind farbig und auch klein (Verlauf) gut zu unterscheiden.
 - [ ] 79. Einstellungen → Schnellbewertung → Darstellung „Symbole“: überall schwarze ++ · + · o · − · −−. Zurück auf „Smileys“: Die Bewertungen sind unverändert.
 
+## T. Sieben Stufen und „fehlt“ (Version 0.5.0)
+
+- [ ] 80. Schnellbewertung: Das Pop-up zeigt sieben Smileys in einer Reihe (1 · 2 · 2–3 · 3 · 3–4 · 4 · 5). Bisherige Bewertungen sind erhalten (aus ++ wurde 1, aus −− wurde 5).
+- [ ] 81. „fehlt“ antippen: Auf dem Platz erscheint ein graues X, eine vorhandene Bewertung verschwindet. Noch einmal „fehlt“ → zurückgenommen.
+- [ ] 82. Einstellungen → Schnellbewertung → Darstellung „Ziffern“: überall 1 · 2 · 2–3 … in Schwarz. Zurück auf „Smileys“.
+
+## U. Noten
+
+- [ ] 83. Seitenleiste → Noten → Kurs wählen. Oben Zeitraum Q1 · Q2 · 1. HJ · Q3 · Q4 · 2. HJ.
+- [ ] 84. „Gewichtung“: Anteil schriftlich und Bereiche einstellen, die Summe muss 100 % ergeben → speichern.
+- [ ] 85. „Leistung“ → Klassenarbeit anlegen → Schnelleingabe: Note tippen, dann + oder −. Über „…“: NB, nachschreiben, Notiz. Der Notenspiegel zählt mit.
+- [ ] 86. Notentabelle: seitlich wischen, die Namen bleiben stehen. Zelle antippen → Note ändern. Spaltenkopf → Leistung bearbeiten oder löschen.
+- [ ] 87. Ergebnis (z. B. „Gesamt“) antippen → Berechnung nachvollziehen → „Überschreiben“ mit Grund → in der Tabelle steht ✎. „Überschreibung entfernen“.
+- [ ] 88. 1. HJ: Zeugnis-Vorschlag (grau) antippen → übernehmen; „alle übernehmen“.
+- [ ] 89. „PDF“ → Hinweis lesen → Drucken-Fenster → als PDF sichern (iPad: Teilen-Symbol im Drucken-Fenster → In Dateien sichern).
+- [ ] 90. Sek-II-Kurs: Klausur in Punkten eintragen; Personen mit Belegung „Mündlich“ sind ausgegraut.
+- [ ] 91. Schülerseite: Abschnitt „Noten“ mit Gesamtnote; antippen zeigt die Berechnung.
+
 ## Nach dem Test
 
 Wenn du die Test-Einrichtung löschen und mit echten Daten neu beginnen willst: App-Symbol lange drücken → „App entfernen“. Dabei werden alle Daten **dieser** App gelöscht. Den Passkey „Noten-App“ kannst du unter Einstellungen → Passwörter löschen.

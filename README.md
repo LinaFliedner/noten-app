@@ -17,7 +17,7 @@ Adresse: **https://linafliedner.github.io/noten-app/**
 
 Wichtig: Die App auf dem Home-Bildschirm hat einen eigenen, dauerhaften Speicher. Daten, die im normalen Safari-Tab eingegeben werden, sind dort nicht zu sehen.
 
-## Was die App kann (Stand 0.4.0)
+## Was die App kann (Stand 0.5.0)
 
 - **Schuljahre** mit zwei Halbjahren, Ferien und freien Tagen. Genau ein Schuljahr ist aktiv; frühere Schuljahre bleiben im Archiv lesbar.
 - **Kurse** (Sek I und Sek II) mit Kursart, Kursfarbe und – in Sek II – Belegung (LK1, LK2, AB3, AB4, Schriftlich, Mündlich).
@@ -26,9 +26,10 @@ Wichtig: Die App auf dem Home-Bildschirm hat einen eigenen, dauerhaften Speicher
 - Sensible Angaben und Kontakte sind auf der Schülerseite zugeklappt und erscheinen nie in Listen.
 - **Räume** (für alle Schuljahre) mit Einzel- und Doppeltischen, Gruppentischen und Lehrerpult; jeder Platz hat eine feste Kennung.
 - **Sitzpläne** pro Kurs und Raum, mit Versionen. Eine zentrale Funktion (`js/speicher/sitzplan.js`, `sitzplanFuer`) beantwortet „Welcher Sitzplan gilt?“; eine Darstellung (`js/ansichten/sitzplanansicht.js`) zeigt ihn überall gleich an. Gespeichert wird nur bei „Sitzplan speichern“ / „Raum speichern“.
-- **Schnellbewertung** (++ · + · o · − · −−) in Sitzplan- und Listenansicht, Fehlzeiten (entschuldigt, unentschuldigt, verspätet), „Material fehlt“, Ausfall. Gespeichert wird einmal pro Tipp, mit Rückgängig. Doppelstunde = eine Bewertung, aber 2 Fehlstunden.
-- **Verlauf** und **Fehlzeiten** pro Kurs, „Mitarbeit und Fehlzeiten“ auf der Schülerseite, Erinnerung „Stunde bewerten“ im gemeinsamen Erinnerungs-Pop-up.
-- Keine Notenumrechnung (kommt in Auftrag 5). Leer heißt immer „nicht bewertet“.
+- **Schnellbewertung** mit sieben Stufen (1 · 2 · 2–3 · 3 · 3–4 · 4 · 5) als Smileys oder Ziffern, „fehlt“ (graues X), „Material fehlt“, Ausfall. Gespeichert wird einmal pro Tipp, mit Rückgängig. Fehlzeiten selbst werden in Untis geführt.
+- **Verlauf** pro Kurs, „Mitarbeit“ auf der Schülerseite, Erinnerung „Stunde bewerten“ im gemeinsamen Erinnerungs-Pop-up.
+- **Noten**: Einzelleistungen, Bereiche und Gewichtungen pro Kurs, Sek I mit Tendenzen, Sek II in Punkten, mündliche Note direkt aus der Schnellbewertung, Überschreiben mit ✎, Zeugnisvorschlag, PDF über die Druckfunktion. Eine zentrale Berechnung: `js/speicher/noten.js`. Leere Noten zählen nie als 6 bzw. 0 Punkte.
+- Automatische Tests der Notenberechnung: `node werkzeuge/tests/noten-test.mjs`.
 
 ## Sicherheit in Kürze
 
@@ -71,6 +72,10 @@ Zum Testen lässt sich lokal ein Datum (und eine Uhrzeit) vorgeben: `http://loca
 | `js/speicher/raeume.js` | Räume: Raster, Tische, Plätze (Rechenhilfen) |
 | `js/speicher/sitzplan.js` | **die** zentrale Funktion „Welcher Sitzplan gilt?“ |
 | `js/ansichten/sitzplanansicht.js` | **die** Sitzplan-Darstellung (Editor, Kursseite, später Schnellbewertung) |
+| `js/speicher/noten.js` | **die** zentrale Notenberechnung (Formate, Rundung, Gewichte, Zeiträume) |
+| `js/ansichten/noten.js` | Notenseite, Gewichtung, Detailansicht, Schnelleingabe |
+| `js/funktionen/notendruck.js` | Notenübersicht als PDF (Druckansicht) |
+| `assets/smileys/` | deine sieben Smiley-Bilder (sobald sie im Projekt liegen) |
 | `js/speicher/bewertung.js` | Unterrichtsstunden, Einträge, Fehlzeiten, offene Stunden, Zeiträume |
 | `js/ansichten/schnellbewertung.js` | Schnellbewertung (Sitzplan und Liste) |
 | `js/ansichten/verlauf.js` | Verlauf und Fehlzeiten eines Kurses |

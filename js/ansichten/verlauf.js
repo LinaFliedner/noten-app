@@ -1,4 +1,4 @@
-// Verlauf (#/verlauf/<Kurs>) und Fehlzeiten (#/fehlzeiten/<Kurs>) eines Kurses.
+// Verlauf (#/verlauf/<Kurs>) eines Kurses. Fehlzeiten werden in Untis geführt, hier nur „fehlt“ (graues X).
 // Keine Notenumrechnung, kein Durchschnitt – nur Anzahlen. Leer = nicht bewertet.
 import { h, ersetze, anhaengen, ueberschrift, textlink, schalter, chipAuswahl } from "../kern/dom.js";
 import { jetzt } from "../kern/zeit.js";
@@ -9,7 +9,7 @@ import { leistungZaehlung } from "../funktionen/leistungsanzeige.js";
 import { markierung, bewertungsPopup, aendern } from "../funktionen/bewerten.js";
 import { adresseVon } from "./schnellbewertung.js";
 
-const wahl = { verlauf: "quartal", fehlzeiten: null, nurU: false };
+const wahl = { verlauf: "quartal" };
 
 function kursKopf(ziel, kurs, titel) {
   anhaengen(
@@ -85,8 +85,7 @@ export function zeigeVerlauf(ziel, { param }) {
           h("small", {}, e && e.ausgefallen ? "×" : b.stundenText(s, { mitTag: false }).split(" · ")[1].replace(" Std.", ""))
         );
       }),
-      h("th", { class: "vl-summe" }, "Mitarbeit"),
-      h("th", { class: "vl-summe" }, "Fehlst. (u)")
+      h("th", { class: "vl-summe" }, "Mitarbeit")
     );
     const zeilen = personen.map((p) => {
       const s = summen.fuer(p.id);
@@ -109,8 +108,7 @@ export function zeigeVerlauf(ziel, { param }) {
             }, markierung(daten))
           );
         }),
-        h("td", { class: "vl-summe" }, leistungZaehlung(s.leistung) || "–"),
-        h("td", { class: "vl-summe" }, `${s.fehlE + s.fehlU} (${s.fehlU})`)
+        h("td", { class: "vl-summe" }, leistungZaehlung(s.leistung) || "–")
       );
     });
     ersetze(
@@ -119,115 +117,6 @@ export function zeigeVerlauf(ziel, { param }) {
       personen.length && stunden.length
         ? h("div", { class: "vl-rahmen" }, h("table", { class: "vl-tabelle" }, h("thead", {}, kopf), h("tbody", {}, zeilen)))
         : h("p", { class: "liste-leer" }, "In diesem Zeitraum gibt es noch keine Stunden.")
-    );
-  }
-  zeichne();
-}
-
-// =====================================================================
-// Fehlzeiten
-// =====================================================================
-export function zeigeFehlzeiten(ziel, { param }) {
-  const z = tresor.daten();
-  const kurs = m.kurs(z, param);
-  if (!kurs) return anhaengen(ziel, ueberschrift("Fehlzeiten", "Nicht gefunden"));
-  const sj = m.schuljahr(z, kurs.schuljahr);
-  const lesen = sj.archiviert;
-  kursKopf(ziel, kurs, "Fehlzeiten");
-  const heute = m.isoDatum(jetzt());
-  if (!wahl.fehlzeiten) wahl.fehlzeiten = m.halbjahrAm(sj, heute) === 2 ? "h2" : "h1";
-  const bereich = h("div", { class: "formular" });
-  anhaengen(
-    ziel,
-    h(
-      "div",
-      { class: "aktionen" },
-      chipAuswahl(
-        [
-          ["h1", "1. Halbjahr"],
-          ["h2", "2. Halbjahr"],
-          ["jahr", "Schuljahr"],
-        ],
-        wahl.fehlzeiten,
-        (w) => ((wahl.fehlzeiten = w), zeichne()),
-        { beschriftung: "Zeitraum", klasse: "chips-klein" }
-      ),
-      schalter("nur unentschuldigt", wahl.nurU, (an) => ((wahl.nurU = an), zeichne()))
-    ),
-    bereich
-  );
-
-  function zeichne() {
-    const zd = tresor.daten();
-    const [von, bis] = b.zeitraeume(sj)[wahl.fehlzeiten];
-    const eintraege = b.eintraegeDesKurses(zd, kurs.id, von, bis).filter((e) => !e.ausgefallen);
-    const personen = personenMitEintraegen(zd, kurs, eintraege);
-    const summen = b.summen(zd, kurs.id, von, bis);
-    const zeilen = [];
-    for (const e of [...eintraege].reverse())
-      for (const [pid, d] of Object.entries(e.eintraege)) {
-        if (d.anwesenheit !== "e" && d.anwesenheit !== "u") continue;
-        if (wahl.nurU && d.anwesenheit !== "u") continue;
-        const p = m.person(zd, pid);
-        if (!p) continue;
-        zeilen.push({ e, p, art: d.anwesenheit });
-      }
-    ersetze(
-      bereich,
-      h(
-        "section",
-        { class: "karte" },
-        ueberschrift("Einzeln", "Fehlzeiten", "h2"),
-        h("p", { class: "klein leise" }, "Antippen schaltet zwischen entschuldigt und unentschuldigt um. Eine Doppelstunde zählt als 2 Fehlstunden."),
-        zeilen.length
-          ? h(
-              "ul",
-              { class: "liste" },
-              zeilen.map(({ e, p, art }) =>
-                h(
-                  "li",
-                  {},
-                  h("span", {}, `${p.nachname}, ${p.vorname}`, h("br"), h("span", { class: "klein leise" }, `${b.stundenText({ datum: e.datum, stunden: e.stunden })} · ${e.stunden.length} ${e.stunden.length === 1 ? "Fehlstunde" : "Fehlstunden"}`)),
-                  h(
-                    "button",
-                    {
-                      type: "button",
-                      class: "chip fz-umschalter" + (art === "u" ? " unentschuldigt" : ""),
-                      disabled: lesen,
-                      onclick: () => {
-                        const neu = art === "u" ? "e" : "u";
-                        aendern(stundeZu(zd, e), (x) => b.personAendern(x, p.id, "anwesenheit", neu), `${p.vorname} ${p.nachname}: ${neu === "e" ? "entschuldigt" : "unentschuldigt"}`, zeichne);
-                      },
-                    },
-                    art === "u" ? "x unentschuldigt" : "x entschuldigt"
-                  )
-                )
-              )
-            )
-          : h("p", { class: "liste-leer" }, "Keine Fehlzeiten in diesem Zeitraum.")
-      ),
-      h(
-        "section",
-        { class: "karte" },
-        ueberschrift("Summen", "Pro Person", "h2"),
-        h(
-          "div",
-          { class: "tabelle-rahmen" },
-          h(
-            "table",
-            { class: "vorschau-tabelle fz-summen" },
-            h("thead", {}, h("tr", {}, h("th", {}, "Name"), h("th", {}, "Fehlstunden"), h("th", {}, "davon unentsch."), h("th", {}, "Verspätungen"), h("th", {}, "Minuten"))),
-            h(
-              "tbody",
-              {},
-              personen.map((p) => {
-                const s = summen.fuer(p.id);
-                return h("tr", {}, h("td", {}, `${p.nachname}, ${p.vorname}`), h("td", {}, String(s.fehlE + s.fehlU)), h("td", {}, String(s.fehlU)), h("td", {}, String(s.verspaetet)), h("td", {}, String(s.minuten)));
-              })
-            )
-          )
-        )
-      )
     );
   }
   zeichne();

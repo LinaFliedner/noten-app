@@ -12,17 +12,59 @@ import { schuelerAnlegenPopup } from "../funktionen/schuelerimport.js";
 import { personLoeschenPopup } from "../funktionen/loeschen.js";
 import { sitzplanFuer, platzVon } from "../speicher/sitzplan.js";
 import { mitarbeitUebersicht } from "./verlauf.js";
+import * as noten from "../speicher/noten.js";
+import { detailPopup } from "./noten.js";
+import { jetzt } from "../kern/zeit.js";
 import { leistungZeichen, leistungZaehlung } from "../funktionen/leistungsanzeige.js";
 import * as bw from "../speicher/bewertung.js";
 import { oeffnePopup } from "../kern/popup.js";
 
-/** „Mitarbeit und Fehlzeiten“ pro Kurs (aktuelles Halbjahr). Steht nur hier, nie in Listen oder im Sitzplan. */
+/** „Noten“ pro Kurs (laufendes Halbjahr) – aus der zentralen Notenberechnung. Nur hier, nie in Listen oder im Sitzplan. */
+function notenKarte(z, p, sj) {
+  const zr = noten.zeitraumAm(sj, m.isoDatum(jetzt()), { halbjahr: true });
+  const kurse = m.kurseVon(z, p.id, sj.id);
+  return h(
+    "section",
+    { class: "karte" },
+    ueberschrift(zr === "h1" ? "1. Halbjahr" : "2. Halbjahr", "Noten", "h2"),
+    kurse.length
+      ? h(
+          "ul",
+          { class: "liste" },
+          kurse.map((k) => {
+            const e = noten.berechneKurs(z, k.id, zr);
+            const r = e.personen.get(p.id);
+            if (!r) return null;
+            const t = (x) => (x === null || x === undefined ? "–" : noten.wertKurz(e.sekII, x, e.halbe));
+            const teile = [
+              ...e.bereiche.filter((b) => r.bereiche[b.id].wert !== null && r.bereiche[b.id].wert !== undefined).map((b) => `${b.name} ${t(r.bereiche[b.id].wert)}`),
+              r.schriftlich.wert !== null && r.schriftlich.wert !== undefined ? `${e.sekII ? "Klausuren" : "Schriftlich"} ${t(r.schriftlich.wert)}` : null,
+            ].filter(Boolean);
+            return h(
+              "li",
+              {},
+              h("span", {}, kursChip(k), h("br"), h("span", { class: "klein" }, teile.join(" · ") || "noch keine Noten")),
+              h(
+                "button",
+                { type: "button", class: "textlink nt-schueler", onclick: () => detailPopup(e, p, "gesamt") },
+                h("strong", {}, r.gesamt.wert === null || r.gesamt.wert === undefined ? "–" : noten.wertText(e.sekII, r.gesamt.wert, e.halbe)),
+                r.gesamt.vorlaeufig ? h("small", { class: "leise" }, " vorläufig") : null,
+                r.zeugnis !== null ? h("small", {}, ` · Zeugnis ${r.zeugnis}`) : null
+              )
+            );
+          })
+        )
+      : h("p", { class: "liste-leer" }, "In keinem Kurs dieses Schuljahres.")
+  );
+}
+
+/** „Mitarbeit“ pro Kurs (aktuelles Halbjahr). Steht nur hier, nie in Listen oder im Sitzplan. */
 function mitarbeitKarte(z, p, sj) {
   const daten = mitarbeitUebersicht(z, p, sj);
   return h(
     "section",
     { class: "karte" },
-    ueberschrift("Dieses Halbjahr", "Mitarbeit und Fehlzeiten", "h2"),
+    ueberschrift("Dieses Halbjahr", "Mitarbeit", "h2"),
     daten.length
       ? h(
           "ul",
@@ -42,8 +84,7 @@ function mitarbeitKarte(z, p, sj) {
                   { class: "klein" },
                   [
                     s.leistung && Object.values(s.leistung).some(Boolean) ? null : "noch keine Bewertung",
-                    `Fehlstunden ${s.fehlE + s.fehlU}${s.fehlU ? ` (davon unentsch. ${s.fehlU})` : ""}`,
-                    s.verspaetet ? `Verspätungen ${s.verspaetet} (${s.minuten} Min.)` : null,
+                    s.fehlt ? `${s.fehlt}× gefehlt` : null,
                     s.material ? `Material fehlt ${s.material}×` : null,
                   ].filter(Boolean).join(" · ")
                 )
@@ -66,7 +107,7 @@ function eintraegePopup(kurs, p, eintraege) {
         const d = e.eintraege[p.id];
         const teile = [
           d.leistung ? h("span", {}, "Mitarbeit ", leistungZeichen(d.leistung)) : null,
-          d.anwesenheit === "e" ? "fehlt entschuldigt" : d.anwesenheit === "u" ? "fehlt unentschuldigt" : d.anwesenheit === "v" ? `${d.minuten} Min. verspätet` : null,
+          bw.fehlt(d) ? "fehlt" : null,
           d.material ? "Material fehlt" : null,
           e.ausgefallen ? "(Stunde ausgefallen – zählt nicht)" : null,
         ].filter(Boolean);
@@ -447,10 +488,11 @@ function schuelerSeite(ziel, id, sj) {
     zuklappbar("Kontakt", "Kontaktdaten", kontaktInhalt),
     zuklappbar("Unterstützung und Organisation", "Sensible Angaben", unterstuetzungInhalt),
     mitarbeitKarte(z, p, sj),
+    notenKarte(z, p, sj),
     h(
       "section",
       { class: "karte" },
-      ueberschrift("Bald", "Noten und Beobachtungen", "h2"),
+      ueberschrift("Bald", "Beobachtungen", "h2"),
       h("div", { class: "platzhalter-flaeche" }, "Dieser Bereich folgt bald.")
     )
   );

@@ -16,7 +16,7 @@ import * as b from "../speicher/bewertung.js";
 import { sitzplanAnsicht, blickrichtung } from "./sitzplanansicht.js";
 import { angezeigtesSchuljahr } from "./schuljahrwahl.js";
 import { ohneSchuljahr } from "./kurse.js";
-import { leistungZeichen, leistungBeschriftung } from "../funktionen/leistungsanzeige.js";
+import { leistungZeichen, leistungBeschriftung, fehltZeichen } from "../funktionen/leistungsanzeige.js";
 import { aendern, rueckgaengig, kannRueckgaengig, markierung, platzMarkierung, fehltKlasse, bewertungsPopup } from "../funktionen/bewerten.js";
 
 export const adresseVon = (stunde) => `#/schnellbewertung/${stunde.kurs}/${stunde.datum}/${stunde.stunden[0]}` + (stunde.zusaetzlich ? `/${stunde.stunden.join("-")}` : "");
@@ -101,14 +101,13 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
     const e = eintrag();
     const daten = (e && e.eintraege) || {};
     // Fortschritt
-    let bewertet = 0, fehlen = 0, spaet = 0;
+    let bewertet = 0, fehlen = 0;
     for (const p of personen) {
       const d = daten[p.id] || {};
       if (d.leistung) bewertet += 1;
-      if (d.anwesenheit === "e" || d.anwesenheit === "u") fehlen += 1;
-      if (d.anwesenheit === "v") spaet += 1;
+      if (b.fehlt(d)) fehlen += 1;
     }
-    ersetze(status, `${bewertet} von ${personen.length} bewertet · ${fehlen} ${fehlen === 1 ? "fehlt" : "fehlen"} · ${spaet} verspätet`);
+    ersetze(status, `${bewertet} von ${personen.length} bewertet · ${fehlen} ${fehlen === 1 ? "fehlt" : "fehlen"}`);
 
     if (e && e.ausgefallen) {
       ersetze(leiste);
@@ -221,7 +220,7 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
       { class: "sb-liste" },
       liste.map((p) => {
         const d = daten[p.id] || {};
-        const fehlt = d.anwesenheit === "e" || d.anwesenheit === "u";
+        const fehlt = b.fehlt(d);
         return h(
           "li",
           { class: fehlt ? "fehlt" : "" },
@@ -230,7 +229,7 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
             "span",
             { class: "leistungs-knoepfe" },
             fehlt
-              ? h("span", { class: "klein leise" }, `fehlt ${d.anwesenheit === "e" ? "entschuldigt" : "unentschuldigt"}`)
+              ? h("span", { class: "sb-fehlt" }, fehltZeichen(), "fehlt")
               : b.LEISTUNGEN.map(([wert, text]) =>
                   h(
                     "button",
@@ -249,7 +248,7 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
                   )
                 )
           ),
-          lesen ? null : h("button", { type: "button", class: "symbolknopf", "aria-label": `Anwesenheit und Material: ${p.anzeige}`, onclick: (ev) => tippen(p, ev.currentTarget) }, symbol("mehr"))
+          lesen ? null : h("button", { type: "button", class: "symbolknopf", "aria-label": `Fehlt und Material: ${p.anzeige}`, onclick: (ev) => tippen(p, ev.currentTarget) }, symbol("mehr"))
         );
       })
     );
