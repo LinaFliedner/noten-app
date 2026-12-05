@@ -1,0 +1,92 @@
+// Offline-Helfer (Service Worker) der Noten-App.
+// Er speichert die Programmdateien auf dem Gerät, damit die App ohne Netz startet.
+// Er gilt nur für den Pfad /noten-app/ und fasst nur eigene Caches (Präfix „noten-app-“) an.
+// App-Version: 0.1.0
+// (Die Zeile oben wird von werkzeuge/version-erhoehen.sh mitgeändert, damit Browser das Update sicher bemerken.)
+
+importScripts("./js/version.js");
+
+const PRAEFIX = "noten-app-";
+const CACHE = PRAEFIX + self.NOTEN_APP_VERSION;
+
+// Alle Dateien, die offline verfügbar sein müssen.
+// Prüfen mit: werkzeuge/pruefe-dateiliste.sh
+const DATEIEN = [
+  "./",
+  "./index.html",
+  "./manifest.webmanifest",
+  "./css/stil.css",
+  "./fonts/HomemadeApple-Regular.ttf",
+  "./fonts/SueEllenFrancisco-Regular.ttf",
+  "./icons/favicon.svg",
+  "./icons/icon-180.png",
+  "./icons/icon-192.png",
+  "./icons/icon-512.png",
+  "./js/version.js",
+  "./js/app.js",
+  "./js/kern/dom.js",
+  "./js/kern/geraet.js",
+  "./js/kern/popup.js",
+  "./js/kern/symbole.js",
+  "./js/kern/zeit.js",
+  "./js/speicher/format.js",
+  "./js/speicher/idb.js",
+  "./js/speicher/krypto.js",
+  "./js/speicher/passkey.js",
+  "./js/speicher/tresor.js",
+  "./js/funktionen/autosperre.js",
+  "./js/funktionen/erinnerungen.js",
+  "./js/funktionen/installhinweis.js",
+  "./js/funktionen/updates.js",
+  "./js/funktionen/wiederherstellen.js",
+  "./js/funktionen/wochensicherung.js",
+  "./js/ansichten/codefeld.js",
+  "./js/ansichten/einrichtung.js",
+  "./js/ansichten/einstellungen.js",
+  "./js/ansichten/hauptrahmen.js",
+  "./js/ansichten/sperre.js",
+  "./js/ansichten/start.js",
+];
+
+self.addEventListener("install", (ereignis) => {
+  ereignis.waitUntil(
+    caches.open(CACHE).then((cache) => cache.addAll(DATEIEN.map((d) => new Request(d, { cache: "reload" }))))
+  );
+  // Kein skipWaiting: Die neue Version wartet, bis die Lehrkraft „jetzt aktualisieren“ tippt.
+});
+
+self.addEventListener("activate", (ereignis) => {
+  ereignis.waitUntil(
+    (async () => {
+      for (const name of await caches.keys()) {
+        if (name.startsWith(PRAEFIX) && name !== CACHE) await caches.delete(name);
+      }
+      await self.clients.claim();
+    })()
+  );
+});
+
+self.addEventListener("message", (ereignis) => {
+  if (ereignis.data === "noten-app:aktivieren") self.skipWaiting();
+});
+
+self.addEventListener("fetch", (ereignis) => {
+  const anfrage = ereignis.request;
+  if (anfrage.method !== "GET") return;
+  const url = new URL(anfrage.url);
+  const bereich = new URL(self.registration.scope);
+  if (url.origin !== bereich.origin || !url.pathname.startsWith(bereich.pathname)) return;
+
+  ereignis.respondWith(
+    (async () => {
+      const cache = await caches.open(CACHE);
+      if (anfrage.mode === "navigate") {
+        const seite = await cache.match("./index.html");
+        if (seite) return seite;
+      }
+      const treffer = await cache.match(anfrage, { ignoreSearch: true });
+      if (treffer) return treffer;
+      return fetch(anfrage);
+    })()
+  );
+});

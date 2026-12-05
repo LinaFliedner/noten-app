@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <pattern id="punkte" width="32" height="32" patternUnits="userSpaceOnUse">
+      <circle cx="16" cy="16" r="2.4" fill="#c5d8c4"/>
+    </pattern>
+  </defs>
+  <rect width="512" height="512" fill="#e4f0e4"/>
+  <rect width="512" height="512" fill="url(#punkte)"/>
+  <g fill="none" stroke="#1f1e1c" stroke-width="14" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="140" y="118" width="232" height="290" rx="24" fill="#ffffff"/>
+    <path d="M190 96v46M240 96v46M290 96v46M340 96v46" fill="none"/>
+    <path d="M186 196h140M186 246h90"/>
+    <path d="M196 318l38 36 84-90"/>
+  </g>
+</svg>

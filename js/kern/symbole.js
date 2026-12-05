@@ -1,0 +1,38 @@
+// Schlichte, schwarz-weiße Liniensymbole (eigene Zeichnungen, keine fremden Grafiken).
+const PFADE = {
+  start: '<path d="M3 11l9-7 9 7"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/>',
+  kurse: '<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M9 7h6"/>',
+  schueler: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.3c2.9.3 5 2.6 5 5.7"/>',
+  stundenplan: '<rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M9 9.5v11M15 9.5v11M8 2.5v4M16 2.5v4"/>',
+  sitzplaene: '<rect x="3" y="4" width="7" height="5" rx="1"/><rect x="14" y="4" width="7" height="5" rx="1"/><rect x="3" y="15" width="7" height="5" rx="1"/><rect x="14" y="15" width="7" height="5" rx="1"/>',
+  schnellbewertung: '<path d="M13 2.5L4.5 13.5H11l-1 8 8.5-11H12z"/>',
+  noten: '<path d="M3 20.5h18"/><path d="M6 20V12M11 20V5M16 20v-9"/>',
+  beobachtungen: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+  korrekturen: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+  einstellungen: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
+  schloss: '<rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><path d="M12 15v2"/>',
+  schliessen: '<path d="M6 6l12 12M18 6L6 18"/>',
+  menue: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  zuruecktaste: '<path d="M21 6H9l-6 6 6 6h12z"/><path d="M12 9.5l5 5M17 9.5l-5 5"/>',
+  datei: '<path d="M6 2.5h8l5 5v14H6z"/><path d="M14 2.5v5h5"/>',
+  teilen: '<path d="M12 3v12M7.5 7.5L12 3l4.5 4.5"/><path d="M5 12v8.5h14V12"/>',
+  hinzufuegen: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M12 8v8M8 12h8"/>',
+  pfeil: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  haken: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.5"/>',
+  finger: '<path d="M7.5 5.2A8 8 0 0 1 20 11.5v1"/><path d="M4 11.5a8 8 0 0 1 1.3-4.4"/><path d="M8 19.5c.6-1.5 1-3.5 1-6.5a3 3 0 0 1 6 0v1.5"/><path d="M12 13c0 3.5-.6 6-1.6 8"/><path d="M15 17.5c-.2 1.2-.5 2.3-.9 3.3"/><path d="M5 15c.5-1.1.7-2.2.7-3.5"/>',
+  sicherung: '<path d="M12 3l7.5 3v5.5c0 4.5-3.2 8.2-7.5 9.5-4.3-1.3-7.5-5-7.5-9.5V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+  wiederherstellen: '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/>',
+};
+
+const NS = "http://www.w3.org/2000/svg";
+
+export function symbol(name, klasse = "") {
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("class", ("symbol " + klasse).trim());
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("focusable", "false");
+  svg.innerHTML = PFADE[name] || "";
+  return svg;
+}

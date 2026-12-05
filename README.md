@@ -1,0 +1,65 @@
+# Noten-App
+
+Eine Web-App für Lehrkräfte: Kurse, Schüler, Noten und Beobachtungen – **nur auf dem eigenen Gerät** und **verschlüsselt** gespeichert.
+
+- Keine Cloud, kein Server, keine Statistik-Dienste. Die App lädt nichts aus dem Internet nach.
+- Gedacht für das iPad (als App auf dem Home-Bildschirm), läuft aber auch in Safari auf dem Mac.
+- Die Daten auf iPad und Mac sind getrennt. Es gibt keinen Abgleich.
+
+Adresse: **https://linafliedner.github.io/noten-app/**
+
+## Auf dem iPad installieren
+
+1. Die Adresse oben in **Safari** öffnen.
+2. Oben auf das **Teilen-Symbol** tippen (Quadrat mit Pfeil nach oben).
+3. **„Zum Home-Bildschirm“** wählen und bestätigen.
+4. Die App ab jetzt **immer über das neue Symbol** öffnen und dort einrichten.
+
+Wichtig: Die App auf dem Home-Bildschirm hat einen eigenen, dauerhaften Speicher. Daten, die im normalen Safari-Tab eingegeben werden, sind dort nicht zu sehen.
+
+## Sicherheit in Kürze
+
+- Ein zufälliger Datenschlüssel verschlüsselt alle Daten (AES-GCM, Web Crypto).
+- Der Datenschlüssel ist zweifach „eingepackt“: mit dem Code und mit Touch ID / Face ID (Passkey).
+- Der Code wird nirgends gespeichert. Es gibt keine Hintertür: Ohne Code und ohne Fingerabdruck sind die Daten nicht lesbar.
+- Ein längerer Code (z. B. 8 statt 6 Ziffern) schützt besser, falls jemand das Gerät in die Hände bekommt.
+
+## Sicherungen
+
+- **Sicherungspunkte:** automatisch beim ersten Entsperren eines Tages und vor jeder Wiederherstellung. Die letzten 7 bleiben auf dem Gerät.
+- **Wochensicherung:** ab Freitag erinnert die App. Die verschlüsselte Datei `Noten-App-Sicherung_JJJJ-MM-TT.notenapp` wird über das Teilen-Fenster abgelegt (am besten „Auf meinem iPad“).
+- Eine Sicherungsdatei öffnet sich mit dem Code, der beim Erstellen galt.
+
+## Veröffentlichen (für die Pflege)
+
+Die App wird über **GitHub Pages** aus dem Zweig `main` (Ordner `/`) veröffentlicht. Es gibt keinen Bauschritt: Die Dateien im Repository sind genau die Dateien der App.
+
+Neue Version:
+
+1. Version erhöhen: `werkzeuge/version-erhoehen.sh 0.1.1`
+2. Prüfen, ob alle Dateien offline verfügbar sind: `werkzeuge/pruefe-dateiliste.sh`
+3. Änderungen committen und auf `main` pushen. Nach etwa einer Minute ist die neue Version online.
+4. Auf dem iPad erscheint dann „Neue Version verfügbar – jetzt aktualisieren“. Die App lädt nie von selbst neu.
+
+Lokal testen: `werkzeuge/testserver.sh` und dann `http://localhost:8765/noten-app/` öffnen.
+Zum Testen der Wochensicherung lässt sich lokal ein Datum vorgeben: `http://localhost:8765/noten-app/?testdatum=2026-12-11` (funktioniert nur auf dem eigenen Rechner).
+
+## Aufbau
+
+| Ort | Inhalt |
+| --- | --- |
+| `index.html` | Einstieg |
+| `css/stil.css` | **die** zentrale Stil-Datei (Farben, Schriften, Abstände, Karten, Pop-ups) |
+| `js/speicher/tresor.js` | **die** zentrale Stelle für alle Daten (lesen, ändern, sichern) |
+| `js/speicher/format.js` | Datenformat mit Versionsnummer und Umwandlungen |
+| `js/ansichten/` | Bildschirme (Einrichtung, Sperre, Start, Einstellungen, Seitenleiste) |
+| `js/funktionen/` | Sicherung, Wiederherstellen, Erinnerungen, automatische Sperre, Updates |
+| `sw.js` | Offline-Helfer (nur für `/noten-app/`) |
+| `fonts/` | Schriften *Sue Ellen Francisco* (OFL) und *Homemade Apple* (Apache 2.0), lokal eingebunden |
+
+Alle Speicherorte im Browser tragen das Präfix `noten-app` (Datenbank `noten-app-db`, Cache `noten-app-…`).
+
+## Regeln für das Repository
+
+- Nur Programmcode. **Nie** echte Daten, Sicherungsdateien oder Listen mit echten Namen.
+- Für Tests nur erfundene Namen verwenden.

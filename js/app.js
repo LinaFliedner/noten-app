@@ -1,0 +1,77 @@
+// Einstieg der Noten-App: entscheidet zwischen Einrichtung, Sperrbildschirm und Hauptrahmen.
+import { h, ueberschrift } from "./kern/dom.js";
+import { schliesseAllePopups, meldung } from "./kern/popup.js";
+import { initTestdatum, jetzt, datumKurz } from "./kern/zeit.js";
+import { technikVorhanden, dauerhaftenSpeicherAnfordern, protokolliere } from "./kern/geraet.js";
+import * as tresor from "./speicher/tresor.js";
+import { zeigeEinrichtung } from "./ansichten/einrichtung.js";
+import { zeigeSperre } from "./ansichten/sperre.js";
+import { zeigeHauptrahmen } from "./ansichten/hauptrahmen.js";
+import { starteAutosperre } from "./funktionen/autosperre.js";
+import { starteUpdates } from "./funktionen/updates.js";
+import { registriereErinnerung, zeigeFaelligeErinnerungen } from "./funktionen/erinnerungen.js";
+import { wochensicherungFaellig, sicherungsKnopf, SPEICHER_TIPP } from "./funktionen/wochensicherung.js";
+import { zeigeInstallHinweis } from "./funktionen/installhinweis.js";
+
+const wurzel = document.getElementById("app");
+
+// Erinnerungen, die nach dem Entsperren im gemeinsamen Pop-up erscheinen.
+registriereErinnerung({
+  id: "wochensicherung",
+  istFaellig: wochensicherungFaellig,
+  inhalt: ({ erledigt }) => [
+    h("p", { class: "erinnerung-titel" }, "Wochensicherung fällig – jetzt sichern?"),
+    h("p", { class: "leise" }, "Die Sicherungsdatei ist verschlüsselt. Sie lässt sich nur mit deinem Code oder Fingerabdruck öffnen."),
+    sicherungsKnopf({ text: "Jetzt sichern", nachErfolg: erledigt }),
+    h("p", { class: "klein leise" }, SPEICHER_TIPP),
+  ],
+});
+
+function sperrbildschirm() {
+  zeigeSperre(wurzel, { nachEntsperren: () => nachEntsperren() });
+}
+
+async function nachEntsperren({ ersterStart = false } = {}) {
+  try {
+    await tresor.taeglicherSicherungspunkt();
+  } catch (fehler) {
+    protokolliere("Tagessicherung", fehler);
+  }
+  zeigeHauptrahmen(wurzel);
+  dauerhaftenSpeicherAnfordern();
+  if (!ersterStart) await zeigeFaelligeErinnerungen();
+}
+
+async function start() {
+  const testdatum = initTestdatum();
+  if (!technikVorhanden()) {
+    wurzel.replaceChildren(
+      h(
+        "div",
+        { class: "vollbild" },
+        h("div", { class: "karte karte-zentral" }, ueberschrift("Hinweis", "Nicht möglich"), h("p", {}, "Dieser Browser kann die Noten-App nicht sicher ausführen. Bitte nutze Safari auf dem iPad oder Mac."))
+      )
+    );
+    return;
+  }
+  if (testdatum) document.body.append(h("div", { class: "testdatum-schild" }, `Testdatum: ${datumKurz(jetzt())}`));
+
+  starteUpdates();
+  starteAutosperre();
+  tresor.beiSperre(() => {
+    schliesseAllePopups();
+    sperrbildschirm();
+  });
+
+  if (await tresor.istEingerichtet()) sperrbildschirm();
+  else zeigeEinrichtung(wurzel, { nachFertig: () => nachEntsperren({ ersterStart: true }) });
+
+  zeigeInstallHinweis();
+}
+
+window.addEventListener("unhandledrejection", (e) => {
+  protokolliere("Unerwartet", e.reason);
+  meldung("Etwas ist schiefgelaufen. Bitte versuche es noch einmal.", { fehler: true });
+});
+
+start();

@@ -1,0 +1,313 @@
+// Einstellungen: Sicherheit, Sicherung, Speicherstatus, App-Version.
+import { h, ersetze, ueberschrift, knopfHaupt, textlink, hinweis } from "../kern/dom.js";
+import { oeffnePopup, meldung } from "../kern/popup.js";
+import { codefeld } from "./codefeld.js";
+import * as tresor from "../speicher/tresor.js";
+import { FORMAT_VERSION } from "../speicher/format.js";
+import { passkeyMoeglich, passkeyFehlertext } from "../speicher/passkey.js";
+import { AUTO_SPERRE_STUFEN } from "../funktionen/autosperre.js";
+import { sicherungsKnopf, wochensicherungText, SPEICHER_TIPP } from "../funktionen/wochensicherung.js";
+import { wiederherstellenPopup } from "../funktionen/wiederherstellen.js";
+import { datumMitTag, uhrzeit } from "../kern/zeit.js";
+import {
+  istIpadOderIphone,
+  laeuftVomHomeBildschirm,
+  istSpeicherDauerhaft,
+  dauerhaftenSpeicherAnfordern,
+  protokolliere,
+} from "../kern/geraet.js";
+
+const zeile = (name, wert) => h("li", {}, h("span", {}, name), h("span", { class: "wert" }, wert));
+
+export async function zeigeEinstellungen(ziel, { neuZeichnen }) {
+  ziel.append(ueberschrift("Noten-App", "Einstellungen"));
+
+  const [hatPasskey, kannPasskey, punkte, zuletzt, dauerhaft] = await Promise.all([
+    tresor.hatPasskey(),
+    passkeyMoeglich(),
+    tresor.sicherungspunkte(),
+    tresor.letzteWochensicherung(),
+    istSpeicherDauerhaft(),
+  ]);
+  if (!ziel.isConnected || !tresor.istEntsperrt()) return;
+  const minuten = tresor.daten().einstellungen.autoSperreMinuten;
+
+  // ---------- Sicherheit ----------
+  const sicherheit = h(
+    "section",
+    { class: "karte" },
+    ueberschrift("Sicherheit", "Zugang", "h2"),
+    h(
+      "ul",
+      { class: "liste" },
+      h("li", {}, h("span", {}, "Code"), textlink("Code ändern", () => codeAendern())),
+      h(
+        "li",
+        {},
+        h("span", {}, "Touch ID / Face ID", h("br"), h("span", { class: "klein leise" }, hatPasskey ? "eingerichtet" : kannPasskey ? "nicht eingerichtet" : "auf diesem Gerät nicht verfügbar")),
+        kannPasskey || hatPasskey
+          ? h(
+              "span",
+              { class: "aktionen" },
+              kannPasskey ? textlink(hatPasskey ? "Neu einrichten" : "Einrichten", () => passkeyEinrichten(hatPasskey)) : null,
+              hatPasskey ? textlink("Entfernen", passkeyEntfernen, { pfeil: false, klasse: "textlink-warnung" }) : null
+            )
+          : null
+      )
+    ),
+    h("p", { class: "klein leise" }, "Automatisch sperren nach"),
+    h(
+      "div",
+      { class: "chips", role: "group", "aria-label": "Automatisch sperren nach" },
+      AUTO_SPERRE_STUFEN.map((m) =>
+        h(
+          "button",
+          {
+            type: "button",
+            class: "chip",
+            "aria-pressed": String(m === minuten),
+            onclick: async () => {
+              if (await tresor.aendern((z) => void (z.einstellungen.autoSperreMinuten = m))) neuZeichnen();
+            },
+          },
+          `${m} Min.`
+        )
+      )
+    ),
+    h("div", { class: "aktionen" }, knopfHaupt("Jetzt sperren", () => tresor.sperren(), { symbolName: "schloss" }))
+  );
+
+  // ---------- Sicherung ----------
+  const sicherung = h(
+    "section",
+    { class: "karte" },
+    ueberschrift("Sicherung", "Wochensicherung", "h2"),
+    h("p", {}, wochensicherungText(zuletzt)),
+    sicherungsKnopf({ text: "Sicherung jetzt erstellen", nachErfolg: () => setTimeout(neuZeichnen, 2500) }),
+    h("p", { class: "klein leise" }, SPEICHER_TIPP),
+    h(
+      "div",
+      { class: "aktionen" },
+      textlink("Sicherung wiederherstellen", () =>
+        wiederherstellenPopup({
+          nachErfolg: () => {
+            meldung("Die Sicherung wurde wiederhergestellt.");
+            neuZeichnen();
+          },
+        })
+      )
+    )
+  );
+
+  // ---------- Sicherungspunkte ----------
+  const sicherungspunkte = h(
+    "section",
+    { class: "karte" },
+    ueberschrift("Sicherung", "Sicherungspunkte", "h2"),
+    hinweis("Sicherungspunkte schützen vor versehentlichen Änderungen. Sie liegen auf diesem Gerät und ersetzen nicht die Wochensicherung."),
+    punkte.length
+      ? h(
+          "ul",
+          { class: "liste" },
+          punkte.map((p) => {
+            const d = new Date(p.zeit);
+            return h(
+              "li",
+              {},
+              h("span", {}, `${datumMitTag(d)}, ${uhrzeit(d)} Uhr`, h("br"), h("span", { class: "klein leise" }, p.grund)),
+              textlink("Wiederherstellen", () => punktWiederherstellen(p))
+            );
+          })
+        )
+      : h("p", { class: "liste-leer" }, "Noch keine Sicherungspunkte.")
+  );
+
+  // ---------- Speicher und App ----------
+  const speicher = h(
+    "section",
+    { class: "karte" },
+    ueberschrift("Gerät", "Speicher", "h2"),
+    h(
+      "ul",
+      { class: "liste" },
+      h(
+        "li",
+        {},
+        h("span", {}, "Daten dauerhaft gespeichert"),
+        dauerhaft
+          ? h("span", { class: "wert" }, "ja")
+          : textlink("nein – anfordern", async () => {
+              const ok = await dauerhaftenSpeicherAnfordern();
+              meldung(ok ? "Der Speicher ist jetzt dauerhaft." : "Der Browser hat das abgelehnt. Auf dem iPad hilft: App vom Home-Bildschirm starten.");
+              neuZeichnen();
+            })
+      ),
+      istIpadOderIphone() ? zeile("Läuft vom Home-Bildschirm", laeuftVomHomeBildschirm() ? "ja" : "nein") : null,
+      zeile("App-Version", tresor.appVersion()),
+      zeile("Datenformat", `Version ${FORMAT_VERSION}`)
+    ),
+    istIpadOderIphone()
+      ? laeuftVomHomeBildschirm()
+        ? null
+        : hinweis("Lege die App auf den Home-Bildschirm (Teilen → „Zum Home-Bildschirm“). Nur so bleiben deine Daten dauerhaft gespeichert.", { art: "hinweis-butter" })
+      : h("p", { class: "klein leise" }, "Hinweis: Auf dem Mac läuft die App in Safari. Die Daten hier sind getrennt von denen auf dem iPad gespeichert.")
+  );
+
+  ziel.append(h("div", { class: "raster" }, sicherheit, sicherung), h("div", { class: "raster" }, sicherungspunkte, speicher));
+
+  // ---------- Abläufe in Pop-ups ----------
+  function codeAendern() {
+    const popup = oeffnePopup({ kicker: "Sicherheit", titel: "Code ändern" });
+    let neuerCode = null;
+
+    function bestaetigen() {
+      const status = h("p", { class: "code-status zentriert" });
+      const feld = codefeld({
+        async onFertig(code) {
+          if (await tresor.codeBestaetigen(code)) neuEingeben();
+          else feld.fehler("Der Code stimmt nicht.");
+        },
+      });
+      ersetze(popup.koerper,
+        h("p", {}, "Bestätige zuerst mit deinem aktuellen Code."),
+        hatPasskey
+          ? knopfHaupt(
+              "Mit Touch ID / Face ID bestätigen",
+              async () => {
+                try {
+                  await tresor.passkeyBestaetigen();
+                  neuEingeben();
+                } catch (fehler) {
+                  status.textContent = passkeyFehlertext(fehler);
+                  status.classList.add("fehler");
+                }
+              },
+              { symbolName: "finger", breit: true }
+            )
+          : null,
+        hatPasskey ? status : null,
+        feld.element
+      );
+    }
+
+    function neuEingeben(fehlermeldung = "") {
+      const feld = codefeld({
+        okText: "Weiter",
+        onFertig(code) {
+          neuerCode = code;
+          wiederholen();
+        },
+      });
+      popup.koerper.replaceChildren(h("p", {}, "Gib deinen neuen Code ein (mindestens 6 Ziffern)."), feld.element);
+      if (fehlermeldung) feld.fehler(fehlermeldung);
+    }
+
+    function wiederholen() {
+      const feld = codefeld({
+        okText: "Speichern",
+        async onFertig(code) {
+          if (code !== neuerCode) return neuEingeben("Die beiden Codes stimmen nicht überein. Bitte noch einmal.");
+          try {
+            await tresor.codeAendern(code);
+            neuerCode = null;
+            fertig();
+          } catch (fehler) {
+            protokolliere("Code ändern", fehler);
+            feld.fehler("Das hat nicht geklappt. Dein alter Code gilt weiterhin.");
+          }
+        },
+      });
+      popup.koerper.replaceChildren(h("p", {}, "Gib den neuen Code noch einmal ein."), feld.element);
+    }
+
+    function fertig() {
+      popup.koerper.replaceChildren(
+        h("p", {}, "Dein Code wurde geändert. Alle Daten sind erhalten."),
+        hinweis("Bitte notiere den neuen Code an einem sicheren Ort. Ältere Sicherungsdateien öffnen sich weiterhin mit dem Code, der beim Erstellen galt.", {
+          art: "hinweis-warm",
+        })
+      );
+      popup.fuss.append(knopfHaupt("Fertig", () => popup.schliessen()));
+    }
+
+    bestaetigen();
+  }
+
+  function passkeyEinrichten(neu) {
+    const popup = oeffnePopup({ kicker: "Sicherheit", titel: neu ? "Neu einrichten" : "Touch ID / Face ID" });
+    const status = h("p", { class: "code-status zentriert" });
+    const knopf = knopfHaupt(
+      "Jetzt einrichten",
+      async () => {
+        knopf.disabled = true;
+        status.classList.remove("fehler");
+        status.textContent = "";
+        try {
+          await tresor.passkeyEinrichten();
+          popup.schliessen();
+          meldung("Touch ID / Face ID ist eingerichtet.");
+          neuZeichnen();
+        } catch (fehler) {
+          protokolliere("Passkey einrichten", fehler);
+          status.textContent = passkeyFehlertext(fehler);
+          status.classList.add("fehler");
+          knopf.disabled = false;
+        }
+      },
+      { symbolName: "finger", breit: true }
+    );
+    popup.koerper.append(
+      h(
+        "p",
+        {},
+        neu
+          ? "Der bisherige Fingerabdruck-Zugang wird ersetzt. Deine Daten bleiben vollständig erhalten."
+          : "Entsperre die App künftig mit deinem Fingerabdruck oder deinem Gesicht. Dein Code funktioniert weiterhin."
+      ),
+      knopf,
+      status
+    );
+  }
+
+  function passkeyEntfernen() {
+    const popup = oeffnePopup({ kicker: "Sicherheit", titel: "Entfernen?" });
+    popup.koerper.append(
+      h("p", {}, "Die App lässt sich danach nur noch mit deinem Code entsperren. Deine Daten bleiben erhalten."),
+      h("p", { class: "klein leise" }, "Den gespeicherten Passkey „Noten-App“ kannst du zusätzlich in den Einstellungen des iPads unter „Passwörter“ löschen.")
+    );
+    popup.fuss.append(
+      knopfHaupt("Entfernen", async () => {
+        await tresor.passkeyEntfernen();
+        popup.schliessen();
+        meldung("Touch ID / Face ID wurde entfernt.");
+        neuZeichnen();
+      }),
+      textlink("Abbrechen", () => popup.schliessen(), { pfeil: false, klasse: "textlink-leise" })
+    );
+  }
+
+  function punktWiederherstellen(punkt) {
+    const d = new Date(punkt.zeit);
+    const popup = oeffnePopup({ kicker: "Sicherungspunkt", titel: "Wiederherstellen?" });
+    const status = h("p", { class: "klein fehlertext", role: "status" });
+    popup.koerper.append(
+      h("ul", { class: "liste" }, zeile("Sicherungspunkt", `${datumMitTag(d)}, ${uhrzeit(d)} Uhr`), zeile("Anlass", punkt.grund), zeile("App-Version", punkt.appVersion || "unbekannt")),
+      hinweis("Die aktuellen Daten werden durch diesen Sicherungspunkt ersetzt. Vorher wird automatisch ein Sicherungspunkt angelegt.", { art: "hinweis-warm" }),
+      status
+    );
+    const knopf = knopfHaupt("Wiederherstellen", async () => {
+      knopf.disabled = true;
+      try {
+        await tresor.sicherungspunktWiederherstellen(punkt.id);
+        popup.schliessen();
+        meldung("Der Sicherungspunkt wurde wiederhergestellt.");
+        neuZeichnen();
+      } catch (fehler) {
+        protokolliere("Sicherungspunkt wiederherstellen", fehler);
+        status.textContent = "Das hat nicht geklappt. Deine aktuellen Daten sind unverändert.";
+        knopf.disabled = false;
+      }
+    }, { symbolName: "wiederherstellen" });
+    popup.fuss.append(knopf, textlink("Abbrechen", () => popup.schliessen(), { pfeil: false, klasse: "textlink-leise" }));
+  }
+}

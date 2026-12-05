@@ -1,0 +1,33 @@
+# Noten-App: Im Repository liegt NUR Programmcode.
+# Niemals Daten, Sicherungen oder Listen mit echten Namen hinzufügen.
+
+# Sicherungsdateien der App
+*.notenapp
+*.notenapp.*
+Noten-App-Sicherung_*
+
+# Ordner, in denen versehentlich Daten landen könnten
+sicherungen/
+daten/
+export/
+exporte/
+privat/
+
+# Tabellen und Datenbanken (könnten echte Schülerdaten enthalten)
+*.csv
+*.tsv
+*.xls
+*.xlsx
+*.numbers
+*.ods
+*.db
+*.sqlite
+*.sqlite3
+*.backup
+*.bak
+
+# System und Werkzeuge
+.DS_Store
+.claude/
+node_modules/
+*.log
