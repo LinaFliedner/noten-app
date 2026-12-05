@@ -61,6 +61,37 @@ Voraussetzung: iPadOS 18 oder neuer, Touch ID oder Face ID ist in den iPad-Einst
 
 - [ ] 27. Einstellungen → Speicher: „Läuft vom Home-Bildschirm: ja“. Bitte notieren, was bei „Daten dauerhaft gespeichert“ steht.
 
+## J. Nach dem Update auf Version 0.2.0
+
+- [ ] 28. Die App zeigt „Neue Version verfügbar – jetzt aktualisieren“ → antippen. Danach entsperren.
+- [ ] 29. Es erscheint „Erstes Schuljahr“ mit vorausgefüllten Daten (z. B. 2026/27). Prüfen → „Weiter“ → Stundenraster an die Zeiten der Schule anpassen → „Speichern“.
+- [ ] 30. Einstellungen → Sicherungspunkte: Dort steht „Vor der Umwandlung auf ein neues Datenformat“. Die Einstellung „Automatisch sperren nach“ ist unverändert.
+
+## K. Schuljahr
+
+- [ ] 31. Seitenleiste oben auf das Schuljahr tippen → „Schuljahre verwalten“. „Ferien eintragen“ → z. B. Weihnachtsferien mit erstem und letztem Ferientag. „Freien Tag eintragen“ → z. B. Pädagogischer Tag.
+- [ ] 32. Die Liste ist nach Datum sortiert. Einen Eintrag über den Stift bearbeiten und wieder speichern.
+
+## L. Kurse und Schüler (nur erfundene Namen!)
+
+- [ ] 33. Kurse → „Kurs“ → Name „8A Test“, Jahrgang 8, Hauptfach, eine Farbe → „Kurs anlegen“.
+- [ ] 34. Auf der Kursseite „Schüler“ → „Liste einfügen“ → z. B. drei erfundene Namen als „Nachname, Vorname“ einfügen → „Vorschau anzeigen“ → Klasse für alle „8A“ → übernehmen.
+- [ ] 35. Noch einmal dieselbe Liste einfügen: In der Vorschau steht „Schon vorhanden – vorhandene verwenden“.
+- [ ] 36. Einen Sek-II-Kurs anlegen (z. B. „EF Test GK“), Schüler hinzufügen, bei einer Person die Belegung „Schriftlich“ wählen.
+- [ ] 37. Eine Person über „…“ aus dem Kurs entfernen → Sie ist unter „Schüler“ weiterhin vorhanden.
+- [ ] 38. Schülerseite öffnen: „Kontakt“ und „Unterstützung und Organisation“ sind zugeklappt. Öffnen, etwas eintragen, Seite verlassen und wieder öffnen → wieder zugeklappt, Eintrag gespeichert.
+
+## M. Stundenplan und Startseite
+
+- [ ] 39. Stundenplan → auf ein Feld tippen → Kurs wählen. Zwei Felder untereinander mit demselben Kurs erscheinen als ein Block („Doppelstunde“).
+- [ ] 40. Hochformat und Querformat: Alle Felder sind gut lesbar und lassen sich antippen.
+- [ ] 41. Startseite: Die Karte „Heute“ zeigt die heutigen Stunden. Während einer Stunde steht dort „Jetzt“.
+
+## N. Sicherung mit neuen Daten
+
+- [ ] 42. Einstellungen → „Sicherung wiederherstellen“ → die Sicherung aus Schritt 17 (Version 0.1.0) auswählen und öffnen. Die Vorschau zeigt „Datenformat: Version 1 – wird auf Version 2 umgewandelt“. **Abbrechen.**
+- [ ] 43. Eine neue Sicherung erstellen und in der Vorschau beim Wiederherstellen prüfen: Anzahl Schuljahre, Kurse und Schüler stimmen. **Abbrechen.**
+
 ## Nach dem Test
 
 Wenn du die Test-Einrichtung löschen und mit echten Daten neu beginnen willst: App-Symbol lange drücken → „App entfernen“. Dabei werden alle Daten **dieser** App gelöscht. Den Passkey „Noten-App“ kannst du unter Einstellungen → Passwörter löschen.

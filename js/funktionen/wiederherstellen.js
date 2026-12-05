@@ -6,7 +6,7 @@ import { symbol } from "../kern/symbole.js";
 import { oeffnePopup } from "../kern/popup.js";
 import { codefeld } from "../ansichten/codefeld.js";
 import * as tresor from "../speicher/tresor.js";
-import { zusammenfassung } from "../speicher/format.js";
+import { zusammenfassung, FORMAT_VERSION } from "../speicher/format.js";
 import { passkeyMoeglich, passkeyFehlertext } from "../speicher/passkey.js";
 import { datumMitTag, uhrzeit } from "../kern/zeit.js";
 import { protokolliere } from "../kern/geraet.js";
@@ -128,7 +128,11 @@ export function wiederherstellenPopup({ neuesGeraet = false, nachErfolg = () => 
     const zeilen = [
       ["Erstellt am", zeitText(datei.erstellt)],
       ["App-Version", datei.appVersion || "unbekannt"],
-      ...zusammenfassung(geoeffnet.zustand),
+      ...zusammenfassung(geoeffnet.zustand).map(([name, wert]) =>
+        name === "Datenformat" && typeof datei.formatVersion === "number" && datei.formatVersion < FORMAT_VERSION
+          ? [name, `Version ${datei.formatVersion} – wird auf Version ${FORMAT_VERSION} umgewandelt`]
+          : [name, wert]
+      ),
     ];
     const status = h("p", { class: "klein fehlertext", role: "status" });
     const bestaetigen = knopfHaupt("Sicherung wiederherstellen", async () => {

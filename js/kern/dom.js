@@ -11,17 +11,18 @@ export function h(tag, attribute = {}, ...kinder) {
     else if (wert === true) el.setAttribute(name, "");
     else el.setAttribute(name, String(wert));
   }
-  anhaengen(el, kinder);
+  anhaengen(el, ...kinder);
   return el;
 }
 
 /** Ersetzt den Inhalt eines Elements; leere Teile (null, false) werden übersprungen. */
 export function ersetze(el, ...kinder) {
   el.replaceChildren();
-  anhaengen(el, kinder);
+  anhaengen(el, ...kinder);
 }
 
-function anhaengen(el, kinder) {
+/** Hängt Kinder an; leere Teile (null, false) werden übersprungen. */
+export function anhaengen(el, ...kinder) {
   for (const kind of kinder.flat(Infinity)) {
     if (kind === null || kind === undefined || kind === false) continue;
     el.append(kind instanceof Node ? kind : document.createTextNode(String(kind)));
@@ -68,6 +69,72 @@ export function hinweis(text, { art = "", symbolName = "info" } = {}) {
 export function hakenZeile(text, beiAenderung) {
   const eingabe = h("input", { type: "checkbox", onchange: (e) => beiAenderung(e.target.checked) });
   return h("label", { class: "haken-zeile" }, eingabe, h("span", { class: "haken-kasten" }, symbol("haken")), h("span", {}, text));
+}
+
+/** Beschriftetes Eingabefeld: <label> Text + Feld (+ kleine Hilfe). */
+export function feld(beschriftung, eingabe, hilfe = "") {
+  return h("label", { class: "feld" }, h("span", { class: "feld-name" }, beschriftung), eingabe, hilfe ? h("span", { class: "klein leise" }, hilfe) : null);
+}
+
+/** Ein-/Aus-Schalter mit Text. */
+export function schalter(text, an, beiAenderung, { hilfe = "", gesperrt = false } = {}) {
+  const eingabe = h("input", { type: "checkbox", role: "switch", checked: !!an, disabled: gesperrt, onchange: (e) => beiAenderung(e.target.checked) });
+  return h(
+    "label",
+    { class: "schalter-zeile" + (gesperrt ? " gesperrt" : "") },
+    h("span", { class: "schalter-text" }, text, hilfe ? h("span", { class: "klein leise" }, hilfe) : null),
+    eingabe,
+    h("span", { class: "schalter", "aria-hidden": "true" })
+  );
+}
+
+/** Auswahl als Chips (eine Option). optionen: [[wert, text], …] oder [text, …] */
+export function chipAuswahl(optionen, wert, beiWahl, { beschriftung = "", gesperrt = false, klasse = "" } = {}) {
+  const gruppe = h("div", { class: ("chips " + klasse).trim(), role: "group", "aria-label": beschriftung || null });
+  const liste = optionen.map((o) => (Array.isArray(o) ? o : [o, o]));
+  function zeichne(aktuell) {
+    gruppe.replaceChildren(
+      ...liste.map(([w, text]) =>
+        h(
+          "button",
+          {
+            type: "button",
+            class: "chip",
+            "aria-pressed": String(w === aktuell),
+            disabled: gesperrt,
+            onclick: () => {
+              zeichne(w);
+              beiWahl(w);
+            },
+          },
+          text
+        )
+      )
+    );
+  }
+  zeichne(wert);
+  return gruppe;
+}
+
+/** Datum- oder Zeitfeld mit Startwert. */
+export function eingabe(typ, wert = "", attribute = {}) {
+  const el = h("input", { type: typ, ...attribute });
+  el.value = wert || "";
+  return el;
+}
+
+/** Ruft fn erst auf, wenn eine Weile nichts mehr getippt wurde. */
+export function verzoegert(fn, ms = 500) {
+  let t = null;
+  const aufruf = (...args) => {
+    clearTimeout(t);
+    t = setTimeout(() => fn(...args), ms);
+  };
+  aufruf.sofort = (...args) => {
+    clearTimeout(t);
+    fn(...args);
+  };
+  return aufruf;
 }
 
 /** Textfelder mit data-wachsen wachsen mit dem Text (für spätere Bereiche). */

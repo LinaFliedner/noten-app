@@ -1,0 +1,13 @@
+// Neu zeichnen der aktuellen Seite – ohne dass Bereiche den Hauptrahmen importieren müssen.
+let zeichnen = () => {};
+
+export function registriereZeichnen(f) {
+  zeichnen = f;
+}
+
+/** Aktuelle Seite neu zeichnen und an der gleichen Stelle bleiben (nach kleinen Änderungen). */
+export function neuZeichnenAnOrt() {
+  const y = window.scrollY;
+  zeichnen();
+  window.scrollTo(0, y);
+}

@@ -17,6 +17,14 @@ Adresse: **https://linafliedner.github.io/noten-app/**
 
 Wichtig: Die App auf dem Home-Bildschirm hat einen eigenen, dauerhaften Speicher. Daten, die im normalen Safari-Tab eingegeben werden, sind dort nicht zu sehen.
 
+## Was die App kann (Stand 0.2.0)
+
+- **Schuljahre** mit zwei Halbjahren, Ferien und freien Tagen. Genau ein Schuljahr ist aktiv; frühere Schuljahre bleiben im Archiv lesbar.
+- **Kurse** (Sek I und Sek II) mit Kursart, Kursfarbe und – in Sek II – Belegung (LK1, LK2, AB3, AB4, Schriftlich, Mündlich).
+- **Schülerverwaltung**: jede Person nur einmal, Klasse pro Schuljahr, Anlegen einzeln, per eingefügter Liste oder CSV-Datei (mit Vorschau und Erkennung von Doppelten).
+- **Stundenplan**: festes Wochenraster Mo–Fr mit „gültig ab“. Eine zentrale Abfrage (`js/speicher/unterricht.js`) beantwortet „Welche Stunden habe ich an Tag X?“.
+- Sensible Angaben und Kontakte sind auf der Schülerseite zugeklappt und erscheinen nie in Listen.
+
 ## Sicherheit in Kürze
 
 - Ein zufälliger Datenschlüssel verschlüsselt alle Daten (AES-GCM, Web Crypto).
@@ -42,7 +50,7 @@ Neue Version:
 4. Auf dem iPad erscheint dann „Neue Version verfügbar – jetzt aktualisieren“. Die App lädt nie von selbst neu.
 
 Lokal testen: `werkzeuge/testserver.sh` und dann `http://localhost:8765/noten-app/` öffnen.
-Zum Testen der Wochensicherung lässt sich lokal ein Datum vorgeben: `http://localhost:8765/noten-app/?testdatum=2026-12-11` (funktioniert nur auf dem eigenen Rechner).
+Zum Testen lässt sich lokal ein Datum (und eine Uhrzeit) vorgeben: `http://localhost:8765/noten-app/?testdatum=2026-12-07&testzeit=10:15` (funktioniert nur auf dem eigenen Rechner).
 
 ## Aufbau
 
@@ -51,9 +59,12 @@ Zum Testen der Wochensicherung lässt sich lokal ein Datum vorgeben: `http://loc
 | `index.html` | Einstieg |
 | `css/stil.css` | **die** zentrale Stil-Datei (Farben, Schriften, Abstände, Karten, Pop-ups) |
 | `js/speicher/tresor.js` | **die** zentrale Stelle für alle Daten (lesen, ändern, sichern) |
-| `js/speicher/format.js` | Datenformat mit Versionsnummer und Umwandlungen |
-| `js/ansichten/` | Bildschirme (Einrichtung, Sperre, Start, Einstellungen, Seitenleiste) |
-| `js/funktionen/` | Sicherung, Wiederherstellen, Erinnerungen, automatische Sperre, Updates |
+| `js/speicher/format.js` | Datenformat mit Versionsnummer und Umwandlungen (Aufbau der Daten steht dort oben) |
+| `js/speicher/modell.js` | Schuljahre, Kurse, Personen, Kurszugehörigkeiten: lesen und ändern |
+| `js/speicher/unterricht.js` | **die** zentrale Abfrage „Stunden an Datum X“ |
+| `js/speicher/namensliste.js` | Namenslisten und CSV erkennen |
+| `js/ansichten/` | Bildschirme (Einrichtung, Sperre, Start, Schuljahr, Kurse, Schüler, Stundenplan, Einstellungen, Seitenleiste) |
+| `js/funktionen/` | Sicherung, Wiederherstellen, Erinnerungen, automatische Sperre, Updates, Schüler-Import, Kurszuordnung, Löschen |
 | `sw.js` | Offline-Helfer (nur für `/noten-app/`) |
 | `fonts/` | Schriften *Sue Ellen Francisco* (OFL) und *Homemade Apple* (Apache 2.0), lokal eingebunden |
 

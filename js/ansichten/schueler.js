@@ -1,0 +1,374 @@
+// Schülerverwaltung: Übersicht (#/schueler) und Schülerseite (#/schueler/<id>).
+// Jede Person gibt es nur einmal. Sensible Angaben und Kontakte sind zugeklappt und erscheinen nie in Listen.
+import { h, ersetze, ueberschrift, knopfHaupt, textlink, hinweis, feld, eingabe, schalter, chipAuswahl, verzoegert, anhaengen } from "../kern/dom.js";
+import { symbol } from "../kern/symbole.js";
+import { meldung, aktionsMenue } from "../kern/popup.js";
+import { protokolliere } from "../kern/geraet.js";
+import * as tresor from "../speicher/tresor.js";
+import * as m from "../speicher/modell.js";
+import { angezeigtesSchuljahr, nurLesen } from "./schuljahrwahl.js";
+import { ohneSchuljahr, hinweisPunkt, kursChip } from "./kurse.js";
+import { schuelerAnlegenPopup } from "../funktionen/schuelerimport.js";
+import { personLoeschenPopup } from "../funktionen/loeschen.js";
+
+// Filter bleiben erhalten, solange die App entsperrt ist.
+const filter = { suche: "", klasse: "", kurs: "", alle: false };
+tresor.beiSperre(() => Object.assign(filter, { suche: "", klasse: "", kurs: "", alle: false }));
+
+export function zeigeSchueler(ziel, { neuZeichnen, param }) {
+  const sj = angezeigtesSchuljahr();
+  if (!sj) return ohneSchuljahr(ziel, "Schülerinnen und Schüler");
+  if (param) return schuelerSeite(ziel, param, sj);
+
+  const z = tresor.daten();
+  const lesen = nurLesen();
+  if (filter.kurs && !m.kurs(z, filter.kurs)) filter.kurs = "";
+
+  anhaengen(ziel, 
+    h(
+      "div",
+      { class: "seitenkopf" },
+      ueberschrift(`Schuljahr ${sj.name}`, "Schülerinnen und Schüler"),
+      lesen ? null : knopfHaupt("Schüler", () => schuelerAnlegenPopup({ modus: "einzeln", danach: neuZeichnen }), { symbolName: "hinzufuegen" })
+    )
+  );
+
+  const suchfeld = eingabe("search", filter.suche, { placeholder: "Name suchen …", "aria-label": "Name suchen", autocomplete: "off" });
+  const klassen = m.klassenImJahr(z, sj.id);
+  const kurse = m.kurseSortiert(m.kurseImJahr(z, sj.id));
+  const klassenWahl = h(
+    "select",
+    { "aria-label": "Nach Klasse filtern", onchange: (e) => ((filter.klasse = e.target.value), zeichneListe()) },
+    h("option", { value: "" }, "Alle Klassen"),
+    klassen.map((k) => h("option", { value: k, selected: k === filter.klasse }, `Klasse ${k}`))
+  );
+  const kursWahl = h(
+    "select",
+    { "aria-label": "Nach Kurs filtern", onchange: (e) => ((filter.kurs = e.target.value), zeichneListe()) },
+    h("option", { value: "" }, "Alle Kurse"),
+    kurse.map((k) => h("option", { value: k.id, selected: k.id === filter.kurs }, k.name))
+  );
+  const zaehler = h("p", { class: "klein leise" });
+  const liste = h("ul", { class: "personen-liste" });
+
+  suchfeld.addEventListener(
+    "input",
+    verzoegert(() => {
+      filter.suche = suchfeld.value;
+      zeichneListe();
+    }, 120)
+  );
+
+  function zeichneListe() {
+    const d = tresor.daten();
+    const suche = filter.suche.trim().toLocaleLowerCase("de");
+    let personen = d.personen;
+    if (!filter.alle) personen = personen.filter((p) => m.gehoertZumJahr(d, p, sj.id));
+    if (filter.klasse) personen = personen.filter((p) => m.klasseVon(p, sj.id) === filter.klasse);
+    if (filter.kurs) {
+      const ids = new Set(m.mitgliedschaften(d, filter.kurs).map((zu) => zu.person));
+      personen = personen.filter((p) => ids.has(p.id));
+    }
+    if (suche) personen = personen.filter((p) => `${p.vorname} ${p.nachname}`.toLocaleLowerCase("de").includes(suche) || `${p.nachname} ${p.vorname}`.toLocaleLowerCase("de").includes(suche));
+    personen = m.personenSortiert(personen);
+    zaehler.textContent = personen.length === 1 ? "1 Person" : `${personen.length} Personen`;
+    ersetze(
+      liste,
+      personen.length
+        ? personen.map((p) =>
+            h(
+              "li",
+              {},
+              h(
+                "a",
+                { class: "person-link", href: `#/schueler/${p.id}` },
+                h("span", { class: "person-name" }, h("strong", {}, p.nachname), p.vorname ? `, ${p.vorname}` : ""),
+                hinweisPunkt(d, p),
+                m.klasseVon(p, sj.id) ? h("span", { class: "klassen-marke" }, m.klasseVon(p, sj.id)) : h("span", { class: "klein leise" }, filter.alle && !m.gehoertZumJahr(d, p, sj.id) ? "früher" : "")
+              )
+            )
+          )
+        : h("li", { class: "liste-leer" }, d.personen.length ? "Niemand gefunden." : lesen ? "Keine Schülerinnen und Schüler." : "Noch niemand angelegt. Tippe oben auf „Schüler“ – du kannst auch eine ganze Namensliste einfügen.")
+    );
+  }
+
+  anhaengen(ziel, 
+    h(
+      "section",
+      { class: "karte" },
+      h("div", { class: "suchzeile" }, symbol("suche"), suchfeld),
+      h("div", { class: "filterzeile" }, klassenWahl, kurse.length ? kursWahl : null),
+      schalter("Alle anzeigen", filter.alle, (an) => ((filter.alle = an), zeichneListe()), { hilfe: "auch frühere Schülerinnen und Schüler" }),
+      zaehler,
+      liste
+    )
+  );
+  zeichneListe();
+}
+
+// =====================================================================
+// Schülerseite
+// =====================================================================
+function schuelerSeite(ziel, id, sj) {
+  const z = tresor.daten();
+  const p = m.person(z, id);
+  if (!p) {
+    anhaengen(ziel, ueberschrift("Schüler", "Nicht gefunden"), h("div", { class: "karte" }, h("p", {}, "Diese Person gibt es nicht mehr."), h("div", { class: "aktionen" }, textlink("Zu allen Schülern", () => (location.hash = "#/schueler")))));
+    return;
+  }
+  const lesen = nurLesen();
+  document.title = `${m.anzeigeName(p)} · Noten-App`;
+  const gespeichert = h("span", { class: "gespeichert-marke", role: "status" });
+  const titel = ueberschrift(m.klasseVon(p, sj.id) ? `Klasse ${m.klasseVon(p, sj.id)}` : "Schüler/in", m.anzeigeName(p));
+
+  /** Änderung an der Person speichern (automatisch). */
+  async function speichere(fn) {
+    try {
+      const ok = await tresor.aendern((d) => {
+        const x = d.personen.find((q) => q.id === id);
+        if (x) fn(x, d);
+      });
+      if (ok) {
+        gespeichert.textContent = "Gespeichert";
+        gespeichert.classList.add("sichtbar");
+        clearTimeout(gespeichert.t);
+        gespeichert.t = setTimeout(() => gespeichert.classList.remove("sichtbar"), 1400);
+      }
+    } catch (fehler) {
+      protokolliere("Person speichern", fehler);
+      meldung("Das hat nicht geklappt. Bitte versuche es noch einmal.", { fehler: true });
+    }
+  }
+
+  /** Textfeld, das beim Tippen automatisch speichert. */
+  function textFeld(wert, setzen, attribute = {}, { pflicht = false } = {}) {
+    const el = attribute.mehrzeilig ? h("textarea", { rows: "2", "data-wachsen": true, disabled: lesen }) : eingabe(attribute.typ || "text", wert, { autocomplete: "off", disabled: lesen, ...attribute, typ: null, mehrzeilig: null });
+    if (attribute.mehrzeilig) el.value = wert || "";
+    const sichern = verzoegert(() => {
+      const v = el.value.trim();
+      if (pflicht && !v) return;
+      speichere((x, d) => setzen(x, v, d));
+    }, 600);
+    el.addEventListener("input", sichern);
+    el.addEventListener("change", () => {
+      if (pflicht && !el.value.trim()) {
+        el.value = wert;
+        meldung("Dieses Feld darf nicht leer sein.", { fehler: true });
+        return;
+      }
+      sichern.sofort();
+    });
+    return el;
+  }
+
+  // ---------- Kopf ----------
+  anhaengen(ziel, 
+    h("div", { class: "aktionen" }, textlink("Alle Schüler", () => (location.hash = "#/schueler"), { symbolName: "zurueck", pfeil: false, klasse: "textlink-leise" })),
+    h(
+      "div",
+      { class: "seitenkopf" },
+      titel,
+      h(
+        "div",
+        { class: "aktionen" },
+        gespeichert,
+        lesen
+          ? null
+          : h(
+              "button",
+              {
+                type: "button",
+                class: "symbolknopf",
+                "aria-label": "Weitere Aktionen",
+                onclick: (e) =>
+                  aktionsMenue(e.currentTarget, m.anzeigeName(p), [
+                    { text: "Person vollständig löschen", symbolName: "loeschen", warnung: true, aktion: () => personLoeschenPopup(m.person(tresor.daten(), id) || p, { danach: () => (location.hash = "#/schueler") }) },
+                  ]),
+              },
+              symbol("mehr")
+            )
+      )
+    ),
+    lesen ? null : h("p", { class: "klein leise" }, "Änderungen werden automatisch gespeichert.")
+  );
+
+  // ---------- Grunddaten ----------
+  const grunddaten = h(
+    "section",
+    { class: "karte" },
+    ueberschrift("Person", "Grunddaten", "h2"),
+    h(
+      "div",
+      { class: "formular" },
+      h(
+        "div",
+        { class: "formular-zeile" },
+        feld("Vorname", textFeld(p.vorname, (x, v) => (x.vorname = v), {}, { pflicht: true })),
+        feld("Nachname", textFeld(p.nachname, (x, v) => (x.nachname = v), {}, { pflicht: true }))
+      ),
+      h(
+        "div",
+        { class: "formular-zeile" },
+        feld(`Klasse im Schuljahr ${sj.name}`, textFeld(m.klasseVon(p, sj.id), (x, v, d) => m.setzeKlasse(d, x.id, sj.id, v), { placeholder: "z. B. 8A" })),
+        feld("Geburtsdatum", textFeld(p.geburtsdatum, (x, v) => (x.geburtsdatum = v), { typ: "date" }))
+      ),
+      h(
+        "div",
+        { class: "feld" },
+        h("span", { class: "feld-name" }, "Geschlecht"),
+        chipAuswahl(m.GESCHLECHTER, p.geschlecht || "", (v) => speichere((x) => (x.geschlecht = v)), { beschriftung: "Geschlecht", gesperrt: lesen, klasse: "chips-klein" })
+      )
+    )
+  );
+
+  // ---------- Kurse ----------
+  const imJahr = m.kurseVon(z, p.id, sj.id);
+  const frueher = m.zugehoerigkeitenVon(z, p.id)
+    .map((zu) => m.kurs(z, zu.kurs))
+    .filter((k) => k && k.schuljahr !== sj.id);
+  const frueherNachJahr = new Map();
+  for (const k of frueher) {
+    const s = m.schuljahr(z, k.schuljahr);
+    if (!frueherNachJahr.has(s.name)) frueherNachJahr.set(s.name, new Set());
+    frueherNachJahr.get(s.name).add(k.name);
+  }
+  const kurseKarte = h(
+    "section",
+    { class: "karte" },
+    ueberschrift(`Schuljahr ${sj.name}`, "Kurse", "h2"),
+    imJahr.length ? h("div", { class: "chips" }, imJahr.map((k) => kursChip(k))) : h("p", { class: "liste-leer" }, "In keinem Kurs dieses Schuljahres."),
+    frueherNachJahr.size
+      ? h("p", { class: "klein leise" }, "Andere Schuljahre: ", [...frueherNachJahr].map(([jahr, namen]) => `${jahr}: ${[...namen].join(", ")}`).join(" · "))
+      : null
+  );
+
+  // ---------- Kontakt (zugeklappt) ----------
+  const kontaktInhalt = h("div", { class: "formular" });
+  function zeichneKontakte() {
+    const aktuell = m.person(tresor.daten(), id) || p;
+    ersetze(
+      kontaktInhalt,
+      feld("Telefon der Schülerin / des Schülers", textFeld(aktuell.telefon, (x, v) => (x.telefon = v), { typ: "tel", inputmode: "tel" })),
+      h("span", { class: "feld-name" }, "Erziehungsberechtigte"),
+      aktuell.kontakte.length
+        ? aktuell.kontakte.map((k) =>
+            h(
+              "div",
+              { class: "kontakt-karte" },
+              h(
+                "div",
+                { class: "formular-zeile" },
+                feld("Name", textFeld(k.name, (x, v) => kontaktSetzen(x, k.id, "name", v))),
+                feld("Beziehung", textFeld(k.beziehung, (x, v) => kontaktSetzen(x, k.id, "beziehung", v), { placeholder: "z. B. Mutter" }))
+              ),
+              h(
+                "div",
+                { class: "formular-zeile" },
+                feld("Telefon", textFeld(k.telefon, (x, v) => kontaktSetzen(x, k.id, "telefon", v), { typ: "tel", inputmode: "tel" })),
+                feld("E-Mail", textFeld(k.email, (x, v) => kontaktSetzen(x, k.id, "email", v), { typ: "email", inputmode: "email", autocapitalize: "off" }))
+              ),
+              lesen
+                ? null
+                : h(
+                    "div",
+                    { class: "aktionen" },
+                    textlink("Kontakt entfernen", async () => {
+                      await speichere((x) => (x.kontakte = x.kontakte.filter((c) => c.id !== k.id)));
+                      zeichneKontakte();
+                    }, { pfeil: false, klasse: "textlink-warnung", symbolName: "loeschen" })
+                  )
+            )
+          )
+        : h("p", { class: "liste-leer" }, "Noch keine Kontakte."),
+      lesen
+        ? null
+        : h(
+            "div",
+            { class: "aktionen" },
+            textlink("Kontakt hinzufügen", async () => {
+              await speichere((x) => x.kontakte.push({ id: m.neueId(), name: "", beziehung: "", telefon: "", email: "" }));
+              zeichneKontakte();
+            }, { symbolName: "hinzufuegen", pfeil: false })
+          )
+    );
+  }
+  const kontaktSetzen = (x, kid, schluessel, v) => {
+    const k = x.kontakte.find((c) => c.id === kid);
+    if (k) k[schluessel] = v;
+  };
+  zeichneKontakte();
+
+  // ---------- Unterstützung und Organisation (zugeklappt) ----------
+  const unterstuetzungInhalt = h("div", { class: "formular" });
+  function zeichneUnterstuetzung() {
+    const x = m.person(tresor.daten(), id) || p;
+    const eigene = x.foerderschwerpunkte.filter((s) => !m.FOERDERSCHWERPUNKTE.includes(s));
+    const eigenFeld = eingabe("text", "", { placeholder: "Eigener Eintrag", autocomplete: "off", disabled: lesen, "aria-label": "Eigener Förderschwerpunkt" });
+    const eigenHinzu = async () => {
+      const v = eigenFeld.value.trim();
+      if (!v) return;
+      await speichere((q) => {
+        if (!q.foerderschwerpunkte.includes(v)) q.foerderschwerpunkte.push(v);
+      });
+      zeichneUnterstuetzung();
+    };
+    eigenFeld.addEventListener("keydown", (e) => e.key === "Enter" && (e.preventDefault(), eigenHinzu()));
+    const umschalten = async (s) => {
+      await speichere((q) => {
+        q.foerderschwerpunkte = q.foerderschwerpunkte.includes(s) ? q.foerderschwerpunkte.filter((t) => t !== s) : [...q.foerderschwerpunkte, s];
+      });
+      zeichneUnterstuetzung();
+    };
+    ersetze(
+      unterstuetzungInhalt,
+      schalter("Förderbedarf", x.foerderbedarf, async (an) => {
+        await speichere((q) => (q.foerderbedarf = an));
+        zeichneUnterstuetzung();
+      }, { gesperrt: lesen }),
+      x.foerderbedarf || x.foerderschwerpunkte.length
+        ? h(
+            "div",
+            { class: "feld" },
+            h("span", { class: "feld-name" }, "Förderschwerpunkte"),
+            h(
+              "div",
+              { class: "chips chips-klein" },
+              [...m.FOERDERSCHWERPUNKTE, ...eigene].map((s) =>
+                h("button", { type: "button", class: "chip", "aria-pressed": String(x.foerderschwerpunkte.includes(s)), disabled: lesen, onclick: () => umschalten(s) }, s)
+              )
+            ),
+            lesen ? null : h("div", { class: "eingabe-mit-knopf" }, eigenFeld, h("button", { type: "button", class: "chip", onclick: eigenHinzu }, "Hinzufügen"))
+          )
+        : null,
+      schalter("Schulbegleitung", x.schulbegleitung, async (an) => {
+        await speichere((q) => (q.schulbegleitung = an));
+        zeichneUnterstuetzung();
+      }, { gesperrt: lesen }),
+      x.schulbegleitung ? feld("Name der Schulbegleitung (optional)", textFeld(x.schulbegleitungName, (q, v) => (q.schulbegleitungName = v))) : null,
+      schalter("DaZ (Deutsch als Zweitsprache)", x.daz, (an) => speichere((q) => (q.daz = an)), { gesperrt: lesen }),
+      feld("Ticket", textFeld(x.ticket, (q, v) => (q.ticket = v), { placeholder: "z. B. Ticketnummer oder Hinweis" })),
+      feld("Notiz", textFeld(x.notiz, (q, v) => (q.notiz = v), { mehrzeilig: true }))
+    );
+  }
+  zeichneUnterstuetzung();
+
+  const zuklappbar = (titelText, unter, inhalt) =>
+    h(
+      "details",
+      { class: "karte zuklapp" },
+      h("summary", {}, h("span", { class: "zuklapp-titel" }, h("span", { class: "kicker" }, unter), h("span", { class: "titel-klein" }, titelText)), h("span", { class: "zuklapp-hinweis" }, "Antippen zum Öffnen"), symbol("unten")),
+      inhalt
+    );
+
+  anhaengen(ziel, 
+    h("div", { class: "raster" }, grunddaten, kurseKarte),
+    zuklappbar("Kontakt", "Kontaktdaten", kontaktInhalt),
+    zuklappbar("Unterstützung und Organisation", "Sensible Angaben", unterstuetzungInhalt),
+    h(
+      "section",
+      { class: "karte" },
+      ueberschrift("Bald", "Noten, Bewertungen, Beobachtungen", "h2"),
+      h("div", { class: "platzhalter-flaeche" }, "Dieser Bereich folgt bald.")
+    )
+  );
+}

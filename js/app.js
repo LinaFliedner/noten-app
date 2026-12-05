@@ -12,6 +12,7 @@ import { starteUpdates } from "./funktionen/updates.js";
 import { registriereErinnerung, zeigeFaelligeErinnerungen } from "./funktionen/erinnerungen.js";
 import { wochensicherungFaellig, sicherungsKnopf, SPEICHER_TIPP } from "./funktionen/wochensicherung.js";
 import { zeigeInstallHinweis } from "./funktionen/installhinweis.js";
+import { schuljahrAnlegen } from "./ansichten/schuljahr.js";
 
 const wurzel = document.getElementById("app");
 
@@ -39,6 +40,11 @@ async function nachEntsperren({ ersterStart = false } = {}) {
   }
   zeigeHauptrahmen(wurzel);
   dauerhaftenSpeicherAnfordern();
+  // Noch kein Schuljahr (erster Start oder erstes Öffnen nach dem Update): freundlich durch das Anlegen führen.
+  if (!tresor.daten().schuljahre.length) {
+    schuljahrAnlegen({ erstes: true });
+    return;
+  }
   if (!ersterStart) await zeigeFaelligeErinnerungen();
 }
 

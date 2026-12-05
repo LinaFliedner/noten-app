@@ -1,11 +1,15 @@
 // Alle Auswahl-, Bearbeitungs- und Bestätigungsfenster laufen über dieses Modul.
 // Schließen über ×, Tippen daneben oder Esc. Die Seite darunter bleibt stehen.
-import { h, ueberschrift } from "./dom.js";
+import { h, ueberschrift, anhaengen } from "./dom.js";
 import { symbol } from "./symbole.js";
 
 const stapel = [];
 
-export function oeffnePopup({ kicker = "", titel = "", breit = false, beimSchliessen = null } = {}) {
+/**
+ * anker: Element, neben dem das Pop-up erscheinen soll (z. B. ein Stundenplan-Feld).
+ * Auf dem iPad hochkant kommt es trotzdem als Blatt von unten.
+ */
+export function oeffnePopup({ kicker = "", titel = "", breit = false, beimSchliessen = null, anker = null } = {}) {
   const koerper = h("div", { class: "popup-koerper" });
   const fuss = h("div", { class: "popup-fuss" });
   const kopfInhalt = h("div", {});
@@ -47,9 +51,25 @@ export function oeffnePopup({ kicker = "", titel = "", breit = false, beimSchlie
   stapel.push(eintrag);
   document.documentElement.classList.add("popup-offen");
   document.body.append(hintergrund);
+  if (anker && !window.matchMedia("(max-width: 834px) and (orientation: portrait)").matches) verankern(hintergrund, fenster, anker);
   fenster.focus({ preventScroll: true });
 
   return { koerper, fuss, fenster, schliessen, setzeTitel, istOffen: () => !geschlossen };
+}
+
+function verankern(hintergrund, fenster, anker) {
+  hintergrund.classList.add("popup-verankert");
+  fenster.classList.add("popup-klein");
+  const r = anker.getBoundingClientRect();
+  const platz = 12;
+  const breite = fenster.offsetWidth;
+  const hoehe = fenster.offsetHeight;
+  let links = r.right + platz;
+  if (links + breite > window.innerWidth - platz) links = r.left - breite - platz;
+  if (links < platz) links = Math.max(platz, Math.min(r.left, window.innerWidth - breite - platz));
+  let oben = Math.min(Math.max(platz, r.top), window.innerHeight - hoehe - platz);
+  fenster.style.left = `${links}px`;
+  fenster.style.top = `${Math.max(platz, oben)}px`;
 }
 
 export function schliesseAllePopups() {
@@ -88,4 +108,31 @@ export function dauerMeldung(inhalt, klasse = "") {
   const el = h("div", { class: ("meldung " + klasse).trim() }, inhalt);
   bereich().append(el);
   return el;
+}
+
+/** Kleines Aktionsmenü („…“) neben einem Element. eintraege: [{ text, symbolName, warnung, aktion }] */
+export function aktionsMenue(anker, titel, eintraege) {
+  const popup = oeffnePopup({ kicker: "", titel, anker });
+  anhaengen(popup.koerper, 
+    h(
+      "div",
+      { class: "menue-liste" },
+      eintraege.filter(Boolean).map((e) =>
+        h(
+          "button",
+          {
+            type: "button",
+            class: "menue-eintrag" + (e.warnung ? " warnung" : ""),
+            onclick: () => {
+              popup.schliessen();
+              e.aktion();
+            },
+          },
+          e.symbolName ? symbol(e.symbolName) : null,
+          h("span", {}, e.text)
+        )
+      )
+    )
+  );
+  return popup;
 }

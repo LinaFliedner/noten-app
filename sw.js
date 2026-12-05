@@ -1,7 +1,7 @@
 // Offline-Helfer (Service Worker) der Noten-App.
 // Er speichert die Programmdateien auf dem Gerät, damit die App ohne Netz startet.
 // Er gilt nur für den Pfad /noten-app/ und fasst nur eigene Caches (Präfix „noten-app-“) an.
-// App-Version: 0.1.0
+// App-Version: 0.2.0
 // (Die Zeile oben wird von werkzeuge/version-erhoehen.sh mitgeändert, damit Browser das Update sicher bemerken.)
 
 importScripts("./js/version.js");
@@ -27,16 +27,23 @@ const DATEIEN = [
   "./js/kern/dom.js",
   "./js/kern/geraet.js",
   "./js/kern/popup.js",
+  "./js/kern/seite.js",
   "./js/kern/symbole.js",
   "./js/kern/zeit.js",
   "./js/speicher/format.js",
   "./js/speicher/idb.js",
   "./js/speicher/krypto.js",
+  "./js/speicher/modell.js",
+  "./js/speicher/namensliste.js",
   "./js/speicher/passkey.js",
   "./js/speicher/tresor.js",
+  "./js/speicher/unterricht.js",
   "./js/funktionen/autosperre.js",
   "./js/funktionen/erinnerungen.js",
   "./js/funktionen/installhinweis.js",
+  "./js/funktionen/kurszuordnung.js",
+  "./js/funktionen/loeschen.js",
+  "./js/funktionen/schuelerimport.js",
   "./js/funktionen/updates.js",
   "./js/funktionen/wiederherstellen.js",
   "./js/funktionen/wochensicherung.js",
@@ -44,8 +51,13 @@ const DATEIEN = [
   "./js/ansichten/einrichtung.js",
   "./js/ansichten/einstellungen.js",
   "./js/ansichten/hauptrahmen.js",
+  "./js/ansichten/kurse.js",
+  "./js/ansichten/schueler.js",
+  "./js/ansichten/schuljahr.js",
+  "./js/ansichten/schuljahrwahl.js",
   "./js/ansichten/sperre.js",
   "./js/ansichten/start.js",
+  "./js/ansichten/stundenplan.js",
 ];
 
 self.addEventListener("install", (ereignis) => {

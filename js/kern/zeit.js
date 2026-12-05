@@ -1,17 +1,21 @@
 // Alles rund um Datum und Uhrzeit. Die App fragt die aktuelle Zeit nur über jetzt() ab.
 // Zum Testen (nur auf dem eigenen Rechner, nie online) lässt sich ein Datum vorgeben:
 //   http://localhost:8765/noten-app/?testdatum=2026-12-04
+//   mit Uhrzeit: ?testdatum=2026-12-07&testzeit=10:15
 
 let versatz = 0;
 let testdatumAktiv = false;
 
 export function initTestdatum() {
   const lokal = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
-  const wert = new URLSearchParams(location.search).get("testdatum");
+  const parameter = new URLSearchParams(location.search);
+  const wert = parameter.get("testdatum");
+  const zeit = parameter.get("testzeit"); // z. B. 10:15 – nur zusammen mit testdatum
   if (!lokal || !wert || !/^\d{4}-\d{2}-\d{2}$/.test(wert)) return false;
   const [j, m, t] = wert.split("-").map(Number);
   const echt = new Date();
-  const ziel = new Date(j, m - 1, t, echt.getHours(), echt.getMinutes(), echt.getSeconds());
+  const [std, min] = zeit && /^\d{1,2}:\d{2}$/.test(zeit) ? zeit.split(":").map(Number) : [echt.getHours(), echt.getMinutes()];
+  const ziel = new Date(j, m - 1, t, std, min, echt.getSeconds());
   versatz = ziel.getTime() - echt.getTime();
   testdatumAktiv = true;
   return true;

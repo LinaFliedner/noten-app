@@ -259,7 +259,8 @@ h3.titel { font-size: 1.1rem; }
 .chip[aria-pressed="true"] { background: var(--butter); border-color: var(--butter-kante); color: var(--butter-dunkel); font-weight: 600; }
 
 /* ---------- Eingabefelder (für spätere Bereiche) ---------- */
-input[type="text"], input[type="search"], input[type="number"], input[type="date"], textarea, select {
+input[type="text"], input[type="search"], input[type="number"], input[type="date"], input[type="time"],
+input[type="tel"], input[type="email"], textarea, select {
   font: inherit;
   font-size: var(--groesse-eingabe);
   min-height: var(--tippflaeche);
@@ -568,6 +569,315 @@ body.verdeckt .popup-hintergrund,
 body.verdeckt .meldungen { visibility: hidden; }
 
 .noscript { padding: 24px; }
+
+/* =====================================================================
+   Grunddaten (Auftrag 2): Schuljahr, Kurse, Schüler, Stundenplan
+   ===================================================================== */
+
+/* ---------- Kursfarben: Fläche hell, Text dunkel ---------- */
+.kf-salbei   { --kf-flaeche: #e4f0e4; --kf-text: #36603f; --kf-kante: #c6ddc8; }
+.kf-minze    { --kf-flaeche: #dcf2ea; --kf-text: #22604c; --kf-kante: #b8e2d2; }
+.kf-petrol   { --kf-flaeche: #d9eef0; --kf-text: #1f5a62; --kf-kante: #b5dbe0; }
+.kf-himmel   { --kf-flaeche: #e3eef8; --kf-text: #2f5878; --kf-kante: #c5dbee; }
+.kf-blau     { --kf-flaeche: #e2e7f6; --kf-text: #34477e; --kf-kante: #c6d0ee; }
+.kf-lavendel { --kf-flaeche: #ede7f7; --kf-text: #574582; --kf-kante: #d8cdef; }
+.kf-flieder  { --kf-flaeche: #f5e6f3; --kf-text: #7a3a72; --kf-kante: #e8c9e3; }
+.kf-rose     { --kf-flaeche: #f9e4e7; --kf-text: #8f3445; --kf-kante: #efc4cc; }
+.kf-koralle  { --kf-flaeche: #fde3dc; --kf-text: #963b28; --kf-kante: #f5c3b5; }
+.kf-pfirsich { --kf-flaeche: #fbe9df; --kf-text: #8e4526; --kf-kante: #f1cdb9; }
+.kf-butter   { --kf-flaeche: #fdf4cc; --kf-text: #6f5a12; --kf-kante: #eedf9f; }
+.kf-sand     { --kf-flaeche: #f1ebe0; --kf-text: #5f5240; --kf-kante: #e0d5c2; }
+
+/* ---------- Seitenkopf mit Hauptaktion ---------- */
+.seitenkopf { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--a3) var(--a4); }
+.karten-kopf { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--a3); }
+.gruppen-titel {
+  font-family: var(--schrift-kicker); color: var(--terrakotta);
+  text-transform: uppercase; letter-spacing: 0.08em; font-size: 1.25rem;
+  margin-bottom: calc(-1 * var(--a3));
+}
+.titel-klein { font-family: var(--schrift-titel); font-size: 1.2rem; line-height: 1.7; }
+.knopf-warnung { --haupt: var(--rose); --haupt-hover: #f3d3d8; --haupt-text: var(--rose-dunkel); --haupt-kante: var(--rose-kante); }
+
+/* ---------- Formulare ---------- */
+.formular { display: flex; flex-direction: column; gap: var(--a3); min-width: 0; }
+.formular-zeile { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: var(--a3); }
+.feld { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.feld-name { font-size: var(--groesse-klein); color: var(--text-leise); font-weight: 600; }
+.chips-klein .chip { padding: 0 var(--a3); font-size: 14px; }
+.eingabe-mit-knopf { display: flex; gap: var(--a2); align-items: center; }
+input.ungueltig { border-color: var(--rose-dunkel); background: var(--rose); }
+.liste-eingabe { resize: vertical; overflow: auto; min-height: 160px; }
+
+/* Ein-/Aus-Schalter */
+.schalter-zeile {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--a4);
+  min-height: var(--tippflaeche); cursor: pointer; position: relative;
+}
+.schalter-zeile.gesperrt { cursor: default; opacity: 0.6; }
+.schalter-text { display: flex; flex-direction: column; }
+.schalter-zeile input { position: absolute; opacity: 0; pointer-events: none; }
+.schalter {
+  width: 50px; height: 30px; flex: none; border-radius: 999px;
+  background: var(--kante-stark); position: relative; transition: background 0.15s;
+}
+.schalter::after {
+  content: ""; position: absolute; top: 3px; left: 3px;
+  width: 24px; height: 24px; border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2); transition: transform 0.15s;
+}
+.schalter-zeile input:checked + .schalter { background: var(--salbei-dunkel); }
+.schalter-zeile input:checked + .schalter::after { transform: translateX(20px); }
+.schalter-zeile input:focus-visible + .schalter { outline: 2px solid var(--himmel-dunkel); outline-offset: 2px; }
+
+/* Suche und Filter */
+.suchzeile { position: relative; display: flex; align-items: center; }
+.suchzeile .symbol { position: absolute; left: 12px; width: 18px; height: 18px; color: var(--text-sehr-leise); pointer-events: none; }
+.suchzeile input { padding-left: 38px; font-size: 15px; }
+.filterzeile { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: var(--a2); }
+
+/* ---------- Archiv ---------- */
+.archiv-band {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--a2) var(--a3);
+  padding: 4px var(--a2) 4px var(--a4);
+  border: 1px dashed var(--kante-stark); border-radius: var(--radius-klein);
+  background: repeating-linear-gradient(-45deg, #f4f1ea, #f4f1ea 8px, #efebe2 8px, #efebe2 16px);
+  color: var(--text-leise); font-size: 14px;
+}
+.archiv-band .symbol { width: 18px; height: 18px; }
+.archiv-band .textlink { margin-left: auto; }
+
+/* Schuljahr oben in der Seitenleiste */
+.schuljahr-bereich { padding: 0 var(--a1) var(--a3); }
+.schuljahr-kasten {
+  display: flex; flex-direction: column; align-items: flex-start; width: 100%;
+  min-height: var(--tippflaeche); padding: 6px var(--a3);
+  border: 1px solid var(--kante); border-radius: 12px; background: var(--karte);
+  text-align: left; text-decoration: none; color: var(--text); cursor: pointer;
+}
+.schuljahr-kasten.archiviert { background: #f4f1ea; border-style: dashed; }
+.schuljahr-kicker { font-family: var(--schrift-kicker); color: var(--terrakotta); text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.95rem; line-height: 1.1; }
+.schuljahr-name { display: flex; align-items: center; gap: 4px; font-weight: 600; }
+.schuljahr-name .symbol { width: 16px; height: 16px; color: var(--text-leise); }
+
+.auswahl-liste > li { padding: 0; }
+.auswahl-zeile {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--a3);
+  width: 100%; min-height: var(--tippflaeche); padding: var(--a2) var(--a2);
+  background: none; border: none; border-radius: var(--radius-klein); cursor: pointer; text-align: left;
+}
+.auswahl-zeile:hover { background: rgba(0, 0, 0, 0.035); }
+.auswahl-zeile[aria-current="true"] { background: var(--butter); color: var(--butter-dunkel); font-weight: 600; }
+
+/* Aktionsmenü („…“) */
+.menue-liste { display: flex; flex-direction: column; }
+.menue-eintrag {
+  display: flex; align-items: center; gap: var(--a3);
+  min-height: var(--tippflaeche); padding: 0 var(--a2);
+  border: none; background: none; border-radius: var(--radius-klein); cursor: pointer; text-align: left;
+}
+.menue-eintrag:hover { background: rgba(0, 0, 0, 0.04); }
+.menue-eintrag .symbol { width: 20px; height: 20px; }
+.menue-eintrag.warnung { color: var(--rose-dunkel); }
+
+/* Pop-up neben einem Element (z. B. Stundenplan-Feld) */
+.popup-hintergrund.popup-verankert { display: block; background: rgba(40, 35, 25, 0.12); padding: 0; }
+.popup-verankert .popup { position: fixed; width: auto; min-width: 260px; max-width: 380px; max-height: calc(100dvh - 24px); }
+.popup.popup-klein { padding: var(--a4); gap: var(--a3); }
+
+/* ---------- Schuljahr ---------- */
+.raster-liste .pause-zeile {
+  min-height: 0; padding: 2px 0; border-bottom: none;
+  color: var(--text-sehr-leise); font-size: 12px; justify-content: center;
+}
+.raster-eingabe { display: flex; flex-direction: column; gap: var(--a2); }
+.raster-eingabe-zeile { display: grid; grid-template-columns: 32px 1fr auto 1fr; align-items: center; gap: var(--a2); }
+.raster-nr { font-weight: 600; color: var(--text-leise); }
+.schritte-liste { margin: 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: 4px; }
+
+/* ---------- Kurse ---------- */
+.kurs-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: var(--a4); align-items: stretch; }
+.kurs-karte {
+  display: flex; flex-direction: column; gap: 4px;
+  padding: var(--a4) var(--a5);
+  border-radius: var(--radius); border: 1px solid var(--kf-kante);
+  background: var(--kf-flaeche); color: var(--kf-text);
+  text-decoration: none; box-shadow: var(--schatten);
+  min-height: 130px;
+}
+.kurs-karte:hover { filter: brightness(0.985); }
+.kurs-karte-name { font-size: 18px; font-weight: 700; }
+.kurs-karte-art { font-size: 14px; }
+.kurs-karte-fuss { margin-top: auto; padding-top: var(--a2); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px var(--a3); font-size: 13px; opacity: 0.9; }
+
+.kurs-kopf { background: var(--kf-flaeche); border-color: var(--kf-kante); }
+.kurs-kopf .titel { color: var(--kf-text); }
+.kurs-kopf .kicker { color: var(--kf-text); opacity: 0.85; }
+.kurs-kopf-oben { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--a3); }
+.kurs-zeiten { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--a2); color: var(--kf-text); }
+.kurs-zeiten .symbol { width: 18px; height: 18px; }
+.kurs-notiz { white-space: pre-wrap; font-size: 14px; color: var(--text-leise); }
+
+.kurs-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: var(--tippflaeche); padding: 0 var(--a4);
+  border-radius: 999px; border: 1px solid var(--kf-kante);
+  background: var(--kf-flaeche); color: var(--kf-text);
+  font-weight: 600; text-decoration: none; cursor: pointer;
+}
+.kurs-chip .symbol { width: 18px; height: 18px; stroke-width: 2.2; }
+.kurs-chip[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--kf-text); }
+.kurs-chip-zusatz { font-weight: 400; font-size: 13px; }
+
+.farb-auswahl { display: grid; grid-template-columns: repeat(auto-fill, 44px); gap: var(--a2); }
+.farbfeld {
+  width: 44px; height: 44px; border-radius: 12px; position: relative;
+  border: 1.5px solid var(--kf-kante); background: var(--kf-flaeche); color: var(--kf-text);
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.farbfeld[aria-pressed="true"] { border-color: var(--kf-text); box-shadow: 0 0 0 2px var(--kf-text); }
+.farbfeld .symbol { stroke-width: 2.4; }
+.farbfeld.vergeben::after {
+  content: ""; position: absolute; right: 4px; top: 4px;
+  width: 7px; height: 7px; border-radius: 50%; background: var(--kf-text); opacity: 0.55;
+}
+
+/* ---------- Personenlisten ---------- */
+.personen-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.personen-liste > li {
+  display: flex; align-items: center; gap: var(--a2);
+  min-height: var(--tippflaeche);
+  border-bottom: 1px dashed var(--kante);
+}
+.personen-liste > li:last-child { border-bottom: none; }
+.personen-liste > li.liste-leer { border-bottom: none; }
+.person-link {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--a2);
+  min-height: var(--tippflaeche); padding: var(--a1) var(--a2);
+  color: var(--text); text-decoration: none; border-radius: var(--radius-klein);
+}
+.person-link:hover { background: rgba(0, 0, 0, 0.03); }
+.person-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.person-name strong { font-weight: 600; }
+.auswahl .person-name { flex: 1; padding-left: var(--a2); }
+.klassen-marke {
+  margin-left: auto; flex: none;
+  font-size: 12px; padding: 2px 8px; border-radius: 999px;
+  background: var(--papier); border: 1px solid var(--kante); color: var(--text-leise);
+}
+.auswahl .klassen-marke { margin-left: 0; }
+.hinweis-punkt { width: 8px; height: 8px; border-radius: 50%; background: var(--text-sehr-leise); flex: none; }
+.im-kurs .person-name { color: var(--text-leise); }
+.im-kurs-marke { display: inline-flex; align-items: center; gap: 4px; padding: 0 var(--a3); min-height: var(--tippflaeche); color: var(--salbei-dunkel); font-size: 14px; }
+.im-kurs-marke .symbol { width: 18px; height: 18px; stroke-width: 2.2; }
+.personen-liste .chip { display: inline-flex; align-items: center; gap: 4px; }
+.personen-liste .chip .symbol { width: 18px; height: 18px; }
+
+select.belegung { width: auto; min-width: 128px; flex: none; }
+select.belegung.fehlt { border-style: dashed; color: var(--text-sehr-leise); background: var(--papier); }
+
+/* ---------- Schülerseite ---------- */
+.gespeichert-marke { font-size: 13px; color: var(--salbei-dunkel); opacity: 0; transition: opacity 0.2s; }
+.gespeichert-marke.sichtbar { opacity: 1; }
+details.zuklapp { gap: 0; }
+details.zuklapp > summary {
+  list-style: none; cursor: pointer;
+  display: flex; align-items: center; gap: var(--a3);
+  min-height: var(--tippflaeche);
+}
+details.zuklapp > summary::-webkit-details-marker { display: none; }
+.zuklapp-titel { display: flex; flex-direction: column; }
+.zuklapp-titel .kicker { font-size: 1rem; }
+.zuklapp-hinweis { margin-left: auto; font-size: 13px; color: var(--text-sehr-leise); }
+details.zuklapp > summary .symbol { transition: transform 0.15s; color: var(--text-leise); }
+details.zuklapp[open] > summary .symbol { transform: rotate(180deg); }
+details.zuklapp[open] > summary .zuklapp-hinweis { display: none; }
+details.zuklapp[open] > summary { margin-bottom: var(--a4); padding-bottom: var(--a3); border-bottom: 1px dashed var(--kante-stark); }
+.kontakt-karte {
+  display: flex; flex-direction: column; gap: var(--a2);
+  padding: var(--a3); border: 1px solid var(--kante); border-radius: var(--radius-klein); background: var(--papier);
+}
+.doppelt-hinweis .formular { gap: var(--a2); }
+
+/* ---------- Listen-Import: Vorschau ---------- */
+.tabelle-rahmen { overflow-x: auto; border: 1px solid var(--kante); border-radius: var(--radius-klein); max-height: 50dvh; overflow-y: auto; }
+.vorschau-tabelle { width: 100%; border-collapse: collapse; font-size: 14px; }
+.vorschau-tabelle th {
+  position: sticky; top: 0; z-index: 1; background: var(--papier);
+  text-align: left; font-size: 12px; color: var(--text-leise); font-weight: 600;
+  padding: 6px 6px; border-bottom: 1px solid var(--kante);
+}
+.vorschau-tabelle td { padding: 4px 4px; border-bottom: 1px dashed var(--kante); vertical-align: middle; }
+.vorschau-tabelle input[type="text"] { min-width: 110px; padding: 8px 8px; }
+.vorschau-tabelle .spalte-klasse input { min-width: 64px; width: 72px; }
+.vorschau-tabelle .spalte-datum input { min-width: 104px; width: 112px; }
+.vorschau-tabelle .spalte-haken { width: 44px; padding-left: 8px; }
+.vorschau-tabelle .spalte-tauschen { width: 44px; }
+.vorschau-tabelle .spalte-status { min-width: 120px; }
+.vorschau-tabelle select { font-size: 12px; padding: 6px 8px; }
+.vorschau-tabelle tr.abgewaehlt td:not(.spalte-haken) { opacity: 0.4; }
+
+/* ---------- Stundenplan ---------- */
+.plan-leiste { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--a2) var(--a4); }
+.karte-raster { padding: var(--a4); overflow-x: auto; }
+.wochenraster {
+  display: grid;
+  grid-template-columns: 66px repeat(5, minmax(92px, 1fr));
+  gap: 6px;
+  min-width: 560px;
+}
+.wr-ecke { }
+.wr-tag { text-align: center; font-weight: 600; font-size: 14px; padding-bottom: var(--a1); color: var(--text-leise); }
+.wr-tag-kurz { display: none; }
+.wr-zeit {
+  display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
+  font-size: 12px; color: var(--text-leise); line-height: 1.25; padding-left: 2px;
+}
+.wr-zeit strong { font-size: 14px; color: var(--text); }
+.nach-pause { margin-top: 12px; }
+.plan-feld {
+  min-height: 58px; padding: 6px 8px;
+  border: 1.5px dashed var(--kante); border-radius: 12px;
+  background: transparent; cursor: pointer;
+  display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 2px;
+  text-align: left; position: relative;
+}
+.plan-feld:not(.belegt):hover:not(:disabled) { background: rgba(0, 0, 0, 0.025); }
+.plan-feld.belegt:hover:not(:disabled) { filter: brightness(0.98); }
+.plan-feld:disabled { opacity: 1; }
+.plan-feld.belegt {
+  border: 1px solid var(--kf-kante); background: var(--kf-flaeche); color: var(--kf-text);
+}
+.plan-feld-name { font-weight: 600; font-size: 14px; line-height: 1.25; overflow-wrap: anywhere; }
+.plan-feld-zusatz { font-size: 11px; opacity: 0.8; }
+/* Doppelstunden: zwei Felder werden zu einem Block verbunden */
+.plan-feld.verbunden-unten { border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom-color: transparent; margin-bottom: -7px; padding-bottom: 13px; z-index: 1; }
+.plan-feld.verbunden-oben { border-top-left-radius: 0; border-top-right-radius: 0; border-top-color: transparent; }
+@media (max-width: 700px) {
+  .wochenraster { grid-template-columns: 52px repeat(5, minmax(64px, 1fr)); min-width: 420px; }
+  .wr-tag-lang { display: none; }
+  .wr-tag-kurz { display: inline; }
+  .plan-feld-name { font-size: 12px; }
+}
+
+/* ---------- Startseite „Heute“ ---------- */
+.heute-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--a2); }
+.heute-stunde {
+  display: flex; align-items: center; gap: var(--a3);
+  min-height: 52px; padding: var(--a2) var(--a4);
+  border-radius: var(--radius-klein); border: 1px solid var(--kf-kante);
+  background: var(--kf-flaeche); color: var(--kf-text); text-decoration: none;
+}
+.heute-stunde.vorbei { opacity: 0.55; }
+.heute-stunde.jetzt { box-shadow: 0 0 0 2px var(--kf-text); }
+.heute-zeit { display: flex; flex-direction: column; font-size: 12px; min-width: 92px; line-height: 1.3; }
+.heute-zeit strong { font-size: 14px; }
+.heute-kurs { font-weight: 600; flex: 1; }
+.jetzt-marke {
+  font-family: var(--schrift-kicker); text-transform: uppercase; letter-spacing: 0.08em;
+  background: var(--textmarker); color: var(--text); padding: 0 10px; border-radius: 999px; font-size: 1rem;
+}
+.heute-frei { font-size: 17px; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

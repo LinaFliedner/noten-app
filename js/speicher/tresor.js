@@ -276,7 +276,8 @@ async function sicherungspunktSpeichern(paket, grund) {
   for (const alt of liste.slice(MAX_SICHERUNGSPUNKTE)) await db.loesche("sicherungspunkte", alt.id);
 }
 
-async function sicherungspunktAnlegen(grund) {
+/** Legt einen Sicherungspunkt mit dem aktuellen Stand an (z. B. vor dem Löschen). */
+export async function sicherungspunktAnlegen(grund) {
   pruefeEntsperrt();
   await sicherungspunktSpeichern(await datenPaket(datenschluessel, zustand), grund);
 }

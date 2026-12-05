@@ -1,0 +1,445 @@
+// Kurse: Übersicht (#/kurse), Kursseite (#/kurse/<id>), Kurs anlegen und bearbeiten.
+import { h, ersetze, ueberschrift, knopfHaupt, textlink, hinweis, feld, eingabe, hakenZeile, chipAuswahl, anhaengen } from "../kern/dom.js";
+import { symbol } from "../kern/symbole.js";
+import { oeffnePopup, meldung, aktionsMenue } from "../kern/popup.js";
+import { jetzt } from "../kern/zeit.js";
+import { protokolliere } from "../kern/geraet.js";
+import * as tresor from "../speicher/tresor.js";
+import * as m from "../speicher/modell.js";
+import { unterrichtszeiten } from "../speicher/unterricht.js";
+import { angezeigtesSchuljahr, nurLesen } from "./schuljahrwahl.js";
+import { schuelerHinzufuegenPopup } from "../funktionen/kurszuordnung.js";
+import { kursLoeschenPopup } from "../funktionen/loeschen.js";
+import { neuZeichnenAnOrt } from "../kern/seite.js";
+
+const heuteIso = () => m.isoDatum(jetzt());
+
+/** Hinweis „Zuerst ein Schuljahr anlegen“ für Seiten, die ein Schuljahr brauchen. */
+export function ohneSchuljahr(ziel, titel) {
+  anhaengen(ziel, 
+    ueberschrift("Noch kein Schuljahr", titel),
+    h(
+      "section",
+      { class: "karte karte-pastell-butter" },
+      h("p", {}, "Lege zuerst dein Schuljahr an. Danach kannst du hier loslegen."),
+      h("div", { class: "aktionen" }, knopfHaupt("Schuljahr anlegen", () => (location.hash = "#/schuljahr"), { symbolName: "hinzufuegen" }))
+    )
+  );
+}
+
+/** Kleiner neutraler Punkt für Personen mit sensiblen Angaben (nur, wenn in den Einstellungen eingeschaltet). */
+export function hinweisPunkt(z, p) {
+  return z.einstellungen.hinweisPunkt && m.hatSensibleAngaben(p) ? h("span", { class: "hinweis-punkt", title: "Hinweis vorhanden", "aria-label": "Hinweis vorhanden" }) : null;
+}
+
+/** Kurs als Chip in Kursfarbe. */
+export function kursChip(k, { link = true, zusatz = "" } = {}) {
+  return h(
+    link ? "a" : "span",
+    { class: `kurs-chip kf-${k.farbe}`, href: link ? `#/kurse/${k.id}` : null },
+    h("span", {}, k.name),
+    zusatz ? h("span", { class: "kurs-chip-zusatz" }, zusatz) : null
+  );
+}
+
+export function zeigeKurse(ziel, { neuZeichnen, param }) {
+  const sj = angezeigtesSchuljahr();
+  if (!sj) return ohneSchuljahr(ziel, "Meine Kurse");
+  if (param) return kursSeite(ziel, param, neuZeichnen);
+
+  const z = tresor.daten();
+  const lesen = nurLesen();
+  const kurse = m.kurseSortiert(m.kurseImJahr(z, sj.id));
+
+  anhaengen(ziel, 
+    h(
+      "div",
+      { class: "seitenkopf" },
+      ueberschrift(`Schuljahr ${sj.name}`, "Meine Kurse"),
+      lesen ? null : knopfHaupt("Kurs", () => kursFormular({ sj, danach: (id) => (location.hash = `#/kurse/${id}`) }), { symbolName: "hinzufuegen" })
+    )
+  );
+
+  if (!kurse.length) {
+    anhaengen(ziel, 
+      h(
+        "section",
+        { class: "karte" },
+        h("p", {}, lesen ? "In diesem Schuljahr gab es keine Kurse." : "Du hast in diesem Schuljahr noch keine Kurse angelegt."),
+        lesen ? null : h("p", { class: "klein leise" }, "Tippe oben auf „Kurs“. Kurse aus dem Vorjahr kannst du dort übernehmen.")
+      )
+    );
+    return;
+  }
+
+  for (const gruppe of ["Sek I", "Sek II"]) {
+    const liste = kurse.filter((k) => m.stufe(k.jahrgang) === gruppe);
+    if (!liste.length) continue;
+    anhaengen(ziel, 
+      h("h2", { class: "gruppen-titel" }, gruppe),
+      h(
+        "div",
+        { class: "kurs-raster" },
+        liste.map((k) => {
+          const zeiten = unterrichtszeiten(z, k, heuteIso());
+          const anzahl = m.mitgliedschaften(z, k.id).length;
+          return h(
+            "a",
+            { class: `kurs-karte kf-${k.farbe}`, href: `#/kurse/${k.id}` },
+            h("span", { class: "kurs-karte-name" }, k.name),
+            h("span", { class: "kurs-karte-art" }, `${k.kursart} · Jahrgang ${k.jahrgang}`),
+            h(
+              "span",
+              { class: "kurs-karte-fuss" },
+              h("span", {}, anzahl === 1 ? "1 Schüler/in" : `${anzahl} Schüler/innen`),
+              h("span", {}, zeiten || "noch nicht im Stundenplan")
+            )
+          );
+        })
+      )
+    );
+  }
+}
+
+// =====================================================================
+// Kursseite
+// =====================================================================
+function kursSeite(ziel, id, neuZeichnen) {
+  const z = tresor.daten();
+  const k = m.kurs(z, id);
+  if (!k) {
+    anhaengen(ziel, ueberschrift("Kurse", "Nicht gefunden"), h("div", { class: "karte" }, h("p", {}, "Diesen Kurs gibt es nicht mehr."), h("div", { class: "aktionen" }, textlink("Zu allen Kursen", () => (location.hash = "#/kurse")))));
+    return;
+  }
+  const sj = m.schuljahr(z, k.schuljahr);
+  const lesen = sj.archiviert;
+  const sekII = m.istSekII(k);
+  const zeiten = unterrichtszeiten(z, k, heuteIso());
+  document.title = `${k.name} · Noten-App`;
+
+  anhaengen(ziel, 
+    h("div", { class: "aktionen" }, textlink("Alle Kurse", () => (location.hash = "#/kurse"), { symbolName: "zurueck", pfeil: false, klasse: "textlink-leise" })),
+    h(
+      "section",
+      { class: `karte kurs-kopf kf-${k.farbe}` },
+      h(
+        "div",
+        { class: "kurs-kopf-oben" },
+        ueberschrift(`${k.kursart} · Jahrgang ${k.jahrgang} · ${m.stufe(k.jahrgang)}`, k.name),
+        lesen ? null : h("button", { type: "button", class: "symbolknopf", "aria-label": "Kurs bearbeiten", onclick: () => kursFormular({ sj, kurs: k, danach: neuZeichnen }) }, symbol("bearbeiten"))
+      ),
+      h(
+        "p",
+        { class: "kurs-zeiten" },
+        symbol("stundenplan"),
+        h("span", {}, zeiten || "Noch keine Unterrichtszeiten."),
+        lesen ? null : textlink("im Stundenplan ändern", () => (location.hash = "#/stundenplan"), { klasse: "textlink-leise" })
+      ),
+      k.fach ? h("p", { class: "klein" }, `Fach: ${k.fach}`) : null,
+      k.notiz ? h("p", { class: "kurs-notiz" }, k.notiz) : null
+    )
+  );
+
+  // ---------- Schülerliste ----------
+  const mitglieder = m.mitgliedschaften(z, k.id)
+    .map((zu) => ({ zu, p: m.person(z, zu.person) }))
+    .filter((x) => x.p)
+    .sort((a, b) => a.p.nachname.localeCompare(b.p.nachname, "de") || a.p.vorname.localeCompare(b.p.vorname, "de"));
+  const klassen = new Set(mitglieder.map((x) => m.klasseVon(x.p, sj.id)));
+  const klasseZeigen = klassen.size > 1 || ["E-Kurs", "G-Kurs"].includes(k.kursart) || sekII;
+  const fehlend = sekII ? mitglieder.filter((x) => !x.zu.belegung).length : 0;
+
+  const liste = mitglieder.length
+    ? h(
+        "ul",
+        { class: "personen-liste" },
+        mitglieder.map(({ zu, p }) =>
+          h(
+            "li",
+            {},
+            h(
+              "a",
+              { class: "person-link", href: `#/schueler/${p.id}` },
+              h("span", { class: "person-name" }, h("strong", {}, p.nachname), p.vorname ? `, ${p.vorname}` : ""),
+              hinweisPunkt(z, p),
+              klasseZeigen && m.klasseVon(p, sj.id) ? h("span", { class: "klassen-marke" }, m.klasseVon(p, sj.id)) : null
+            ),
+            sekII ? belegungsAuswahl(zu, lesen, p) : null,
+            lesen
+              ? null
+              : h(
+                  "button",
+                  {
+                    type: "button",
+                    class: "symbolknopf",
+                    "aria-label": `Weitere Aktionen für ${m.anzeigeName(p)}`,
+                    onclick: (e) =>
+                      aktionsMenue(e.currentTarget, m.anzeigeName(p), [
+                        { text: "Schülerseite öffnen", symbolName: "person", aktion: () => (location.hash = `#/schueler/${p.id}`) },
+                        { text: "Aus dem Kurs entfernen", symbolName: "loeschen", warnung: true, aktion: () => entfernenPopup(k, p) },
+                      ]),
+                  },
+                  symbol("mehr")
+                )
+          )
+        )
+      )
+    : h("p", { class: "liste-leer" }, lesen ? "Keine Schülerinnen und Schüler." : "Noch niemand in diesem Kurs. Tippe auf „Schüler“.");
+
+  anhaengen(ziel, 
+    h(
+      "section",
+      { class: "karte" },
+      h(
+        "div",
+        { class: "karten-kopf" },
+        ueberschrift(`${mitglieder.length} im Kurs`, "Schülerinnen und Schüler", "h2"),
+        lesen ? null : knopfHaupt("Schüler", () => schuelerHinzufuegenPopup(k, { danach: neuZeichnenAnOrt }), { symbolName: "hinzufuegen" })
+      ),
+      sekII && fehlend
+        ? h("p", { class: "klein leise" }, `Belegung: bei ${fehlend === 1 ? "einer Person" : `${fehlend} Personen`} noch nicht festgelegt (gestrichelt markiert).`)
+        : null,
+      liste
+    )
+  );
+}
+
+function belegungsAuswahl(zu, lesen, p) {
+  const auswahl = h(
+    "select",
+    {
+      class: "belegung" + (zu.belegung ? "" : " fehlt"),
+      "aria-label": `Belegung von ${m.anzeigeName(p)}`,
+      disabled: lesen,
+      onchange: async (e) => {
+        const wert = e.target.value || null;
+        e.target.classList.toggle("fehlt", !wert);
+        try {
+          await tresor.aendern((d) => {
+            const eintrag = d.zugehoerigkeiten.find((x) => x.id === zu.id);
+            m.pruefeBeschreibbar(d, d.kurse.find((x) => x.id === eintrag.kurs).schuljahr);
+            eintrag.belegung = wert;
+          });
+        } catch (fehler) {
+          protokolliere("Belegung", fehler);
+          meldung("Das hat nicht geklappt.", { fehler: true });
+        }
+      },
+    },
+    h("option", { value: "" }, "Belegung …"),
+    m.BELEGUNGEN.map((b) => h("option", { value: b, selected: zu.belegung === b }, b))
+  );
+  return auswahl;
+}
+
+function entfernenPopup(k, p) {
+  const popup = oeffnePopup({ kicker: k.name, titel: "Aus dem Kurs entfernen?" });
+  anhaengen(popup.koerper, 
+    h("p", {}, `${m.anzeigeName(p)} wird aus dem Kurs ${k.name} entfernt.`),
+    hinweis("Die Person bleibt in der Schülerverwaltung erhalten. Spätere Bewertungen aus diesem Kurs bleiben ebenfalls erhalten.")
+  );
+  anhaengen(popup.fuss, 
+    knopfHaupt("Entfernen", async () => {
+      await tresor.aendern((d) => m.ausKursEntfernen(d, k.id, p.id, heuteIso()));
+      popup.schliessen();
+      meldung(`${m.anzeigeName(p)} wurde aus dem Kurs entfernt.`);
+      neuZeichnenAnOrt();
+    }),
+    textlink("Abbrechen", () => popup.schliessen(), { pfeil: false, klasse: "textlink-leise" })
+  );
+}
+
+// =====================================================================
+// Kurs anlegen / bearbeiten
+// =====================================================================
+export function farbAuswahl(z, sjId, wert, beiWahl, eigeneId = null) {
+  const vergeben = new Set(m.kurseImJahr(z, sjId).filter((k) => k.id !== eigeneId).map((k) => k.farbe));
+  const gruppe = h("div", { class: "farb-auswahl", role: "group", "aria-label": "Kursfarbe" });
+  function zeichne(aktuell) {
+    gruppe.replaceChildren(
+      ...m.KURSFARBEN.map(([schluessel, name]) =>
+        h(
+          "button",
+          {
+            type: "button",
+            class: `farbfeld kf-${schluessel}` + (vergeben.has(schluessel) ? " vergeben" : ""),
+            "aria-pressed": String(schluessel === aktuell),
+            "aria-label": name + (vergeben.has(schluessel) ? " (schon vergeben)" : ""),
+            title: name + (vergeben.has(schluessel) ? " · schon vergeben" : ""),
+            onclick: () => {
+              zeichne(schluessel);
+              beiWahl(schluessel);
+            },
+          },
+          schluessel === aktuell ? symbol("haken") : null
+        )
+      )
+    );
+  }
+  zeichne(wert);
+  return gruppe;
+}
+
+/** Erste noch freie Farbe des Schuljahres. */
+function freieFarbe(z, sjId) {
+  const vergeben = new Set(m.kurseImJahr(z, sjId).map((k) => k.farbe));
+  return (m.KURSFARBEN.find(([f]) => !vergeben.has(f)) || m.KURSFARBEN[0])[0];
+}
+
+export function kursFormular({ sj, kurs = null, danach = () => {} }) {
+  const z = tresor.daten();
+  const popup = oeffnePopup({ kicker: `Schuljahr ${sj.name}`, titel: kurs ? "Kurs bearbeiten" : "Neuer Kurs" });
+  const archivKurse = m.kurseSortiert(z.kurse.filter((k) => m.schuljahr(z, k.schuljahr)?.archiviert));
+
+  function formular(start, vorlage = null) {
+    const w = { ...start };
+    const name = eingabe("text", w.name, { autocomplete: "off", placeholder: "z. B. 8A Englisch" });
+    const fach = eingabe("text", w.fach, { autocomplete: "off", placeholder: "z. B. Englisch" });
+    const notiz = h("textarea", { rows: "2", "data-wachsen": true, placeholder: "optional" });
+    notiz.value = w.notiz || "";
+    const stufenText = h("span", { class: "klein leise" });
+    const kursartBereich = h("div", {});
+    const status = h("p", { class: "klein fehlertext", role: "status" });
+    let schuelerUebernehmen = true;
+
+    function zeichneKursart() {
+      const sek = w.jahrgang ? m.stufe(w.jahrgang) : null;
+      stufenText.textContent = sek ? `→ ${sek}` : "";
+      if (sek && !m.KURSARTEN[sek].includes(w.kursart)) w.kursart = "";
+      kursartBereich.replaceChildren(
+        sek ? feld("Kursart", chipAuswahl(m.KURSARTEN[sek], w.kursart, (v) => (w.kursart = v), { beschriftung: "Kursart" })) : h("p", { class: "klein leise" }, "Wähle zuerst den Jahrgang, dann die Kursart.")
+      );
+    }
+
+    const fachChips = m.faecher(z).length
+      ? h("div", { class: "chips chips-klein" }, m.faecher(z).map((f) => h("button", { type: "button", class: "chip", onclick: () => (fach.value = f) }, f)))
+      : null;
+
+    const anzahlVorlage = vorlage ? m.mitgliedschaften(z, vorlage.id).length : 0;
+    ersetze(
+      popup.koerper,
+      vorlage ? hinweis(`Übernommen aus ${vorlage.name} (${m.schuljahr(z, vorlage.schuljahr).name}). Der alte Kurs bleibt unverändert im Archiv.`) : null,
+      h(
+        "div",
+        { class: "formular" },
+        feld("Name", name, "So erscheint der Kurs überall."),
+        feld("Fach", fach),
+        fachChips,
+        h(
+          "div",
+          { class: "feld" },
+          h("span", { class: "feld-name" }, "Jahrgangsstufe ", stufenText),
+          chipAuswahl(m.JAHRGAENGE, w.jahrgang, (v) => {
+            w.jahrgang = v;
+            zeichneKursart();
+          }, { beschriftung: "Jahrgangsstufe" })
+        ),
+        kursartBereich,
+        h("div", { class: "feld" }, h("span", { class: "feld-name" }, "Kursfarbe"), farbAuswahl(z, sj.id, w.farbe, (f) => (w.farbe = f), kurs && kurs.id), h("span", { class: "klein leise" }, "Ein kleiner Punkt zeigt: Diese Farbe hat schon ein anderer Kurs.")),
+        feld("Notiz", notiz)
+      ),
+      vorlage && anzahlVorlage
+        ? (() => {
+            const haken = hakenZeile(`Schülerliste übernehmen (${anzahlVorlage} Personen)`, (an) => (schuelerUebernehmen = an));
+            haken.querySelector("input").checked = true;
+            return haken;
+          })()
+        : null,
+      status
+    );
+    zeichneKursart();
+
+    ersetze(popup.fuss, 
+      knopfHaupt(kurs ? "Speichern" : "Kurs anlegen", async () => {
+        w.name = name.value.trim();
+        w.fach = fach.value.trim();
+        w.notiz = notiz.value.trim();
+        if (!w.name) return (status.textContent = "Bitte gib einen Namen ein.");
+        if (!w.jahrgang) return (status.textContent = "Bitte wähle die Jahrgangsstufe.");
+        if (!w.kursart) return (status.textContent = "Bitte wähle die Kursart.");
+        const id = kurs ? kurs.id : m.neueId();
+        try {
+          await tresor.aendern((d) => {
+            m.pruefeBeschreibbar(d, sj.id);
+            const felder = { name: w.name, fach: w.fach, jahrgang: w.jahrgang, kursart: w.kursart, farbe: w.farbe, notiz: w.notiz };
+            if (kurs) {
+              Object.assign(d.kurse.find((k) => k.id === kurs.id), felder);
+              return;
+            }
+            d.kurse.push({ id, schuljahr: sj.id, ...felder, vorgaenger: vorlage ? vorlage.id : null });
+            if (vorlage && schuelerUebernehmen) {
+              const beideSekII = m.istSekII(vorlage) && m.stufe(w.jahrgang) === "Sek II";
+              for (const zu of d.zugehoerigkeiten.filter((x) => x.kurs === vorlage.id && !x.bis))
+                m.inKursAufnehmen(d, id, zu.person, heuteIso(), beideSekII ? zu.belegung : undefined);
+            }
+          });
+        } catch (fehler) {
+          protokolliere("Kurs speichern", fehler);
+          status.textContent = "Das hat nicht geklappt. Bitte versuche es noch einmal.";
+          return;
+        }
+        popup.schliessen();
+        meldung(kurs ? "Gespeichert." : `Kurs ${w.name} angelegt.`);
+        danach(id);
+      }),
+      kurs
+        ? textlink("Kurs löschen", () => {
+            popup.schliessen();
+            kursLoeschenPopup(kurs, { danach: () => (location.hash = "#/kurse") });
+          }, { pfeil: false, klasse: "textlink-warnung", symbolName: "loeschen" })
+        : null,
+      !kurs && !vorlage && archivKurse.length ? textlink("Aus Vorjahr übernehmen", vorjahrWaehlen, { symbolName: "archiv", pfeil: false }) : null,
+      textlink("Abbrechen", () => popup.schliessen(), { pfeil: false, klasse: "textlink-leise" })
+    );
+    name.focus({ preventScroll: true });
+  }
+
+  function vorjahrWaehlen() {
+    popup.setzeTitel(`Schuljahr ${sj.name}`, "Aus Vorjahr übernehmen");
+    const nachJahr = new Map();
+    for (const k of archivKurse) {
+      if (!nachJahr.has(k.schuljahr)) nachJahr.set(k.schuljahr, []);
+      nachJahr.get(k.schuljahr).push(k);
+    }
+    const jahre = [...nachJahr.keys()].map((id) => m.schuljahr(z, id)).sort((a, b) => b.beginn.localeCompare(a.beginn));
+    ersetze(
+      popup.koerper,
+      h("p", {}, "Wähle den Kurs aus dem Archiv. Fach, Kursart und Farbe werden übernommen, Jahrgang und Name eine Stufe höher vorgeschlagen."),
+      jahre.map((s) =>
+        h(
+          "div",
+          { class: "formular" },
+          h("span", { class: "feld-name" }, s.name),
+          h(
+            "div",
+            { class: "chips" },
+            nachJahr.get(s.id).map((k) =>
+              h(
+                "button",
+                {
+                  type: "button",
+                  class: `kurs-chip kf-${k.farbe}`,
+                  onclick: () => {
+                    const jg = m.naechsterJahrgang(k.jahrgang);
+                    popup.setzeTitel(`Schuljahr ${sj.name}`, "Neuer Kurs");
+                    formular({ name: m.naechsterKursname(k.name, k.jahrgang, jg), fach: k.fach, jahrgang: jg, kursart: m.stufe(jg) === m.stufe(k.jahrgang) ? k.kursart : "", farbe: k.farbe, notiz: k.notiz }, k);
+                  },
+                },
+                k.name
+              )
+            )
+          )
+        )
+      )
+    );
+    ersetze(popup.fuss, 
+      textlink("Zurück", () => {
+        popup.setzeTitel(`Schuljahr ${sj.name}`, "Neuer Kurs");
+        formular(leer());
+      }, { symbolName: "zurueck", pfeil: false, klasse: "textlink-leise" })
+    );
+  }
+
+  const leer = () => ({ name: "", fach: "", jahrgang: "", kursart: "", farbe: freieFarbe(z, sj.id), notiz: "" });
+  formular(kurs ? { ...kurs } : leer());
+}

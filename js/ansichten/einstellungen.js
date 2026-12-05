@@ -1,9 +1,10 @@
 // Einstellungen: Sicherheit, Sicherung, Speicherstatus, App-Version.
-import { h, ersetze, ueberschrift, knopfHaupt, textlink, hinweis } from "../kern/dom.js";
+import { h, ersetze, ueberschrift, knopfHaupt, textlink, hinweis, schalter, anhaengen } from "../kern/dom.js";
 import { oeffnePopup, meldung } from "../kern/popup.js";
 import { codefeld } from "./codefeld.js";
 import * as tresor from "../speicher/tresor.js";
 import { FORMAT_VERSION } from "../speicher/format.js";
+import { aktivesSchuljahr } from "../speicher/modell.js";
 import { passkeyMoeglich, passkeyFehlertext } from "../speicher/passkey.js";
 import { AUTO_SPERRE_STUFEN } from "../funktionen/autosperre.js";
 import { sicherungsKnopf, wochensicherungText, SPEICHER_TIPP } from "../funktionen/wochensicherung.js";
@@ -17,10 +18,21 @@ import {
   protokolliere,
 } from "../kern/geraet.js";
 
+function schuljahrKarte() {
+  const sj = aktivesSchuljahr(tresor.daten());
+  return h(
+    "section",
+    { class: "karte" },
+    ueberschrift("Schuljahr", sj ? sj.name : "Noch keines", "h2"),
+    h("p", { class: "klein leise" }, "Zeitraum, Ferien, freie Tage, Stundenraster und das Archiv früherer Schuljahre."),
+    h("div", { class: "aktionen" }, textlink("Schuljahr verwalten", () => (location.hash = "#/schuljahr")))
+  );
+}
+
 const zeile = (name, wert) => h("li", {}, h("span", {}, name), h("span", { class: "wert" }, wert));
 
 export async function zeigeEinstellungen(ziel, { neuZeichnen }) {
-  ziel.append(ueberschrift("Noten-App", "Einstellungen"));
+  anhaengen(ziel, ueberschrift("Noten-App", "Einstellungen"));
 
   const [hatPasskey, kannPasskey, punkte, zuletzt, dauerhaft] = await Promise.all([
     tresor.hatPasskey(),
@@ -75,6 +87,17 @@ export async function zeigeEinstellungen(ziel, { neuZeichnen }) {
       )
     ),
     h("div", { class: "aktionen" }, knopfHaupt("Jetzt sperren", () => tresor.sperren(), { symbolName: "schloss" }))
+  );
+
+  // ---------- Datenschutz in Listen ----------
+  const datenschutz = h(
+    "section",
+    { class: "karte" },
+    ueberschrift("Datenschutz", "Vor der Klasse", "h2"),
+    h("p", { class: "klein leise" }, "Sensible Angaben (Förderbedarf, Schulbegleitung, DaZ) und Kontakte erscheinen nie in Listen, Kursseiten oder später im Sitzplan. Auf der Schülerseite sind sie zugeklappt."),
+    schalter("Hinweis-Punkt in Listen", tresor.daten().einstellungen.hinweisPunkt, async (an) => {
+      await tresor.aendern((z) => void (z.einstellungen.hinweisPunkt = an));
+    }, { hilfe: "Zeigt einen kleinen neutralen Punkt neben Namen mit sensiblen Angaben – ohne zu verraten, welche." })
   );
 
   // ---------- Sicherung ----------
@@ -153,7 +176,7 @@ export async function zeigeEinstellungen(ziel, { neuZeichnen }) {
       : h("p", { class: "klein leise" }, "Hinweis: Auf dem Mac läuft die App in Safari. Die Daten hier sind getrennt von denen auf dem iPad gespeichert.")
   );
 
-  ziel.append(h("div", { class: "raster" }, sicherheit, sicherung), h("div", { class: "raster" }, sicherungspunkte, speicher));
+  anhaengen(ziel, h("div", { class: "raster" }, sicherheit, sicherung), h("div", { class: "raster" }, sicherungspunkte, speicher), h("div", { class: "raster" }, datenschutz, schuljahrKarte()));
 
   // ---------- Abläufe in Pop-ups ----------
   function codeAendern() {
@@ -227,7 +250,7 @@ export async function zeigeEinstellungen(ziel, { neuZeichnen }) {
           art: "hinweis-warm",
         })
       );
-      popup.fuss.append(knopfHaupt("Fertig", () => popup.schliessen()));
+      anhaengen(popup.fuss, knopfHaupt("Fertig", () => popup.schliessen()));
     }
 
     bestaetigen();
@@ -256,7 +279,7 @@ export async function zeigeEinstellungen(ziel, { neuZeichnen }) {
       },
       { symbolName: "finger", breit: true }
     );
-    popup.koerper.append(
+    anhaengen(popup.koerper, 
       h(
         "p",
         {},
@@ -271,11 +294,11 @@ export async function zeigeEinstellungen(ziel, { neuZeichnen }) {
 
   function passkeyEntfernen() {
     const popup = oeffnePopup({ kicker: "Sicherheit", titel: "Entfernen?" });
-    popup.koerper.append(
+    anhaengen(popup.koerper, 
       h("p", {}, "Die App lässt sich danach nur noch mit deinem Code entsperren. Deine Daten bleiben erhalten."),
       h("p", { class: "klein leise" }, "Den gespeicherten Passkey „Noten-App“ kannst du zusätzlich in den Einstellungen des iPads unter „Passwörter“ löschen.")
     );
-    popup.fuss.append(
+    anhaengen(popup.fuss, 
       knopfHaupt("Entfernen", async () => {
         await tresor.passkeyEntfernen();
         popup.schliessen();
@@ -290,7 +313,7 @@ export async function zeigeEinstellungen(ziel, { neuZeichnen }) {
     const d = new Date(punkt.zeit);
     const popup = oeffnePopup({ kicker: "Sicherungspunkt", titel: "Wiederherstellen?" });
     const status = h("p", { class: "klein fehlertext", role: "status" });
-    popup.koerper.append(
+    anhaengen(popup.koerper, 
       h("ul", { class: "liste" }, zeile("Sicherungspunkt", `${datumMitTag(d)}, ${uhrzeit(d)} Uhr`), zeile("Anlass", punkt.grund), zeile("App-Version", punkt.appVersion || "unbekannt")),
       hinweis("Die aktuellen Daten werden durch diesen Sicherungspunkt ersetzt. Vorher wird automatisch ein Sicherungspunkt angelegt.", { art: "hinweis-warm" }),
       status
@@ -308,6 +331,6 @@ export async function zeigeEinstellungen(ziel, { neuZeichnen }) {
         knopf.disabled = false;
       }
     }, { symbolName: "wiederherstellen" });
-    popup.fuss.append(knopf, textlink("Abbrechen", () => popup.schliessen(), { pfeil: false, klasse: "textlink-leise" }));
+    anhaengen(popup.fuss, knopf, textlink("Abbrechen", () => popup.schliessen(), { pfeil: false, klasse: "textlink-leise" }));
   }
 }
