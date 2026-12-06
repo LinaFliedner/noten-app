@@ -30,7 +30,7 @@ function herunterladen(datei) {
 }
 
 /** Gibt die Datei aus: auf dem iPad über das Teilen-Fenster, sonst als Download. */
-async function ausgeben(datei) {
+export async function ausgeben(datei) {
   if (istIpadOderIphone() && navigator.canShare && navigator.canShare({ files: [datei] })) {
     try {
       await navigator.share({ files: [datei] });

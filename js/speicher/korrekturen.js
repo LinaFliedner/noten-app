@@ -13,6 +13,7 @@
 // Durchschnitt und Notenspiegel kommen aus der zentralen Notenberechnung (noten.js).
 // ===================================================================
 import * as m from "./modell.js";
+import { freiAm } from "./tw.js";
 import * as n from "./noten.js";
 
 export const SCHLUESSEL_SEK1 = [
@@ -110,9 +111,8 @@ const plusTage = (iso, k) => {
 };
 
 /** Ist dieser Tag Ferien oder ein freier Tag (laut Schuljahr)? Wochenenden zählen als Arbeitstage. */
-function frei(sj, iso) {
-  if (!sj) return false;
-  return (sj.ferien || []).some((f) => f.von <= iso && iso <= f.bis) || (sj.freieTage || []).some((t) => t.datum === iso);
+function frei(z, sj, iso) {
+  return !!freiAm(z, sj, iso);
 }
 
 /**
@@ -125,7 +125,7 @@ export function termin(z, l, heute) {
   const sj = m.schuljahr(z, (m.kurs(z, l.kurs) || {}).schuljahr);
   const nochTage = Math.round((m.ausIso(r) - m.ausIso(heute)) / 86400000);
   let korrekturTage = 0;
-  for (let d = heute; d < r && korrekturTage < 400; d = plusTage(d, 1)) if (!frei(sj, d)) korrekturTage += 1;
+  for (let d = heute; d < r && korrekturTage < 400; d = plusTage(d, 1)) if (!frei(z, sj, d)) korrekturTage += 1;
   const f = fortschritt(z, l);
   const offen = f.offen + f.angefangen;
   return { rueckgabe: r, nochTage, ueberfaellig: nochTage < 0 && offen > 0 && !l.korrektur.abgeschlossen, heute: nochTage === 0, offen, korrekturTage, proTag: offen && korrekturTage ? Math.ceil(offen / korrekturTage) : null };

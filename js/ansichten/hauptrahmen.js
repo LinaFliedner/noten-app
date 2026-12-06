@@ -23,6 +23,7 @@ import { zeigeKorrekturen } from "./korrekturen.js";
 import { zeigeSitzregeln } from "./sitzregeln.js";
 import { zeigeSitzhistorie } from "./sitzhistorie.js";
 import { zeigeKlassenleitung } from "./klassenleitung.js";
+import { zeigeKalender } from "./kalender.js";
 import { meineKlassen } from "../speicher/klassen.js";
 import { editorOffen, editorAbmelden, darfVerlassen } from "../funktionen/entwurf.js";
 import { registriereZeichnen, seitenwechsel } from "../kern/seite.js";
@@ -36,7 +37,7 @@ import { schuljahrKasten, archivBand, beiSchuljahrWechsel } from "./schuljahrwah
 // Alle Seiten (Adresse → Ansicht). „nav“ = welcher Eintrag der Seitenleiste dabei hervorgehoben ist.
 export const BEREICHE = [
   { id: "start", name: "Startseite", ansicht: zeigeStart },
-  { id: "kalender", name: "Kalender", bald: "Der Kalender folgt mit Auftrag 11." },
+  { id: "kalender", name: "Kalender", ansicht: zeigeKalender },
   { id: "klassenleitung", name: "Klassenleitung", ansicht: zeigeKlassenleitung },
   { id: "kurse", name: "Kurse", ansicht: zeigeKurse },
   { id: "schnellbewertung", name: "Schnellbewertung", ansicht: zeigeSchnellbewertung },
@@ -136,7 +137,7 @@ function zeichneNavigation(aktiv) {
       "Unterricht",
       [
         eintrag("start", "#/start", "Startseite", "start"),
-        eintrag("kalender", "#/kalender", "Kalender", "kalender", { bald: true }),
+        eintrag("kalender", "#/kalender", "Kalender", "kalender"),
         // Klassenleitung: bei einer Klasse direkt deren Seite, bei mehreren die Klassen einzeln
         ...(() => {
           const klassen = sj ? meineKlassen(z, sj.id) : [];
@@ -167,6 +168,7 @@ function zeichneNavigation(aktiv) {
         eintrag("stundenplan", "#/stundenplan", "Stundenplan", "stundenplan"),
         eintrag("einstellungen/beobachtungen", "#/einstellungen/beobachtungen", "Beobachtungen", "beobachtungen"),
         eintrag("einstellungen/schnellbewertung", "#/einstellungen/schnellbewertung", "Schnellbewertung", "schnellbewertung"),
+        eintrag("einstellungen/teacherworkspace", "#/einstellungen/teacherworkspace", "Teacher Workspace", "verbindung"),
         eintrag("einstellungen", "#/einstellungen", "Sicherheit und Sicherung", "einstellungen"),
       ],
       true

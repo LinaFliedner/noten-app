@@ -1,0 +1,404 @@
+{
+  "format": "tw-noten-austausch",
+  "version": 1,
+  "richtung": "teacher-workspace->noten-app",
+  "erstellt": "2026-12-08T07:10:00+01:00",
+  "schuljahr": {
+    "id": "sj-tw-2026",
+    "name": "2026/27",
+    "start": "2026-08-12",
+    "ende": "2027-06-25",
+    "halbjahr2Start": "2027-02-01"
+  },
+  "stundenraster": [
+    {
+      "stunde": 1,
+      "von": "07:55",
+      "bis": "08:40"
+    },
+    {
+      "stunde": 2,
+      "von": "08:45",
+      "bis": "09:30"
+    },
+    {
+      "stunde": 3,
+      "von": "09:50",
+      "bis": "10:35"
+    },
+    {
+      "stunde": 4,
+      "von": "10:40",
+      "bis": "11:25"
+    },
+    {
+      "stunde": 5,
+      "von": "11:45",
+      "bis": "12:30"
+    },
+    {
+      "stunde": 6,
+      "von": "12:35",
+      "bis": "13:20"
+    },
+    {
+      "stunde": 7,
+      "von": "13:50",
+      "bis": "14:35"
+    },
+    {
+      "stunde": 8,
+      "von": "14:40",
+      "bis": "15:25"
+    }
+  ],
+  "kurse": [
+    {
+      "id": "kurs-tw-8a-en",
+      "name": "8A Englisch",
+      "fach": "Englisch",
+      "stufe": "8",
+      "farbe": "#AFC9E0",
+      "aktiv": true
+    },
+    {
+      "id": "kurs-tw-6c-ma",
+      "name": "6C Mathematik",
+      "fach": "Mathematik",
+      "stufe": "6",
+      "farbe": "#F4C7A1",
+      "aktiv": true
+    },
+    {
+      "id": "kurs-tw-q1-de",
+      "name": "Q1 Deutsch GK",
+      "fach": "Deutsch",
+      "stufe": "Q1",
+      "farbe": "#C9B8E8",
+      "aktiv": true
+    },
+    {
+      "id": "kurs-tw-9b-en",
+      "name": "9B Englisch",
+      "fach": "Englisch",
+      "stufe": "9",
+      "farbe": "#B9DFC3",
+      "aktiv": true
+    },
+    {
+      "id": "kurs-tw-ag",
+      "name": "Theater-AG",
+      "fach": "",
+      "stufe": "",
+      "farbe": "#F2E3A0",
+      "aktiv": true
+    }
+  ],
+  "stundenplaene": [
+    {
+      "id": "plan-tw-1",
+      "gueltigAb": "2026-08-12",
+      "eintraege": [
+        {
+          "wochentag": 1,
+          "stunde": 1,
+          "kursId": "kurs-tw-8a-en",
+          "raum": "204"
+        },
+        {
+          "wochentag": 1,
+          "stunde": 2,
+          "kursId": "kurs-tw-8a-en",
+          "raum": "204"
+        },
+        {
+          "wochentag": 1,
+          "stunde": 3,
+          "kursId": "kurs-tw-6c-ma",
+          "raum": "112"
+        },
+        {
+          "wochentag": 1,
+          "stunde": 5,
+          "kursId": "kurs-tw-q1-de",
+          "raum": "A 01"
+        },
+        {
+          "wochentag": 2,
+          "stunde": 3,
+          "kursId": "kurs-tw-9b-en",
+          "raum": "204"
+        },
+        {
+          "wochentag": 2,
+          "stunde": 4,
+          "kursId": "kurs-tw-9b-en",
+          "raum": "204"
+        },
+        {
+          "wochentag": 2,
+          "stunde": 6,
+          "kursId": "kurs-tw-6c-ma",
+          "raum": "112"
+        },
+        {
+          "wochentag": 3,
+          "stunde": 1,
+          "kursId": "kurs-tw-q1-de",
+          "raum": "A 01"
+        },
+        {
+          "wochentag": 3,
+          "stunde": 2,
+          "kursId": "kurs-tw-q1-de",
+          "raum": "A 01"
+        },
+        {
+          "wochentag": 3,
+          "stunde": 4,
+          "kursId": "kurs-tw-8a-en",
+          "raum": "204"
+        },
+        {
+          "wochentag": 4,
+          "stunde": 3,
+          "kursId": "kurs-tw-8a-en",
+          "raum": "204"
+        },
+        {
+          "wochentag": 4,
+          "stunde": 4,
+          "kursId": "kurs-tw-8a-en",
+          "raum": "204"
+        },
+        {
+          "wochentag": 4,
+          "stunde": 5,
+          "kursId": "kurs-tw-6c-ma",
+          "raum": "112"
+        },
+        {
+          "wochentag": 4,
+          "stunde": 7,
+          "kursId": "kurs-tw-ag",
+          "raum": "Aula"
+        },
+        {
+          "wochentag": 5,
+          "stunde": 2,
+          "kursId": "kurs-tw-9b-en",
+          "raum": "204"
+        },
+        {
+          "wochentag": 5,
+          "stunde": 3,
+          "kursId": "kurs-tw-q1-de",
+          "raum": "A 01"
+        }
+      ]
+    },
+    {
+      "id": "plan-tw-2",
+      "gueltigAb": "2027-02-01",
+      "eintraege": [
+        {
+          "wochentag": 1,
+          "stunde": 1,
+          "kursId": "kurs-tw-8a-en",
+          "raum": "204"
+        },
+        {
+          "wochentag": 1,
+          "stunde": 2,
+          "kursId": "kurs-tw-8a-en",
+          "raum": "204"
+        },
+        {
+          "wochentag": 2,
+          "stunde": 1,
+          "kursId": "kurs-tw-6c-ma",
+          "raum": "112"
+        },
+        {
+          "wochentag": 3,
+          "stunde": 3,
+          "kursId": "kurs-tw-q1-de",
+          "raum": "A 01"
+        },
+        {
+          "wochentag": 4,
+          "stunde": 2,
+          "kursId": "kurs-tw-9b-en",
+          "raum": "204"
+        }
+      ]
+    }
+  ],
+  "freieZeiten": [
+    {
+      "id": "frei-tw-herbst",
+      "art": "ferien",
+      "name": "Herbstferien",
+      "von": "2026-10-17",
+      "bis": "2026-10-31"
+    },
+    {
+      "id": "frei-tw-weihnacht",
+      "art": "ferien",
+      "name": "Weihnachtsferien",
+      "von": "2026-12-23",
+      "bis": "2027-01-06"
+    },
+    {
+      "id": "frei-tw-brueckentag",
+      "art": "beweglicherTag",
+      "name": "Beweglicher Ferientag",
+      "von": "2026-12-11",
+      "bis": "2026-12-11"
+    },
+    {
+      "id": "frei-tw-oster",
+      "art": "ferien",
+      "name": "Osterferien",
+      "von": "2027-03-22",
+      "bis": "2027-04-03"
+    },
+    {
+      "id": "frei-tw-paedtag",
+      "art": "sonstiges",
+      "name": "Pädagogischer Tag",
+      "von": "2027-02-15",
+      "bis": "2027-02-15"
+    }
+  ],
+  "termine": [
+    {
+      "id": "termin-tw-konferenz",
+      "titel": "Zeugniskonferenz",
+      "art": "konferenz",
+      "datum": "2027-01-20",
+      "ende": "2027-01-20",
+      "ganztaegig": false,
+      "von": "13:30",
+      "bis": "16:00",
+      "kursId": null,
+      "sperrt": false
+    },
+    {
+      "id": "termin-tw-est",
+      "titel": "Elternsprechtag",
+      "art": "elternsprechtag",
+      "datum": "2026-12-03",
+      "ende": "2026-12-03",
+      "ganztaegig": false,
+      "von": "15:00",
+      "bis": "19:00",
+      "kursId": null,
+      "sperrt": false
+    },
+    {
+      "id": "termin-tw-ausflug",
+      "titel": "Ausflug Weihnachtsmarkt",
+      "art": "ausflug",
+      "datum": "2026-12-17",
+      "ende": "2026-12-17",
+      "ganztaegig": true,
+      "von": "",
+      "bis": "",
+      "kursId": "kurs-tw-8a-en",
+      "sperrt": true
+    },
+    {
+      "id": "termin-tw-fortbildung",
+      "titel": "Fortbildung Digitale Medien",
+      "art": "veranstaltung",
+      "datum": "2026-12-14",
+      "ende": "2026-12-15",
+      "ganztaegig": true,
+      "von": "",
+      "bis": "",
+      "kursId": null,
+      "sperrt": false
+    },
+    {
+      "id": "termin-tw-fachkonferenz",
+      "titel": "Fachkonferenz Englisch",
+      "art": "konferenz",
+      "datum": "2026-12-10",
+      "ende": "2026-12-10",
+      "ganztaegig": false,
+      "von": "15:00",
+      "bis": "16:30",
+      "kursId": null,
+      "sperrt": false
+    }
+  ],
+  "ausfaelle": [
+    {
+      "id": "ausfall-tw-wandertag",
+      "kursId": "kurs-tw-6c-ma",
+      "datum": "2026-12-10",
+      "stunden": [
+        5
+      ],
+      "grund": "Wandertag"
+    },
+    {
+      "id": "ausfall-tw-8a",
+      "kursId": "kurs-tw-8a-en",
+      "datum": "2026-12-07",
+      "stunden": [
+        1,
+        2
+      ],
+      "grund": "Projekttag"
+    },
+    {
+      "id": "ausfall-tw-9b",
+      "kursId": "kurs-tw-9b-en",
+      "datum": "2026-12-08",
+      "stunden": [
+        3,
+        4
+      ],
+      "grund": "Sporttag"
+    }
+  ],
+  "klassenarbeiten": [
+    {
+      "id": "ka-tw-8a-2",
+      "kursId": "kurs-tw-8a-en",
+      "titel": "Klassenarbeit 2",
+      "datum": "2026-12-16",
+      "stunden": [
+        4
+      ]
+    },
+    {
+      "id": "ka-tw-6c-2",
+      "kursId": "kurs-tw-6c-ma",
+      "titel": "Klassenarbeit 2",
+      "datum": "2026-12-08",
+      "stunden": [
+        6
+      ]
+    }
+  ],
+  "geloescht": [
+    {
+      "typ": "termin",
+      "id": "termin-tw-alt",
+      "geloeschtAm": "2026-11-02T17:00:00+01:00"
+    },
+    {
+      "typ": "termin",
+      "id": "termin-tw-aufsicht",
+      "geloeschtAm": "2026-12-07T18:00:00+01:00"
+    },
+    {
+      "typ": "klassenarbeit",
+      "id": "ka-tw-q1-1",
+      "geloeschtAm": "2026-12-07T18:05:00+01:00"
+    }
+  ]
+}

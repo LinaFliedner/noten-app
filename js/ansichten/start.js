@@ -21,6 +21,8 @@ import * as korr from "../speicher/korrekturen.js";
 import { rueckgabeText } from "./korrekturen.js";
 import { notenAuswahl, notenAendern } from "../funktionen/notenauswahl.js";
 import * as kl from "../speicher/klassen.js";
+import * as tw from "../speicher/tw.js";
+import { twZeichen } from "../funktionen/twzeichen.js";
 
 let wochenVersatz = 0;
 tresor.beiSperre(() => (wochenVersatz = 0));
@@ -46,7 +48,7 @@ export async function zeigeStart(ziel) {
   const woche = h("section", { class: "karte start-woche" });
   const heuteKarte = h("section", { class: "karte start-heute" });
   const tracker = h("div", { class: "start-tracker" });
-  anhaengen(ziel, h("div", { class: "start-oben" }, woche, heuteKarte), tracker, klassenZeile());
+  anhaengen(ziel, twHinweis(z, heute), h("div", { class: "start-oben" }, woche, heuteKarte), tracker, klassenZeile());
   zeichneWoche(woche);
   zeichneHeute(heuteKarte);
   zeichneTracker(tracker);
@@ -94,14 +96,16 @@ function zeichneWoche(karte) {
       const bis = zeileVon.get(s.stunden[s.stunden.length - 1]);
       if (!von) continue;
       const e = bw.eintragVon(z, s);
-      const aus = !!(e && e.ausgefallen);
+      const aus = bw.istAusgefallen(e, s);
       const laufend = iso === heuteIso && s.von <= zeit && zeit < s.bis;
       const ziel = iso <= heuteIso ? adresseVon(s) : `#/kurse/${k.id}`;
+      // Klassenarbeit aus Teacher Workspace in dieser Stunde: ★
+      const ka = tw.klassenarbeitenAm(z, iso, k.id).find((x) => !x.stunden.length || x.stunden.some((nr) => s.stunden.includes(nr)));
       zellen.push(
         h(
           "a",
-          { class: `sw-stunde kf-${k.farbe}` + (aus ? " ausgefallen" : "") + (laufend ? " laufend" : ""), href: ziel, style: `grid-row:${von} / ${(bis || von) + 1};grid-column:${spalte}`, title: `${k.name} · ${s.von}–${s.bis}${aus ? " · ausgefallen" : ""}` },
-          h("span", { class: "sw-name" }, k.name),
+          { class: `sw-stunde kf-${k.farbe}` + (aus ? " ausgefallen" : "") + (laufend ? " laufend" : ""), href: ziel, style: `grid-row:${von} / ${(bis || von) + 1};grid-column:${spalte}`, title: `${k.name} · ${s.von}–${s.bis}${ka ? ` · ${ka.titel}` : ""}${aus ? ` · ausgefallen${s.ausfallTw && s.ausfallTw.grund ? ` (${s.ausfallTw.grund})` : ""}` : ""}` },
+          h("span", { class: "sw-name" }, ka ? h("span", { class: "ka-stern", "aria-label": "Klassenarbeit" }, "★ ") : null, k.name),
           aus ? h("span", { class: "sw-aus", "aria-label": "ausgefallen" }, "×") : null
         )
       );
@@ -155,7 +159,8 @@ function zeichneHeute(karte) {
       const laufend = stunden.find((s) => s.von <= zeit && zeit < s.bis);
       const info = (s) => {
         const e = bw.eintragVon(z, s);
-        return { s, k: m.kurs(z, s.kurs), aus: !!(e && e.ausgefallen), bewertet: bw.hatEintraege(e) && !(e && e.ausgefallen), vorbei: !!s.bis && s.bis <= zeit };
+        const aus = bw.istAusgefallen(e, s);
+        return { s, k: m.kurs(z, s.kurs), aus, ausTw: !!s.ausfallTw, eigenAus: !!(e && e.ausgefallen), bewertet: bw.hatEintraege(e) && !aus, vorbei: !!s.bis && s.bis <= zeit };
       };
       // Bewertete Stunden rutschen nach unten
       const liste = stunden.map(info).sort((a, b) => Number(a.bewertet) - Number(b.bewertet) || a.s.stunden[0] - b.s.stunden[0]);
@@ -163,7 +168,8 @@ function zeichneHeute(karte) {
         ? (() => {
             const k = m.kurs(z, laufend.kurs);
             const r = laufend.raum && raumVon(z, laufend.raum);
-            return h("a", { class: `jetzt-karte kf-${k.farbe}`, href: adresseVon(laufend) }, h("span", { class: "jetzt-marke" }, "Jetzt"), h("span", { class: "jetzt-text" }, `${k.name}${r ? ` · Raum ${r.name}` : ""}`), h("span", { class: "jetzt-weiter" }, "Schnellbewertung", symbol("pfeil")));
+            const raumName = r ? r.name : laufend.raumText;
+            return h("a", { class: `jetzt-karte kf-${k.farbe}`, href: adresseVon(laufend) }, h("span", { class: "jetzt-marke" }, "Jetzt"), h("span", { class: "jetzt-text" }, `${k.name}${raumName ? ` · Raum ${raumName}` : ""}`), h("span", { class: "jetzt-weiter" }, "Schnellbewertung", symbol("pfeil")));
           })()
         : null;
       inhalt = [
@@ -171,8 +177,10 @@ function zeichneHeute(karte) {
         h(
           "ul",
           { class: "heute-liste" },
-          liste.map(({ s, k, aus, bewertet, vorbei }) => {
+          liste.map(({ s, k, aus, ausTw, eigenAus, bewertet, vorbei }) => {
             const r = s.raum && raumVon(z, s.raum);
+            const raumName = r ? r.name : s.raumText;
+            const ka = tw.klassenarbeitenAm(z, s.datum, k.id).find((x) => !x.stunden.length || x.stunden.some((nr) => s.stunden.includes(nr)));
             const nummern = s.stunden.length > 1 ? `${s.stunden[0]}.–${s.stunden[s.stunden.length - 1]}.` : `${s.stunden[0]}.`;
             const istJetzt = laufend && laufend.kennung === s.kennung;
             return h(
@@ -182,14 +190,30 @@ function zeichneHeute(karte) {
                 "a",
                 { class: `heute-stunde kf-${k.farbe}` + (istJetzt ? " jetzt" : "") + (bewertet ? " bewertet" : "") + (aus ? " ausgefallen" : ""), href: adresseVon(s), title: "Schnellbewertung" },
                 h("span", { class: "heute-zeit" }, h("strong", {}, `${nummern} Std.`), h("span", {}, `${s.von} – ${s.bis}`)),
-                h("span", { class: "heute-kurs" }, k.name, r ? h("small", { class: "leise" }, ` · ${r.name}`) : null, vorbei && !bewertet && !aus ? h("small", { class: "heute-offen" }, " · noch nicht bewertet") : null),
+                h(
+                  "span",
+                  { class: "heute-kurs" },
+                  ka ? h("span", { class: "ka-stern", title: ka.titel, "aria-label": "Klassenarbeit" }, "★ ") : null,
+                  k.name,
+                  raumName ? h("small", { class: "leise" }, ` · ${raumName}`) : null,
+                  ausTw ? h("small", { class: "leise" }, ` · fällt aus${s.ausfallTw.grund ? ` (${s.ausfallTw.grund})` : ""} `, twZeichen()) : null,
+                  vorbei && !bewertet && !aus ? h("small", { class: "heute-offen" }, " · noch nicht bewertet") : null
+                ),
                 bewertet ? h("span", { class: "heute-haken", title: "Schon bewertet" }, symbol("haken")) : null,
                 aus ? h("span", { class: "heute-aus-zeichen", "aria-label": "ausgefallen" }, "×") : null
               ),
               aus
                 ? h(
                     "button",
-                    { type: "button", class: "symbolknopf", "aria-label": `${k.name}: weitere Aktionen`, onclick: (ev) => aktionsMenue(ev.currentTarget, k.name, [{ text: "Doch nicht ausgefallen", symbolName: "haken", aktion: () => aendern(s, (x) => ((x.ausgefallen = false), x), `${k.name}: nicht ausgefallen`, neuZeichnenAnOrt) }]) },
+                    {
+                      type: "button",
+                      class: "symbolknopf",
+                      "aria-label": `${k.name}: weitere Aktionen`,
+                      onclick: (ev) =>
+                        ausTw
+                          ? twAusfallHinweis(ev.currentTarget, k.name, s.ausfallTw)
+                          : aktionsMenue(ev.currentTarget, k.name, [eigenAus ? { text: "Doch nicht ausgefallen", symbolName: "haken", aktion: () => aendern(s, (x) => ((x.ausgefallen = false), x), `${k.name}: nicht ausgefallen`, neuZeichnenAnOrt) } : null]),
+                    },
                     symbol("mehr")
                   )
                 : h(
@@ -204,6 +228,23 @@ function zeichneHeute(karte) {
     }
   }
   ersetze(karte, kopf, inhalt, offenLink);
+}
+
+/** Ausfall aus Teacher Workspace: nur Hinweis, in der Noten-App nicht zurücknehmbar. */
+export function twAusfallHinweis(anker, titel, ausfall) {
+  const popup = oeffnePopup({ kicker: "Ausfall", titel, anker });
+  anhaengen(
+    popup.koerper,
+    h("p", {}, "Diese Stunde fällt laut Teacher Workspace aus", ausfall && ausfall.grund ? `: ${ausfall.grund}` : "", ". ", twZeichen()),
+    h("p", { class: "klein leise" }, "Das kannst du nur in Teacher Workspace ändern. Danach die Daten neu übernehmen.")
+  );
+}
+
+/** Dezenter Hinweis, wenn die letzte Übernahme aus Teacher Workspace älter als 7 Tage ist. */
+function twHinweis(z, heute) {
+  const tage = tw.tageSeitUebernahme(z, heute);
+  if (tage === null || tage <= 7) return null;
+  return h("p", { class: "start-tw-hinweis klein" }, h("a", { href: "#/einstellungen/teacherworkspace", class: "textlink textlink-leise" }, `Daten aus Teacher Workspace seit ${tage} Tagen nicht aktualisiert`, symbol("pfeil")));
 }
 
 // =====================================================================

@@ -6,7 +6,9 @@ import { jetzt } from "../kern/zeit.js";
 import { protokolliere } from "../kern/geraet.js";
 import * as tresor from "../speicher/tresor.js";
 import * as m from "../speicher/modell.js";
-import { WOCHENTAGE_LANG, feldSchluessel, planAm, aktuellerPlan } from "../speicher/unterricht.js";
+import { WOCHENTAGE_LANG, feldSchluessel, planAm, aktuellerGueltigerPlan } from "../speicher/unterricht.js";
+import * as tw from "../speicher/tw.js";
+import { twZeichen } from "../funktionen/twzeichen.js";
 import { angezeigtesSchuljahr, nurLesen } from "./schuljahrwahl.js";
 import { ohneSchuljahr } from "./kurse.js";
 import { neuZeichnenAnOrt } from "../kern/seite.js";
@@ -48,14 +50,19 @@ export function zeigeStundenplan(ziel, { neuZeichnen }) {
     return;
   }
 
-  const plaene = plaeneSortiert(sj);
+  // Eigene Pläne gelten bis zum ersten „gültig ab“ eines Plans aus Teacher Workspace, danach die übernommenen.
+  const twAb = tw.twPlaeneAb(z, sj);
+  const ersetzt = twAb ? sj.stundenplaene.filter((p) => p.gueltigAb >= twAb).sort((a, b) => a.gueltigAb.localeCompare(b.gueltigAb)) : [];
+  const plaene = [...plaeneSortiert(sj).filter((p) => !twAb || p.gueltigAb < twAb), ...tw.twPlaene(z, sj).map((p) => tw.planUmwandeln(z, p))];
+  const aktuellId = (aktuellerGueltigerPlan(z, sj, heute) || {}).id;
   let plan = gewaehlt.sj === sj.id ? plaene.find((p) => p.id === gewaehlt.plan) : null;
-  if (!plan) plan = aktuellerPlan(sj, heute);
+  if (!plan) plan = plaene.find((p) => p.id === aktuellId) || plaene[0];
   if (!plan) return;
   gewaehlt = { sj: sj.id, plan: plan.id };
   const index = plaene.indexOf(plan);
   const naechster = plaene[index + 1];
-  const istAktuell = plan === aktuellerPlan(sj, heute);
+  const istAktuell = plan.id === aktuellId;
+  const istTw = !!plan.tw;
 
   // ---------- Auswahl der Stundenpläne ----------
   anhaengen(ziel, 
@@ -77,19 +84,33 @@ export function zeigeStundenplan(ziel, { neuZeichnen }) {
                 neuZeichnenAnOrt();
               },
             },
-            `ab ${m.tagMonat(p.gueltigAb)}`
+            `ab ${m.tagMonat(p.gueltigAb)}`,
+            p.tw ? twZeichen() : null
           )
         )
       ),
-      lesen ? null : textlink("Neuer Stundenplan ab …", () => neuerPlan(sj), { symbolName: "hinzufuegen", pfeil: false })
+      lesen || twAb ? null : textlink("Neuer Stundenplan ab …", () => neuerPlan(sj), { symbolName: "hinzufuegen", pfeil: false })
     ),
     h(
       "p",
       { class: "klein leise" },
       `Gilt vom ${m.datumDeutsch(plan.gueltigAb)} bis ${m.datumDeutsch(naechster ? vorTag(naechster.gueltigAb) : sj.ende)}`,
       istAktuell ? " · gilt heute" : "",
-      lesen ? "" : " · Tippe auf ein Feld, um einen Kurs einzutragen."
-    )
+      lesen ? "" : istTw ? " · Tippe auf ein Feld, um den Raum festzulegen." : " · Tippe auf ein Feld, um einen Kurs einzutragen."
+    ),
+    istTw
+      ? hinweis(
+          h(
+            "span",
+            {},
+            "Dieser Stundenplan kommt aus Teacher Workspace und wird dort gepflegt. Hier kannst du nur den Raum je Feld festlegen – er bleibt bei neuen Übernahmen erhalten.",
+            ersetzt.length ? ` ${ersetzt.length === 1 ? "Dein eigener Stundenplan" : "Deine eigenen Stundenpläne"} ${ersetzt.map((p) => `„ab ${m.tagMonat(p.gueltigAb)}“`).join(", ")} ${ersetzt.length === 1 ? "gilt" : "gelten"} deshalb nicht mehr (${ersetzt.length === 1 ? "bleibt" : "bleiben"} gespeichert).` : ""
+          ),
+          { symbolName: "info" }
+        )
+      : twAb
+        ? h("p", { class: "klein leise" }, `Ab ${m.datumDeutsch(twAb)} gilt der Stundenplan aus Teacher Workspace. Dieser eigene Plan bleibt für die Zeit davor erhalten.`)
+        : null
   );
 
   // ---------- Wochenraster ----------
@@ -103,6 +124,11 @@ export function zeigeStundenplan(ziel, { neuZeichnen }) {
     for (let tag = 1; tag <= 5; tag++) {
       const eintrag = plan.felder[feldSchluessel(tag, s.nr)];
       const k = eintrag && m.kurs(z, eintrag.kurs);
+      // Übernommenes Feld mit (noch) nicht verknüpftem Kurs: Name aus Teacher Workspace, blass
+      const twInfo = !k && eintrag && eintrag.twKurs ? tw.bereich(z).kurse[eintrag.twKurs] || {} : null;
+      const twName = twInfo && !twInfo.aus ? twInfo.name || "Kurs aus Teacher Workspace" : null;
+      const raumAnzeige = k ? raumName(z, eintrag.raum) || (istTw ? eintrag.raumText : null) || raumName(z, k.standardRaum) : null;
+      const raumAbw = k && (istTw ? !!eintrag.raumEigen : !!raumName(z, eintrag.raum));
       const oben = sj.stundenraster[n - 1];
       const unten = sj.stundenraster[n + 1];
       const gleich = (nachbar) => {
@@ -117,15 +143,14 @@ export function zeigeStundenplan(ziel, { neuZeichnen }) {
           "button",
           {
             type: "button",
-            class: "plan-feld" + zusatz + (k ? ` belegt kf-${k.farbe}` : "") + (mitOben ? " verbunden-oben" : "") + (mitUnten ? " verbunden-unten" : ""),
-            "aria-label": `${WOCHENTAGE_LANG[tag - 1]}, ${s.nr}. Stunde: ${k ? k.name : "frei"}`,
-            disabled: lesen && !k,
-            onclick: (e) => (lesen ? k && (location.hash = `#/kurse/${k.id}`) : feldWaehlen(e.currentTarget, sj, plan, tag, s, k)),
+            class: "plan-feld" + zusatz + (k ? ` belegt kf-${k.farbe}` : "") + (twName ? " tw-unverknuepft" : "") + (mitOben ? " verbunden-oben" : "") + (mitUnten ? " verbunden-unten" : ""),
+            "aria-label": `${WOCHENTAGE_LANG[tag - 1]}, ${s.nr}. Stunde: ${k ? k.name : twName ? `${twName} (nicht verknüpft)` : "frei"}`,
+            disabled: (lesen || istTw) && !k && !twName,
+            onclick: (e) => (lesen ? k && (location.hash = `#/kurse/${k.id}`) : istTw ? twFeld(e.currentTarget, sj, plan, tag, s, k, eintrag, twName) : feldWaehlen(e.currentTarget, sj, plan, tag, s, k)),
           },
           k && !mitOben ? h("span", { class: "plan-feld-name" }, k.name) : null,
-          k && !mitOben && (raumName(z, eintrag.raum) || raumName(z, k.standardRaum))
-            ? h("span", { class: "plan-feld-raum" + (raumName(z, eintrag.raum) ? " abweichend" : "") }, raumName(z, eintrag.raum) || raumName(z, k.standardRaum))
-            : null,
+          twName ? h("span", { class: "plan-feld-name" }, twName) : null,
+          k && !mitOben && raumAnzeige ? h("span", { class: "plan-feld-raum" + (raumAbw ? " abweichend" : "") }, raumAnzeige) : null,
           k && !mitOben && mitUnten ? h("span", { class: "plan-feld-zusatz" }, "Doppelstunde") : null
         )
       );
@@ -133,10 +158,47 @@ export function zeigeStundenplan(ziel, { neuZeichnen }) {
   });
   anhaengen(ziel, h("section", { class: "karte karte-raster" }, raster));
 
-  if (!lesen && index > 0)
+  if (!lesen && index > 0 && !istTw)
     anhaengen(ziel, h("div", { class: "aktionen" }, textlink(`Stundenplan „ab ${m.tagMonat(plan.gueltigAb)}“ löschen`, () => planLoeschen(sj, plan), { pfeil: false, klasse: "textlink-warnung", symbolName: "loeschen" })));
   if (!m.kurseImJahr(z, sj.id).length && !lesen)
     anhaengen(ziel, hinweis("Du hast noch keine Kurse angelegt. Lege zuerst unter „Kurse“ deine Kurse an, dann kannst du sie hier eintragen."));
+}
+
+/** Feld eines übernommenen Plans: nur lesen, Raum selbst festlegen. */
+function twFeld(anker, sj, plan, tag, stunde, k, eintrag, twName) {
+  const z = tresor.daten();
+  const popup = oeffnePopup({ kicker: `${WOCHENTAGE_LANG[tag - 1]} · ${stunde.nr}. Stunde`, titel: k ? k.name : twName, anker });
+  anhaengen(popup.koerper, h("p", { class: "klein leise" }, `${stunde.von} – ${stunde.bis} Uhr · kommt aus Teacher Workspace `, twZeichen()));
+  if (!k) {
+    anhaengen(popup.koerper, h("p", {}, "Dieser Kurs aus Teacher Workspace ist noch mit keinem Kurs der Noten-App verknüpft."), h("div", { class: "aktionen" }, textlink("Kurse zuordnen", () => (popup.schliessen(), (location.hash = "#/einstellungen/teacherworkspace")))));
+    return;
+  }
+  const std = raumName(z, k.standardRaum);
+  const eigen = eintrag.raumEigen ? raumName(z, eintrag.raum) : null;
+  const ausTw = eintrag.raumText ? `${eintrag.raumText}${!eigen && eintrag.raum ? "" : !eigen ? " (nur als Text – kein Raum der Noten-App mit diesem Namen)" : ""}` : null;
+  async function raumSetzen(id) {
+    try {
+      await tresor.aendern((d) => {
+        m.pruefeBeschreibbar(d, sj.id);
+        tw.eigenerRaumSetzen(d, plan.id, tag, stunde.nr, id);
+      });
+    } catch (fehler) {
+      protokolliere("Stundenplan-Raum", fehler);
+    }
+    popup.schliessen();
+    neuZeichnenAnOrt();
+  }
+  anhaengen(
+    popup.koerper,
+    h("p", { class: "klein" }, eigen ? `Raum: ${eigen} (selbst festgelegt)` : ausTw ? `Raum aus Teacher Workspace: ${ausTw}` : `Raum: Standard${std ? ` (${std})` : " – keiner festgelegt"}`),
+    h(
+      "div",
+      { class: "chips chips-klein" },
+      h("button", { type: "button", class: "chip", "aria-pressed": String(!eigen), onclick: () => raumSetzen(null) }, eintrag.raumText ? `Wie Teacher Workspace (${eintrag.raumText})` : std ? `Standard (${std})` : "Standard"),
+      aktiveRaeume(z).map((r) => h("button", { type: "button", class: "chip", "aria-pressed": String(!!eigen && eintrag.raum === r.id), onclick: () => raumSetzen(r.id) }, r.name))
+    ),
+    h("p", { class: "klein leise" }, "Kurs und Zeit änderst du in Teacher Workspace.")
+  );
 }
 
 function vorTag(iso) {

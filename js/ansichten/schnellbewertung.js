@@ -20,6 +20,7 @@ import { leistungZeichen, leistungBeschriftung, fehltZeichen } from "../funktion
 import { aendern, rueckgaengig, kannRueckgaengig, markierung, platzMarkierung, fehltKlasse, bewertungsPopup } from "../funktionen/bewerten.js";
 import { beobachtungsAuswahl, beobachtetZeichen } from "../funktionen/beobachten.js";
 import { tischGruppe } from "../speicher/raeume.js";
+import { twZeichen } from "../funktionen/twzeichen.js";
 
 export const adresseVon = (stunde) => `#/schnellbewertung/${stunde.kurs}/${stunde.datum}/${stunde.stunden[0]}` + (stunde.zusaetzlich ? `/${stunde.stunden.join("-")}` : "");
 
@@ -120,18 +121,21 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
     }
     ersetze(status, `${bewertet} von ${personen.length} bewertet · ${fehlen} ${fehlen === 1 ? "fehlt" : "fehlen"}`);
 
-    if (e && e.ausgefallen) {
+    if (b.istAusgefallen(e, stunde)) {
       auswahl = null;
       zeichneAuswahl();
       ersetze(leiste);
+      // Ausfall aus Teacher Workspace: nicht hier zurücknehmbar. Eigene Markierung: zurücknehmbar.
+      const ausTw = stunde.ausfallTw;
       ersetze(
         flaeche,
         h(
           "div",
           { class: "karte sb-ausgefallen" },
           h("p", { class: "heute-frei" }, "Diese Stunde ist ausgefallen."),
+          ausTw ? h("p", { class: "klein" }, `Laut Teacher Workspace${ausTw.grund ? ` (${ausTw.grund})` : ""}. `, twZeichen(), h("br"), h("span", { class: "leise" }, "Das kannst du nur in Teacher Workspace ändern.")) : null,
           hatEintraegeText(e),
-          lesen ? null : h("div", { class: "aktionen" }, knopfHaupt("Doch nicht ausgefallen", () => aendern(stunde, (x) => ((x.ausgefallen = false), x), "Stunde nicht ausgefallen", zeichne)))
+          lesen || ausTw || !(e && e.ausgefallen) ? null : h("div", { class: "aktionen" }, knopfHaupt("Doch nicht ausgefallen", () => aendern(stunde, (x) => ((x.ausgefallen = false), x), "Stunde nicht ausgefallen", zeichne)))
         )
       );
       return;
@@ -334,7 +338,7 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
     aktionsMenue(anker, "Diese Stunde", [
       { text: "Verlauf des Kurses", symbolName: "verlauf", aktion: () => (location.hash = `#/verlauf/${kurs.id}`) },
       lesen ? null : kannRueckgaengig() ? { text: "Letzte Änderung rückgängig", symbolName: "wiederherstellen", aktion: () => rueckgaengig(zeichne) } : null,
-      lesen ? null : e && e.ausgefallen ? { text: "Doch nicht ausgefallen", symbolName: "haken", aktion: () => aendern(stunde, (x) => ((x.ausgefallen = false), x), "Stunde nicht ausgefallen", zeichne) } : { text: "Stunde fiel aus", symbolName: "schliessen", aktion: () => ausfallen() },
+      lesen || stunde.ausfallTw ? null : e && e.ausgefallen ? { text: "Doch nicht ausgefallen", symbolName: "haken", aktion: () => aendern(stunde, (x) => ((x.ausgefallen = false), x), "Stunde nicht ausgefallen", zeichne) } : { text: "Stunde fiel aus", symbolName: "schliessen", aktion: () => ausfallen() },
       lesen || !b.hatEintraege(e) ? null : { text: "Alle Bewertungen dieser Stunde zurücksetzen", symbolName: "loeschen", warnung: true, aktion: () => zuruecksetzen() },
     ]);
   }

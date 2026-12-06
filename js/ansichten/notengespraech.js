@@ -101,7 +101,7 @@ function notenKarte(z, e, p, gespraech, zeichne) {
 
 // ---------- 2. Mitarbeit (Smiley-Zeitleiste) ----------
 function mitarbeitKarte(z, kurs, e, p) {
-  const eintraege = bw.eintraegeDesKurses(z, kurs.id, e.von, e.bis).filter((x) => !x.ausgefallen && x.eintraege[p.id] && (x.eintraege[p.id].leistung || bw.fehlt(x.eintraege[p.id])));
+  const eintraege = bw.eintraegeDesKurses(z, kurs.id, e.von, e.bis).filter((x) => !bw.istAusgefallen(x, null, z) && x.eintraege[p.id] && (x.eintraege[p.id].leistung || bw.fehlt(x.eintraege[p.id])));
   const s = bw.summen(z, kurs.id, e.von, e.bis).fuer(p.id);
   return h(
     "section",

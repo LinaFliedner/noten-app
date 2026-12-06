@@ -20,13 +20,13 @@ Wichtig: Die App auf dem Home-Bildschirm hat einen eigenen, dauerhaften Speicher
 ## Aufbau der App (ab 0.9.0)
 
 Seitenleiste in drei Gruppen:
-- **Unterricht:** Startseite (Wochenstundenplan, „Heute“, Korrekturtracker, Geburtstage und Wiedervorlagen), Kalender (folgt), Klassenleitung (meine Klassen einzeln), alle Kurse direkt (Kursseite mit den Reitern Schüler · Noten · Mitarbeit · Beobachtungen · Korrekturen · Sitzplan), „＋ Kurs“, Schnellbewertung.
+- **Unterricht:** Startseite (Wochenstundenplan, „Heute“, Korrekturtracker, Geburtstage und Wiedervorlagen), Kalender (Monat/Woche, nur Anzeige), Klassenleitung (meine Klassen einzeln), alle Kurse direkt (Kursseite mit den Reitern Schüler · Noten · Mitarbeit · Beobachtungen · Korrekturen · Sitzplan), „＋ Kurs“, Schnellbewertung.
 - **Werkzeuge:** Notenrechner (folgt), Sitzplangenerator (Sitzpläne, Räume, Vorschlag, Regeln, Historie), Arbeitszeiterfassung (folgt).
-- **Einstellungen:** Schülerverwaltung, Schuljahre und Ferien, Stundenplan, Beobachtungen, Schnellbewertung, Sicherheit und Sicherung.
+- **Einstellungen:** Schülerverwaltung, Schuljahre und Ferien, Stundenplan, Beobachtungen, Schnellbewertung, Teacher Workspace, Sicherheit und Sicherung.
 
 Die Schülerseite ist eine Notengespräch-Seite (Gesamtnote mit Teilnoten, Smiley-Zeitleiste, Klassenarbeiten mit Notenspiegel ohne Namen, Beobachtungen) mit „Gesprächsansicht“ (nur ansehen, interne Bereiche ausgeblendet, beim Verlassen wieder aus).
 
-## Was die App kann (Stand 0.10.0)
+## Was die App kann (Stand 0.11.0)
 
 - **Schuljahre** mit zwei Halbjahren, Ferien und freien Tagen. Genau ein Schuljahr ist aktiv; frühere Schuljahre bleiben im Archiv lesbar.
 - **Kurse** (Sek I und Sek II) mit Kursart, Kursfarbe und – in Sek II – Belegung (LK1, LK2, AB3, AB4, Schriftlich, Mündlich).
@@ -42,7 +42,10 @@ Die Schülerseite ist eine Notengespräch-Seite (Gesamtnote mit Teilnoten, Smile
 - **Korrekturtracker**: Eine Korrektur ist die schriftliche Leistung aus der Notenverwaltung plus Korrekturdaten (keine Kopie, Noten nur an einer Stelle). Stände offen · angefangen · korrigiert · fehlt – nachschreiben · NB; Sek II nur mit schriftlicher Belegung; Stapelreihenfolge; optional Aufgabenpunkte mit Notenschlüssel (Vorlagen Sek I / Sek II); Rückgabetermin mit Tempo-Hinweis; Übersicht, Startseiten-Karte, Nachschreiber; Ergebnisse als PDF. Zentrale Funktionen: `js/speicher/korrekturen.js`.
 - **Sitzplan-Historie, Sitzregeln und Vorschlag**: Historie aus den gespeicherten Versionen (keine zweite Speicherung), Sitzpaare bewerten, frühere Sitznachbarn auf der Schülerseite; harte Regeln, pädagogische Empfehlungen und Wünsche (bis 3, gegenseitige stärker) mit strenger Rangfolge; Stecknadel zum Fixieren; Vorschlag im Hintergrund (Web Worker) mit Erklärung, „Neuer Vorschlag“ und „Zurück“. Sensibel: nie auf dem Sitzplan, in der Schnellbewertung, in Listen oder PDFs. Zentral: `js/speicher/nachbarn.js` (Nachbarschaft), `js/speicher/sitzvorschlag.js` (Regelprüfung und Vorschlag).
 - **Klassenleitung**: mehrere Klassen pro Schuljahr; Mitglieder aus der Klassenangabe der Personen (keine zweite Liste); Klassenliste mit Geburtstagen, Kontakten und PDF mit Abhak-Spalten; Gesprächsnotizen mit Vereinbarungen und Wiedervorlage; Notenüberblick in allen eigenen Kursen; Klassendienste mit automatischem Wechsel, Ferienpause, Ausnahmen, Tausch und PDF. Zentral: `js/speicher/klassen.js`.
-- Automatische Tests: `node werkzeuge/tests/noten-test.mjs`, `beobachtungen-test.mjs`, `korrektur-test.mjs`, `sitzplan-test.mjs` und `klassen-test.mjs` (alle in `werkzeuge/tests/`).
+- **Übernahme aus Teacher Workspace**: Stundenraster, Stundenpläne (mit „gültig ab“), Ferien und freie Tage, Termine, Ausfälle und Klassenarbeitstermine – nur per Datei oder Zwischenablage im Austauschformat „tw-noten-austausch“ Version 1, keine Verbindung über das Internet. Prüfen → Kurse zuordnen (dauerhaft, mit Vorschlägen) → Vorschau mit Zählern → Sicherungspunkt → Übernahme. Übernommene Daten liegen getrennt (`z.tw`, mit Teacher-Workspace-IDs); dieselbe Datei zweimal ändert nichts. Schüler, Noten, Bewertungen, Beobachtungen, Sitzpläne und Korrekturen werden nie verändert. Die zentrale Stundenabfrage berücksichtigt alles; „Ist die Stunde ausgefallen?“ steht an einer Stelle (`istAusgefallen`). Zentral: `js/speicher/tw.js`.
+- **Kalender**: Monat (Standard) und Woche, nur lesen – Ferien, Termine, Klassenarbeiten (★), Ausfälle (×, Woche), Korrektur-Rückgaben.
+- **Aufgaben an Teacher Workspace**: Korrekturen mit Rückgabetermin und Wiedervorlagen (ohne Namen) als Datei oder über die Zwischenablage; keine eigene To-do-Liste. Zentral: `js/speicher/aufgaben.js`.
+- Automatische Tests: `node werkzeuge/tests/noten-test.mjs`, `beobachtungen-test.mjs`, `korrektur-test.mjs`, `sitzplan-test.mjs`, `klassen-test.mjs` und `tw-test.mjs` (alle in `werkzeuge/tests/`). Erfundene Beispieldateien für die Übernahme liegen in `testdaten/`.
 
 ## Sicherheit in Kürze
 
@@ -110,6 +113,11 @@ Zum Testen lässt sich lokal ein Datum (und eine Uhrzeit) vorgeben: `http://loca
 | `js/ansichten/start.js` | Startseite: Wochenstundenplan, Heute, Korrekturtracker im Bullet-Journal-Stil |
 | `js/speicher/klassen.js` | Klassenleitung: Mitglieder, Geburtstage, Gespräche, Wiedervorlagen, Dienste |
 | `js/ansichten/klassenleitung.js` | Klassenleitung: Übersicht, Klassenseite mit Reitern, PDFs |
+| `js/speicher/tw.js` | **die** Einlese-Stelle für Teacher Workspace (prüfen, Vorschau, übernehmen) und Lese-Hilfen für die Stundenabfrage |
+| `js/speicher/aufgaben.js` | **die** Stelle, an der die Aufgaben-Datei für Teacher Workspace entsteht |
+| `js/ansichten/teacherworkspace.js` | Übernahme-Ablauf, Kurse zuordnen, Einstellungen → Teacher Workspace, Aufgaben übergeben |
+| `js/ansichten/kalender.js` | Kalender (Monat und Woche, nur Anzeige) |
+| `testdaten/` | erfundene Austauschdateien zum Testen (keine echten Daten) |
 | `js/kern/ziehen.js` | Ziehen und Ablegen mit Finger und Maus |
 | `js/funktionen/entwurf.js` | Entwürfe: Nachfrage beim Verlassen, Rettung über die automatische Sperre |
 | `js/ansichten/` | Bildschirme (Einrichtung, Sperre, Start, Schuljahr, Kurse, Schüler, Stundenplan, Einstellungen, Seitenleiste) |

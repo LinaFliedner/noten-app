@@ -7,6 +7,7 @@
 import { h, ersetze, anhaengen, ueberschrift, knopfHaupt, textlink, hinweis, feld, eingabe, chipAuswahl, schalter } from "../kern/dom.js";
 import { symbol } from "../kern/symbole.js";
 import { oeffnePopup, meldung, aktionsMenue } from "../kern/popup.js";
+import { aufgabenUebergeben } from "./teacherworkspace.js";
 import { jetzt, datumKurz } from "../kern/zeit.js";
 import { protokolliere } from "../kern/geraet.js";
 import { ziehenAktivieren } from "../kern/ziehen.js";
@@ -316,6 +317,7 @@ function korrekturSeite(ziel, id, neuZeichnen) {
       lesen ? null : k2.abgeschlossen ? { text: "Wieder öffnen", symbolName: "wiederherstellen", aktion: () => speichern((d) => (d.korrektur.abgeschlossen = false), "Korrektur wieder geöffnet") } : { text: "Korrektur abschließen", symbolName: "haken", aktion: () => abschliessen() },
       lesen ? null : k2.abgeschlossen === "nachschreiben" ? { text: "Ganz abschließen (auch Nachschreiber)", symbolName: "haken", aktion: () => speichern((d) => (d.korrektur.abgeschlossen = true), "Korrektur abgeschlossen") } : null,
       { text: "Zur Notentabelle", symbolName: "noten", aktion: () => (location.hash = `#/noten/${k.id}`) },
+      { text: "Aufgaben an Teacher Workspace übergeben", symbolName: "verbindung", aktion: () => aufgabenUebergeben() },
       lesen ? null : { text: "Korrektur entfernen (Noten bleiben)", symbolName: "loeschen", warnung: true, aktion: () => korrekturEntfernen() },
     ]);
   }

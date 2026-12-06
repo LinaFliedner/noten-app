@@ -20,6 +20,7 @@ import * as tresor from "./tresor.js";
 import * as m from "./modell.js";
 import * as r from "./raeume.js";
 import { stundenAm } from "./unterricht.js";
+import { twPlaene, planUmwandeln } from "./tw.js";
 import { jetzt } from "../kern/zeit.js";
 
 /** Eindeutige Anzeigenamen: Vorname, bei Doppelten mit Anfangsbuchstaben des Nachnamens („Lena M.“). */
@@ -67,6 +68,8 @@ export function raeumeDesKurses(z, kursObj) {
   if (kursObj.standardRaum) ids.add(kursObj.standardRaum);
   const sj = m.schuljahr(z, kursObj.schuljahr);
   if (sj) for (const plan of sj.stundenplaene) for (const f of Object.values(plan.felder)) if (f && f.kurs === kursObj.id && f.raum) ids.add(f.raum);
+  // Übernommene Stundenpläne (Teacher Workspace): eigener Raum oder Raum gleichen Namens
+  if (sj) for (const p of twPlaene(z, sj)) for (const f of Object.values(planUmwandeln(z, p).felder)) if (f.kurs === kursObj.id && f.raum) ids.add(f.raum);
   for (const sp of z.sitzplaene) if (sp.kurs === kursObj.id) ids.add(sp.raum);
   return [...ids].map((id) => r.raum(z, id)).filter((x) => x && (!x.geloescht || z.sitzplaene.some((sp) => sp.kurs === kursObj.id && sp.raum === x.id)));
 }

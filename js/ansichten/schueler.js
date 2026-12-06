@@ -123,7 +123,7 @@ function eintraegePopup(kurs, p, eintraege) {
           d.leistung ? h("span", {}, "Mitarbeit ", leistungZeichen(d.leistung)) : null,
           bw.fehlt(d) ? "fehlt" : null,
           d.material ? "Material fehlt" : null,
-          e.ausgefallen ? "(Stunde ausgefallen – zählt nicht)" : null,
+          bw.istAusgefallen(e, null, tresor.daten()) ? "(Stunde ausgefallen – zählt nicht)" : null,
         ].filter(Boolean);
         return h("li", {}, h("span", {}, bw.stundenText(e)), h("span", { class: "wert" }, teile.flatMap((t, i) => (i ? [" · ", t] : [t]))));
       })

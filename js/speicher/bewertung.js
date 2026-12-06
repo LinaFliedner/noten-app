@@ -9,7 +9,8 @@
 // Leer = nicht bewertet (nie schlecht). Leistung, Anwesenheit und Material sind getrennt.
 // ===================================================================
 import * as m from "./modell.js";
-import { stundenAm, bloecke, stundenKennung } from "./unterricht.js";
+import { stundenAm, bloecke, stundenKennung, istAusgefallen } from "./unterricht.js";
+import * as tw from "./tw.js";
 
 // Fünf Stufen mit festem Notenwert. Gespeichert wird nur der Schlüssel ("1" … "5").
 // Smileys sind reine Darstellung. Eine 6 gibt es in der mündlichen Mitarbeit nicht.
@@ -66,8 +67,10 @@ function ausEintrag(z, kennung, e) {
     raum: k ? k.standardRaum : null,
     zusaetzlich: !!e.zusaetzlich,
     schuljahr: k ? k.schuljahr : null,
+    ausfallTw: ausfallTwVon(tw.ausfallFuerEintrag(z, e)),
   };
 }
+const ausfallTwVon = (a) => (a ? { grund: a.grund || "" } : null);
 
 // Schnellzugriff: gespeicherte Einträge nach Datum (pro Datenstand einmal berechnet)
 const datumsIndex = new WeakMap();
@@ -100,8 +103,12 @@ export function stundenEinesTages(z, datum) {
       von: block[0].von,
       bis: block[block.length - 1].bis,
       raum: block[0].raum,
+      raumText: block[0].raumText || "",
       zusaetzlich: false,
       schuljahr: k.schuljahr,
+      tw: !!block[0].tw,
+      // Ausfall aus Teacher Workspace: gilt für den Block, wenn eine seiner Stunden ausfällt
+      ausfallTw: (block.find((s) => s.ausfallTw) || {}).ausfallTw || null,
     };
   });
   // Gespeicherte Einträge dieses Tages, die nicht (mehr) im Stundenplan stehen
@@ -123,7 +130,7 @@ export function zusaetzlicheStunde(z, kursId, datum, nrs) {
   const stunden = [...nrs].sort((a, b) => a - b);
   const erste = sj.stundenraster.find((s) => s.nr === stunden[0]);
   const letzte = sj.stundenraster.find((s) => s.nr === stunden[stunden.length - 1]);
-  return { kennung: stundenKennung(kursId, tag(datum), stunden[0]), kurs: kursId, datum: tag(datum), stunden, von: erste ? erste.von : "", bis: letzte ? letzte.bis : "", raum: k.standardRaum, zusaetzlich: true, schuljahr: k.schuljahr };
+  return { kennung: stundenKennung(kursId, tag(datum), stunden[0]), kurs: kursId, datum: tag(datum), stunden, von: erste ? erste.von : "", bis: letzte ? letzte.bis : "", raum: k.standardRaum, zusaetzlich: true, schuljahr: k.schuljahr, ausfallTw: ausfallTwVon(tw.ausfallFuerEintrag(z, { kurs: kursId, datum: tag(datum), stunden })) };
 }
 
 /** Unterrichtsstunden eines Kurses in einem Zeitraum (chronologisch). */
@@ -172,7 +179,7 @@ export function offeneStunden(z, jetzt, tage) {
       const sj = m.schuljahr(z, s.schuljahr);
       if (!sj || sj.archiviert || !istVorbei(s, jetzt)) continue;
       const e = eintragVon(z, s);
-      if (e && (e.ausgefallen || e.keineBewertung || hatEintraege(e))) continue;
+      if (istAusgefallen(e, s) || (e && (e.keineBewertung || hatEintraege(e)))) continue;
       liste.push(s);
     }
   }
@@ -264,7 +271,7 @@ export function summen(z, kursId, vonIso, bisIso) {
   const ergebnis = new Map();
   const leer = () => ({ leistung: Object.fromEntries(ALLE_STUFEN.map(([k]) => [k, 0])), fehlt: 0, material: 0 });
   for (const e of eintraegeDesKurses(z, kursId, vonIso, bisIso)) {
-    if (e.ausgefallen) continue;
+    if (istAusgefallen(e, null, z)) continue;
     for (const [pid, p] of Object.entries(e.eintraege)) {
       if (!ergebnis.has(pid)) ergebnis.set(pid, leer());
       const s = ergebnis.get(pid);
@@ -325,3 +332,4 @@ export function zwischenstufenUmwandeln(unterricht, richtung) {
   }
   return neu;
 }
+export { istAusgefallen };

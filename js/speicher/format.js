@@ -103,13 +103,22 @@
 //                 gemischt, ausgenommen, start, tausch } }  Mitglieder = Personen mit dieser Klassenangabe im Schuljahr
 // gespraeche[]  { id, klasse, personen[], datum, art, teilnehmende, anlass, inhalt, vereinbarungen, wiedervorlage, erledigt, angelegt }
 //
+// Ab Version 12 (Übernahme aus Teacher Workspace – getrennt von den eigenen Daten, siehe tw.js):
+// tw            { kurse: { <TW-Kurs-id>: { name, fach, stufe, farbe, aktiv, ziel, aus } },
+//                 jahre: { <Schuljahr-id>: { schuljahr, raster, freieZeitenAktiv, stundenplaene{}, freieZeiten{},
+//                          termine{}, ausfaelle{}, klassenarbeiten{} } },
+//                 raeume: { "<Plan-id>|<Tag>-<Stunde>": Raum-id }, letzteUebernahme: { zeit, erstellt } | null,
+//                 aufgaben: { korrekturen, wiedervorlagen, letzteUebergabe, stand: { <Aufgabe-id>: Aufgabe } } }
+//               Eigene Ferien und Stundenpläne bleiben gespeichert; die zentrale Stundenabfrage entscheidet, was gilt.
+//
 // Eine einzelne Unterrichtsstunde wird eindeutig benannt durch Kurs + Datum + Stunde
 // (siehe stundenKennung() in unterricht.js) – für Auftrag 4.
 // ---------------------------------------------------------------------------
 
 import { STANDARD_EINSTELLUNGEN, startBibliothek } from "./beobachtungsstart.js";
+import { leererBereich } from "./tw.js";
 
-export const FORMAT_VERSION = 11;
+export const FORMAT_VERSION = 12;
 export const STANDARD_SMILEY_PUNKTE = { "1": 14, "2": 11, "3": 8, "4": 5, "5": 2 };
 
 export class FormatFehler extends Error {
@@ -143,6 +152,7 @@ export function neuerZustand(zeitpunkt) {
     sitzfixierungen: {},
     klassen: [],
     gespraeche: [],
+    tw: leererBereich(),
     beobachtungsBibliothek: startBibliothek(),
     aktivesSchuljahr: null,
     schuljahre: [],
@@ -260,6 +270,8 @@ const UMWANDLUNGEN = {
   9: (z) => ({ ...z, formatVersion: 10, einstellungen: { ...(z.einstellungen || {}), start: { notenImTracker: false, ...((z.einstellungen || {}).start || {}) } } }),
   // Version 10 → 11: Klassenleitung. Nur leere Listen; alle Daten bleiben unverändert.
   10: (z) => ({ ...z, formatVersion: 11, klassen: z.klassen || [], gespraeche: z.gespraeche || [] }),
+  // Version 11 → 12: leerer Bereich für Teacher Workspace; alle Daten bleiben unverändert.
+  11: (z) => ({ ...z, formatVersion: 12, tw: z.tw || leererBereich() }),
 };
 
 /** Standard-Notenvorlage eines Kurses (Abschnitt 2 von Auftrag 5). */
@@ -300,6 +312,11 @@ export function zusammenfassung(zustand) {
     ["Einzelleistungen", String((zustand.leistungen || []).length)],
     ["Sitzregeln und Wünsche", String((zustand.sitzregeln || []).length + Object.values(zustand.sitzwuensche || {}).reduce((n, k) => n + Object.keys(k).length, 0))],
     ["Meine Klassen und Gespräche", `${(zustand.klassen || []).length} Klassen · ${(zustand.gespraeche || []).length} Gespräche`],
+    ["Teacher Workspace", (() => {
+      const tw = zustand.tw || {};
+      const verkn = Object.values(tw.kurse || {}).filter((k) => k.ziel).length;
+      return tw.letzteUebernahme ? `${verkn} verknüpfte Kurse · zuletzt übernommen am ${String(tw.letzteUebernahme.zeit).slice(8, 10)}.${String(tw.letzteUebernahme.zeit).slice(5, 7)}.` : "noch nichts übernommen";
+    })()],
     ["Korrekturen", String((zustand.leistungen || []).filter((l) => l.korrektur).length)],
     ["Beobachtungen", String(Object.values(zustand.unterricht || {}).reduce((n, jahr) => n + Object.values(jahr).reduce((a, e) => a + Object.values(e.beobachtungen || {}).reduce((c, l) => c + l.length, 0), 0), 0))],
     ["Bewertete Stunden", String(Object.values(zustand.unterricht || {}).reduce((n, jahr) => n + Object.values(jahr).filter((e) => e.eintraege && Object.keys(e.eintraege).length).length, 0))],

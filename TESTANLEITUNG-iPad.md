@@ -217,7 +217,7 @@ Voraussetzung: iPadOS 18 oder neuer, Touch ID oder Face ID ist in den iPad-Einst
 ## Z. Neue Seitenleiste, Startseite und Schülerseite (Version 0.9.0)
 
 - [ ] 133. Seitenleiste: Gruppen „Unterricht · Werkzeuge · Einstellungen“ in der Kicker-Schrift. Alle Kurse direkt mit Punkt in Kursfarbe; der Kurs der laufenden Stunde ist mit „· jetzt“ markiert. Bei wenig Höhe klappen Werkzeuge und Einstellungen zu (Überschrift antippen öffnet sie).
-- [ ] 134. Kalender, Klassenleitung, Notenrechner, Arbeitszeiterfassung zeigen „folgt bald“.
+- [ ] 134. Notenrechner und Arbeitszeiterfassung zeigen „folgt bald“ (Kalender und Klassenleitung gibt es inzwischen).
 - [ ] 135. Kurs antippen → Kursseite mit den Reitern Schüler · Noten · Mitarbeit · Beobachtungen · Korrekturen · Sitzplan. Alles wie bisher bedienbar (Notentabelle, Verlauf, Beobachtungsübersicht, Korrekturen, Sitzplan mit Regeln und Historie).
 - [ ] 136. Name antippen → Schülerseite: Kurs-Chips, Zeitraum, vier Karten (Gesamtnote mit Balken, Mitarbeit als Smiley-Zeitleiste, Klassenarbeiten mit Notenspiegel ohne Namen, Beobachtungen). Gesamtnote antippen → Berechnung.
 - [ ] 137. Unten abgesetzt und zugeklappt: Beobachtungen im Detail, Kurse und frühere Sitznachbarn, Kontakt, Unterstützung und Organisation, Notizen, Grunddaten.
@@ -239,6 +239,24 @@ Voraussetzung: iPadOS 18 oder neuer, Touch ID oder Face ID ist in den iPad-Einst
 - [ ] 150. Noten: Tabelle Personen × deine Kurse, Zeitraum wechseln, △ bei Note 5 oder schlechter, Zelle antippen → Schülerseite mit diesem Kurs.
 - [ ] 151. Dienste: Klassenbuch, Tafel (2 Personen), Ordnung anlegen. „Diese Woche“/„Nächste Woche“. Person ausnehmen, eine Woche tauschen (danach geht es normal weiter). „PDF Dienstplan“: Ferienwochen stehen als „Ferien“ da.
 - [ ] 152. Startseite unten: „Geburtstag heute: …“, montags/freitags auch die Geburtstage vom Wochenende.
+
+## AB. Teacher Workspace und Kalender (Version 0.11.0)
+
+Beispieldateien (erfunden) liegen im Projekt unter `testdaten/`. Zum Testen auf dem iPad eine davon in „Dateien“ ablegen oder ihren Inhalt kopieren.
+
+- [ ] 153. Einstellungen → Teacher Workspace → „Aus Teacher Workspace übernehmen“ → „Datei auswählen“ (`teacher-workspace-fuer-noten-app_2026-12-06.json`). Es erscheint „Kurse zuordnen“ mit Vorschlägen. Je Kurs: verknüpfen, als neuen Kurs anlegen oder nicht übernehmen.
+- [ ] 154. Vorschau: „Neu · Geändert · Gelöscht · Unverändert“, Bereiche aufklappbar. Unten „Als schriftliche Leistung anlegen?“ für Klassenarbeiten (einzeln oder „Alle“). „Übernehmen“ → „Übernommen“. Einstellungen → Sicherheit und Sicherung: Sicherungspunkt „Vor der Übernahme aus Teacher Workspace“.
+- [ ] 155. Dieselbe Datei noch einmal → „Alles ist schon aktuell“. Die Datei vom 08.12. → nur die Änderungen (ein Termin neu, einer geändert, einer gelöscht …). `aeltere-datei_…` → Hinweis „älter als die zuletzt übernommene“, Übernehmen erst nach „Trotzdem übernehmen“.
+- [ ] 156. Fehlerhafte Dateien (`fehler-…`) → verständliche Meldung, „Es wurde nichts verändert.“
+- [ ] 157. „Aus Zwischenablage einfügen“: Inhalt einer Beispieldatei kopieren und einfügen (falls die App nicht direkt lesen darf, erscheint ein Feld zum Einfügen).
+- [ ] 158. Stundenplan: übernommene Pläne mit „TW“, nur der Raum je Feld ist änderbar und bleibt bei einer neuen Übernahme erhalten. Ein eigener Plan für die Zeit davor bleibt sichtbar.
+- [ ] 159. Schuljahre und Ferien: Ferien und freie Tage mit „TW“ und Hinweis; keine Knöpfe zum Bearbeiten mehr.
+- [ ] 160. Startseite: Ausfall aus Teacher Workspace durchgestrichen mit „fällt aus (Grund) TW“, „…“ zeigt nur „in Teacher Workspace ändern“. Eigene Ausfälle lassen sich weiter zurücknehmen. Klassenarbeit mit ★ in der Woche. Erinnerung „Stunde bewerten“ ohne ausgefallene Stunden.
+- [ ] 161. Kalender: Monat (heute mit Textmarker, Ferien als Fläche, Termine mit Uhrzeit, ★ Klassenarbeiten in Kursfarbe, Klemmbrett für Rückgaben). Eintrag antippen → Details. Klassenarbeit: „Zur schriftlichen Leistung“ bzw. „Als schriftliche Leistung anlegen“. Woche: Stunden mit × bei Ausfall.
+- [ ] 162. Einstellungen → Teacher Workspace → Verknüpfte Kurse: Zuordnung ändern; bei Abweichung „Name/Farbe aus Teacher Workspace übernehmen“.
+- [ ] 163. „Aufgaben an Teacher Workspace übergeben“ (Einstellungen oder Korrektur → „…“): „Als Datei speichern“ öffnet das Teilen-Fenster, „In die Zwischenablage kopieren“ kopiert. In der Datei stehen keine Schülernamen. Danach „Seitdem neu oder geändert: 0“; Korrektur abschließen → 1.
+- [ ] 164. Testdatum 9 Tage nach der Übernahme → Startseite oben dezent „Daten aus Teacher Workspace seit 9 Tagen nicht aktualisiert →“.
+- [ ] 165. Sicherung erstellen und wiederherstellen → Verknüpfungen und übernommene Daten sind wieder da.
 
 ## Nach dem Test
 

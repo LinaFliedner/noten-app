@@ -6,16 +6,22 @@
 //     art:   "unterricht" | "ferien" | "frei" | "wochenende" | "ausserhalb",
 //     name:  Name der Ferien bzw. des freien Tages (sonst ""),
 //     schuljahr, plan,
-//     stunden: [{ nr, von, bis, kurs, raum, raumAbweichend, kennung }]
+//     stunden: [{ nr, von, bis, kurs, raum, raumAbweichend, raumText, kennung, tw, ausfallTw }]
 //              raum = abweichender Raum des Stundenplan-Feldes, sonst Standardraum des Kurses (oder null)
+//              raumText = Raumname aus Teacher Workspace, wenn es keinen passenden Raum der Noten-App gibt
+//              ausfallTw = Ausfall aus Teacher Workspace ({ grund }) oder null – siehe istAusgefallen()
 //   }
 //
 // Berücksichtigt das Schuljahr, den an diesem Datum gültigen Stundenplan,
-// Ferien und freie Tage. Alle Ansichten (Startseite, später „Stunde bewerten“,
+// Ferien und freie Tage – und ab Auftrag 11 die Daten aus Teacher Workspace (tw.js):
+//   • übernommene Ferien/freie Tage ersetzen die eigenen,
+//   • übernommene Stundenpläne gelten ab ihrem „gültig ab“ (davor weiter die eigenen),
+//   • übernommene Ausfälle stehen an der Stunde (ausfallTw). Alle Ansichten (Startseite, später „Stunde bewerten“,
 // „Jetzt: …“, Stundenausfall) nutzen nur diese Funktion.
 // ===================================================================
 import * as tresor from "./tresor.js";
 import { schuljahrAm, isoDatum, ausIso } from "./modell.js";
+import * as tw from "./tw.js";
 
 export const WOCHENTAGE = ["Mo", "Di", "Mi", "Do", "Fr"];
 export const WOCHENTAGE_LANG = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag"];
@@ -33,6 +39,20 @@ export function planAm(sj, iso) {
   return gefunden;
 }
 
+/**
+ * Stundenplan, der an einem Datum WIRKLICH gilt: ab dem ersten „gültig ab“ eines übernommenen Plans der
+ * übernommene (tw: true), davor der eigene.
+ */
+export function gueltigerPlan(z, sj, iso) {
+  return tw.twPlanAm(z, sj, iso) || planAm(sj, iso);
+}
+
+/** Wie aktuellerPlan, aber mit übernommenen Plänen. */
+export function aktuellerGueltigerPlan(z, sj, heuteIso) {
+  const iso = heuteIso < sj.beginn ? sj.beginn : heuteIso > sj.ende ? sj.ende : heuteIso;
+  return gueltigerPlan(z, sj, iso) || (tw.twPlaene(z, sj)[0] ? tw.planUmwandeln(z, tw.twPlaene(z, sj)[0]) : aktuellerPlan(sj, heuteIso));
+}
+
 /** Stundenplan, der „heute“ gilt – außerhalb des Schuljahres der erste bzw. letzte Plan. */
 export function aktuellerPlan(sj, heuteIso) {
   const iso = heuteIso < sj.beginn ? sj.beginn : heuteIso > sj.ende ? sj.ende : heuteIso;
@@ -46,22 +66,21 @@ export function stundenAm(datum, z = tresor.daten()) {
   if (!sj) return ergebnis;
   ergebnis.schuljahr = sj;
 
-  const ferien = sj.ferien.find((f) => f.von <= iso && iso <= f.bis);
-  if (ferien) return { ...ergebnis, art: "ferien", name: ferien.name };
-  const frei = sj.freieTage.find((f) => f.datum === iso);
-  if (frei) return { ...ergebnis, art: "frei", name: frei.name };
+  const frei = tw.freiAm(z, sj, iso);
+  if (frei) return { ...ergebnis, art: frei.art, name: frei.name, tw: frei.tw };
 
   const wochentag = ausIso(iso).getDay(); // 0 = Sonntag
   if (wochentag === 0 || wochentag === 6) return { ...ergebnis, art: "wochenende" };
 
-  const plan = planAm(sj, iso);
+  const plan = gueltigerPlan(z, sj, iso);
   ergebnis.art = "unterricht";
   ergebnis.plan = plan;
   if (!plan) return ergebnis;
   for (const s of sj.stundenraster) {
     const feld = plan.felder[feldSchluessel(wochentag, s.nr)];
     const k = feld && feld.kurs && z.kurse.find((x) => x.id === feld.kurs);
-    if (k)
+    if (k) {
+      const ausfall = tw.ausfallAm(z, k.id, iso, s.nr);
       ergebnis.stunden.push({
         nr: s.nr,
         von: s.von,
@@ -70,10 +89,27 @@ export function stundenAm(datum, z = tresor.daten()) {
         // Raum: abweichender Raum dieses Feldes, sonst Standardraum des Kurses
         raum: raumGueltig(z, feld.raum) || raumGueltig(z, k.standardRaum),
         raumAbweichend: !!raumGueltig(z, feld.raum),
+        // Raumname aus Teacher Workspace, wenn die Noten-App keinen Raum mit diesem Namen kennt
+        raumText: !raumGueltig(z, feld.raum) && feld.raumText ? feld.raumText : "",
         kennung: stundenKennung(k.id, iso, s.nr),
+        tw: !!plan.tw,
+        ausfallTw: ausfall ? { grund: ausfall.grund || "" } : null,
       });
+    }
   }
   return ergebnis;
+}
+
+/**
+ * Die EINE Stelle für „Ist diese Stunde ausgefallen?“: eigene Markierung (Unterrichtseintrag e.ausgefallen)
+ * ODER Ausfall aus Teacher Workspace.
+ *   stunde: Unterrichtsstunde aus stundenAm / stundenEinesTages (trägt ausfallTw) – oder null
+ *   z:      nur nötig, wenn keine stunde da ist (dann wird der Ausfall am Eintrag nachgesehen)
+ */
+export function istAusgefallen(e, stunde = null, z = null) {
+  if (e && e.ausgefallen) return true;
+  if (stunde) return !!stunde.ausfallTw;
+  return !!(z && e && tw.ausfallFuerEintrag(z, e));
 }
 
 /** Raum-id, wenn es den Raum gibt (nicht gelöscht), sonst null. */
@@ -101,7 +137,7 @@ export function bloecke(stunden) {
 /** Unterrichtszeiten eines Kurses laut aktuellem Plan, z. B. „Mo 3.–4. · Do 2.“ */
 export function unterrichtszeiten(z, kursObj, heuteIso) {
   const sj = z.schuljahre.find((s) => s.id === kursObj.schuljahr);
-  const plan = sj && aktuellerPlan(sj, heuteIso);
+  const plan = sj && aktuellerGueltigerPlan(z, sj, heuteIso);
   if (!plan) return "";
   const teile = [];
   for (let tag = 1; tag <= 5; tag++) {

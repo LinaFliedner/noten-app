@@ -7,6 +7,8 @@ import { protokolliere } from "../kern/geraet.js";
 import * as tresor from "../speicher/tresor.js";
 import { neueId, schuljahrVorschlag, aktivesSchuljahr, schuljahreSortiert, datumDeutsch, tagMonat, ausIso, kurseImJahr } from "../speicher/modell.js";
 import { angezeigtesSchuljahr, nurLesen, zeigeSchuljahr } from "./schuljahrwahl.js";
+import * as tw from "../speicher/tw.js";
+import { twZeichen } from "../funktionen/twzeichen.js";
 
 const FERIEN_NAMEN = ["Herbstferien", "Weihnachtsferien", "Osterferien", "Pfingstferien", "Sommerferien"];
 const FREIE_NAMEN = ["Beweglicher Ferientag", "Pädagogischer Tag", "Feiertag"];
@@ -72,6 +74,7 @@ export function zeigeSchuljahre(ziel, { neuZeichnen }) {
     { class: "karte" },
     ueberschrift("Uhrzeiten", "Stundenraster", "h2"),
     sj.stundenraster.length ? rasterListe(sj.stundenraster) : h("p", { class: "liste-leer" }, "Noch keine Stunden festgelegt."),
+    tw.jahr(tresor.daten(), sj.id) && tw.jahr(tresor.daten(), sj.id).raster ? h("p", { class: "klein leise" }, "Zuletzt aus Teacher Workspace übernommen ", twZeichen(), ". Eine neue Übernahme ersetzt es wieder.") : null,
     lesen ? null : h("div", { class: "aktionen" }, textlink(sj.stundenraster.length ? "Stundenraster bearbeiten" : "Stundenraster festlegen", () => rasterBearbeiten(sj, neuZeichnen), { symbolName: "bearbeiten", pfeil: false }))
   );
 
@@ -80,7 +83,26 @@ export function zeigeSchuljahre(ziel, { neuZeichnen }) {
     ...sj.ferien.map((f) => ({ art: "ferien", sort: f.von, f })),
     ...sj.freieTage.map((f) => ({ art: "frei", sort: f.datum, f })),
   ].sort((a, b) => a.sort.localeCompare(b.sort));
-  const ferien = h(
+  const ausTw = tw.freieZeitenAktiv(tresor.daten(), sj);
+  const ferien = ausTw
+    ? h(
+        "section",
+        { class: "karte" },
+        ueberschrift("Unterrichtsfrei", "Ferien und freie Tage", "h2"),
+        hinweis("Ferien und freie Tage kommen aus Teacher Workspace und werden dort gepflegt. Deine früher hier eingetragenen bleiben gespeichert, gelten aber nicht mehr."),
+        h(
+          "ul",
+          { class: "liste" },
+          tw.freieZeitenListe(tresor.daten(), sj).map((f) =>
+            h(
+              "li",
+              {},
+              h("span", {}, f.name, " ", twZeichen(), h("br"), h("span", { class: "klein leise" }, f.von === f.bis ? `${wochentagKurz(f.von)} ${datumDeutsch(f.von)} · ${tw.artName(f.artTw)}` : `${tagMonat(f.von)} – ${datumDeutsch(f.bis)}${f.art === "frei" ? ` · ${tw.artName(f.artTw)}` : ""}`))
+            )
+          )
+        )
+      )
+    : h(
     "section",
     { class: "karte" },
     ueberschrift("Unterrichtsfrei", "Ferien und freie Tage", "h2"),

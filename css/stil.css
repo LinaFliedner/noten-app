@@ -1682,3 +1682,85 @@ a.start-zeile-eintrag { color: var(--text); text-decoration: none; }
   html.druck-aktiv .kl-druck-text { white-space: pre-wrap; }
 }
 .karte.kl-gespraech { flex-direction: row; }
+
+/* ---------- Teacher Workspace (Auftrag 11) ---------- */
+.tw-zeichen {
+  display: inline-block; vertical-align: middle; margin-left: 3px;
+  font-size: 9px; font-weight: 700; letter-spacing: 0.04em; line-height: 1;
+  padding: 2px 3px; border-radius: 4px; border: 1px solid var(--kante-stark);
+  color: var(--text-sehr-leise); background: transparent;
+}
+.tw-zeichen.tw-mini { font-size: 8px; padding: 1px 2px; margin-left: auto; flex: none; opacity: 0.8; }
+.tw-quellen { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--a3); }
+button.ablage.tw-zwischenablage { font: inherit; cursor: pointer; width: 100%; }
+.tw-summe { font-weight: 600; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.tw-details { border: 1px solid var(--kante); border-radius: var(--radius-klein); padding: 0 var(--a3); }
+.tw-details > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: var(--a2); min-height: var(--tippflaeche); flex-wrap: wrap; }
+.tw-details > summary::-webkit-details-marker { display: none; }
+.tw-details > summary .symbol { margin-left: auto; color: var(--text-leise); transition: transform 0.15s; }
+.tw-details[open] > summary .symbol { transform: rotate(180deg); }
+.tw-details-titel { font-weight: 600; }
+.tw-details-liste { list-style: none; margin: 0 0 var(--a3); padding: 0; display: grid; gap: 4px; font-size: var(--groesse-klein); }
+.tw-marke { display: inline-block; min-width: 58px; text-align: center; font-size: 11px; font-weight: 600; border-radius: 999px; padding: 1px 6px; }
+.tw-marke-neu { background: var(--salbei); color: var(--salbei-dunkel); }
+.tw-marke-geaendert { background: var(--himmel); color: var(--himmel-dunkel); }
+.tw-marke-geloescht { background: #eeece7; color: var(--text-leise); }
+.tw-zuordnung { display: grid; gap: var(--a2); }
+.tw-zuordnung-zeile { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--a2); padding: var(--a2) 0; border-bottom: 1px solid var(--kante); }
+.tw-zuordnung-zeile:last-child { border-bottom: none; }
+.tw-zuordnung-zeile > .symbol { color: var(--text-sehr-leise); }
+.tw-zuordnung-links { display: flex; align-items: center; gap: var(--a2); min-width: 0; }
+.tw-zuordnung-rechts { display: flex; flex-direction: column; gap: 2px; }
+.tw-kurswahl { min-height: var(--tippflaeche); }
+.tw-vorschlag { color: var(--salbei-dunkel); }
+.tw-farbpunkt { width: 12px; height: 12px; border-radius: 50%; flex: none; background: var(--kante-stark); }
+.tw-abweichung { margin: 4px 0 0; color: var(--text-leise); }
+.tw-anlegen { border-top: 1px solid var(--kante); padding-top: var(--a3); }
+.start-tw-hinweis { margin: 0 0 var(--a2); }
+.ka-stern { color: var(--butter-dunkel); }
+.plan-feld.tw-unverknuepft { border-style: dashed; color: var(--text-sehr-leise); }
+@media (max-width: 600px) {
+  .tw-zuordnung-zeile { grid-template-columns: 1fr; }
+  .tw-zuordnung-zeile > .symbol { display: none; }
+}
+
+/* ---------- Kalender ---------- */
+.kal-kopf { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--a3); flex-wrap: wrap; }
+.kal-oben-rechts { padding-top: var(--a2); }
+.kal-leiste { display: flex; align-items: center; justify-content: space-between; gap: var(--a3); margin-bottom: var(--a3); flex-wrap: wrap; }
+.kal-monat { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) repeat(2, minmax(0, 0.7fr)); gap: 3px; }
+.kal-wt { text-align: center; font-size: 13px; font-weight: 600; color: var(--text-leise); padding-bottom: 4px; }
+.kal-tag { min-height: 96px; border: 1px solid var(--kante); border-radius: 8px; padding: 3px; display: flex; flex-direction: column; gap: 2px; background: var(--karte); min-width: 0; }
+.kal-tag.kal-anders { opacity: 0.45; }
+.kal-tag.kal-we { background: var(--papier); }
+.kal-tag.kal-frei { background: #eeece7; }
+.kal-tag.kal-frei.kal-ferien { background: #f1eee6; }
+.kal-tagnr { align-self: flex-start; min-width: 30px; min-height: 26px; border: none; background: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--text); cursor: pointer; text-align: left; padding: 0 4px; }
+.kal-heute { border-color: var(--butter-kante); box-shadow: 0 0 0 1px var(--butter-kante); }
+.kal-frei-name { border: none; background: none; font: inherit; font-size: 11px; color: var(--text-leise); text-align: left; padding: 0 4px; cursor: pointer; display: flex; align-items: center; gap: 2px; }
+.kal-eintrag {
+  display: flex; align-items: flex-start; gap: 3px; width: 100%; min-height: 22px;
+  border: 1px solid var(--kante); border-radius: 6px; background: var(--karte);
+  font: inherit; font-size: 11px; line-height: 1.2; color: var(--text); text-align: left;
+  padding: 2px 4px; cursor: pointer; overflow: hidden;
+}
+.kal-eintrag .kal-text { overflow: hidden; min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: break-word; }
+.kal-eintrag .kal-zeit { color: var(--text-leise); font-variant-numeric: tabular-nums; flex: none; }
+.kal-eintrag .symbol { width: 13px; height: 13px; flex: none; color: var(--text-leise); }
+.kal-termin { background: var(--papier); }
+.kal-ka { background: var(--kf-flaeche, var(--butter)); border-color: var(--kf-kante, var(--butter-kante)); color: var(--kf-text, var(--text)); font-weight: 600; }
+.kal-rueckgabe { border-style: dashed; }
+.kal-woche { grid-template-columns: 26px repeat(5, minmax(0, 1fr)); }
+.kal-ganztag { display: flex; flex-direction: column; gap: 2px; min-height: 6px; padding-bottom: 4px; }
+.kal-raum { display: block; font-weight: 400; font-size: 10px; opacity: 0.8; }
+.kal-woche .sw-stunde { flex-direction: column; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.sw-frei.kal-frei, button.sw-frei { border: none; font: inherit; font-size: 12px; cursor: pointer; }
+.kal-wochenende { display: flex; gap: var(--a3); flex-wrap: wrap; margin-top: var(--a3); border-top: 1px solid var(--kante); padding-top: var(--a2); }
+.kal-wochenende > div { display: flex; flex-direction: column; gap: 2px; min-width: 160px; }
+.kal-fuss { margin-top: var(--a3); }
+.kal-legende { white-space: nowrap; }
+.kal-legende .symbol { width: 13px; height: 13px; vertical-align: -2px; }
+@media (max-width: 834px) and (orientation: portrait) {
+  .kal-tag { min-height: 74px; }
+  .kal-eintrag .tw-mini { display: none; }
+}

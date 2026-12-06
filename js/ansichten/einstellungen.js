@@ -15,6 +15,7 @@ import { passkeyMoeglich, passkeyFehlertext } from "../speicher/passkey.js";
 import { AUTO_SPERRE_STUFEN } from "../funktionen/autosperre.js";
 import { sicherungsKnopf, wochensicherungText, SPEICHER_TIPP } from "../funktionen/wochensicherung.js";
 import { wiederherstellenPopup } from "../funktionen/wiederherstellen.js";
+import { zeigeTwEinstellungen } from "./teacherworkspace.js";
 import { datumMitTag, uhrzeit } from "../kern/zeit.js";
 import {
   istIpadOderIphone,
@@ -189,6 +190,7 @@ export async function zeigeEinstellungen(ziel, { neuZeichnen, param }) {
     anhaengen(ziel, ueberschrift("Einstellungen", "Beobachtungen"), h("div", { class: "raster" }, beobachtungenKarte(neuZeichnen)));
     return;
   }
+  if (param === "teacherworkspace") return zeigeTwEinstellungen(ziel, { neuZeichnen });
   if (param === "schnellbewertung") {
     anhaengen(ziel, ueberschrift("Einstellungen", "Schnellbewertung"), h("div", { class: "raster" }, erinnerungKarte(neuZeichnen)));
     return;

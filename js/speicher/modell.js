@@ -292,6 +292,8 @@ export function kursLoeschen(z, kursId) {
   for (const sj of z.schuljahre)
     for (const plan of sj.stundenplaene)
       for (const [feld, wert] of Object.entries(plan.felder)) if (wert && wert.kurs === kursId) delete plan.felder[feld];
+  // Verknüpfung mit Teacher Workspace lösen (der Teacher-Workspace-Kurs gilt dann wieder als „nicht zugeordnet“)
+  for (const v of Object.values((z.tw && z.tw.kurse) || {})) if (v.ziel === kursId) v.ziel = null;
 }
 
 /** Person vollständig löschen – aus allen Schuljahren. */

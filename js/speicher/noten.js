@@ -153,7 +153,7 @@ export function berechneKurs(z, kursId, schluessel) {
   // Mündliche Mitarbeit: Stufen der Schnellbewertung direkt lesen
   const stufen = new Map();
   for (const e of b.eintraegeDesKurses(z, kursId, von, bis)) {
-    if (e.ausgefallen || e.keineBewertung) continue;
+    if (b.istAusgefallen(e, null, z) || e.keineBewertung) continue;
     for (const [pid, p] of Object.entries(e.eintraege)) {
       if (!p.leistung || b.fehlt(p) || !(String(p.leistung) in b.STUFEN_WERT)) continue;
       if (!stufen.has(pid)) stufen.set(pid, []);

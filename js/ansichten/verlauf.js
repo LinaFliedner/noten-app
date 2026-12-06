@@ -80,9 +80,9 @@ export function zeigeVerlauf(ziel, { param, eingebettet = false }) {
         const e = eintragFuer.get(s.kennung);
         return h(
           "th",
-          { class: e && e.ausgefallen ? "vl-aus" : "" },
+          { class: b.istAusgefallen(e, s) ? "vl-aus" : "" },
           h("a", { href: adresseVon(s), title: "In der Schnellbewertung öffnen" }, m.tagMonat(s.datum)),
-          h("small", {}, e && e.ausgefallen ? "×" : b.stundenText(s, { mitTag: false }).split(" · ")[1].replace(" Std.", ""))
+          h("small", {}, b.istAusgefallen(e, s) ? "×" : b.stundenText(s, { mitTag: false }).split(" · ")[1].replace(" Std.", ""))
         );
       }),
       h("th", { class: "vl-summe" }, "Mitarbeit")
@@ -95,7 +95,7 @@ export function zeigeVerlauf(ziel, { param, eingebettet = false }) {
         h("th", { class: "vl-name", scope: "row" }, h("a", { href: `#/schueler/${p.id}` }, `${p.nachname}, ${p.vorname}`)),
         stunden.map((st) => {
           const e = eintragFuer.get(st.kennung);
-          if (e && e.ausgefallen) return h("td", { class: "vl-aus" }, "×");
+          if (b.istAusgefallen(e, st)) return h("td", { class: "vl-aus" }, "×");
           const daten = e && e.eintraege[p.id];
           return h(
             "td",

@@ -15,6 +15,7 @@
 // nur ein Tausch von Hand wird für genau diese eine Woche gespeichert.
 // ===================================================================
 import * as m from "./modell.js";
+import { freiAm } from "./tw.js";
 
 export const ARTEN = [
   ["eltern", "Elterngespräch"],
@@ -153,21 +154,22 @@ export function montagVon(iso) {
   return plusTage(iso, -wt);
 }
 
-/** Liegt die ganze Woche (Mo–Fr) in Ferien, auf freien Tagen oder außerhalb des Schuljahres? */
-export function wochePausiert(sj, montagIso) {
+/** Liegt die ganze Woche (Mo–Fr) in Ferien, auf freien Tagen oder außerhalb des Schuljahres?
+ *  Mit z gelten auch die aus Teacher Workspace übernommenen Ferien. */
+export function wochePausiert(sj, montagIso, z = null) {
   if (!sj) return false;
   for (let i = 0; i < 5; i++) {
     const t = plusTage(montagIso, i);
-    const frei = t < sj.beginn || t > sj.ende || (sj.ferien || []).some((f) => f.von <= t && t <= f.bis) || (sj.freieTage || []).some((x) => x.datum === t);
+    const frei = t < sj.beginn || t > sj.ende || !!freiAm(z, sj, t);
     if (!frei) return false;
   }
   return true;
 }
 
 /** Anzahl der Schulwochen (ohne Pausenwochen) vom Start bis vor diese Woche. */
-export function schulwochen(sj, startIso, montagIso) {
+export function schulwochen(sj, startIso, montagIso, z = null) {
   let n = 0;
-  for (let w = montagVon(startIso); w < montagIso; w = plusTage(w, 7)) if (!wochePausiert(sj, w)) n += 1;
+  for (let w = montagVon(startIso); w < montagIso; w = plusTage(w, 7)) if (!wochePausiert(sj, w, z)) n += 1;
   return n;
 }
 
@@ -189,11 +191,11 @@ export function einteilung(z, kl, montagIso) {
   const sj = m.schuljahr(z, kl.schuljahr);
   const d = kl.dienste || { liste: [] };
   const liste = d.liste || [];
-  if (wochePausiert(sj, montagIso)) return { pausiert: true, getauscht: false, dienste: liste.map((dienst) => ({ dienst, personen: [] })) };
+  if (wochePausiert(sj, montagIso, z)) return { pausiert: true, getauscht: false, dienste: liste.map((dienst) => ({ dienst, personen: [] })) };
   const reihe = dienstReihe(z, kl);
   const plaetze = liste.reduce((s, x) => s + (Number(x.anzahl) || 1), 0);
   const start = d.start || sj.beginn;
-  const periode = Math.floor(schulwochen(sj, start, montagIso) / (Number(d.wechsel) || 1));
+  const periode = Math.floor(schulwochen(sj, start, montagIso, z) / (Number(d.wechsel) || 1));
   let k = reihe.length ? (periode * plaetze) % reihe.length : 0;
   const tausch = (d.tausch || {})[montagIso] || {};
   const nach = new Map(reihe.map((p) => [p.id, p]));
