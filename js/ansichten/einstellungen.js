@@ -183,8 +183,17 @@ function schuljahrKarte() {
 
 const zeile = (name, wert) => h("li", {}, h("span", {}, name), h("span", { class: "wert" }, wert));
 
-export async function zeigeEinstellungen(ziel, { neuZeichnen }) {
-  anhaengen(ziel, ueberschrift("Noten-App", "Einstellungen"));
+export async function zeigeEinstellungen(ziel, { neuZeichnen, param }) {
+  // Einzelne Einstellungsbereiche aus der Seitenleiste
+  if (param === "beobachtungen") {
+    anhaengen(ziel, ueberschrift("Einstellungen", "Beobachtungen"), h("div", { class: "raster" }, beobachtungenKarte(neuZeichnen)));
+    return;
+  }
+  if (param === "schnellbewertung") {
+    anhaengen(ziel, ueberschrift("Einstellungen", "Schnellbewertung"), h("div", { class: "raster" }, erinnerungKarte(neuZeichnen)));
+    return;
+  }
+  anhaengen(ziel, ueberschrift("Einstellungen", "Sicherheit und Sicherung"));
 
   const [hatPasskey, kannPasskey, punkte, zuletzt, dauerhaft] = await Promise.all([
     tresor.hatPasskey(),
@@ -250,6 +259,9 @@ export async function zeigeEinstellungen(ziel, { neuZeichnen }) {
     schalter("Hinweis-Punkt in Listen", tresor.daten().einstellungen.hinweisPunkt, async (an) => {
       await tresor.aendern((z) => void (z.einstellungen.hinweisPunkt = an));
     }, { hilfe: "Zeigt einen kleinen neutralen Punkt neben Namen mit sensiblen Angaben – ohne zu verraten, welche." }),
+    schalter("Noten im Korrekturtracker auf der Startseite anzeigen", !!((tresor.daten().einstellungen.start || {}).notenImTracker), async (an) => {
+      await tresor.aendern((z) => void (z.einstellungen.start = { ...(z.einstellungen.start || {}), notenImTracker: an }));
+    }, { hilfe: "Standard: aus – damit am Beamer keine Noten sichtbar sind." }),
     h("p", { class: "klein leise" }, "Blickrichtung im Sitzplan (Voreinstellung für alle Sitzplanansichten)"),
     chipAuswahl(
       [
@@ -341,7 +353,7 @@ export async function zeigeEinstellungen(ziel, { neuZeichnen }) {
       : h("p", { class: "klein leise" }, "Hinweis: Auf dem Mac läuft die App in Safari. Die Daten hier sind getrennt von denen auf dem iPad gespeichert.")
   );
 
-  anhaengen(ziel, h("div", { class: "raster" }, sicherheit, sicherung), h("div", { class: "raster" }, sicherungspunkte, speicher), h("div", { class: "raster" }, datenschutz, schuljahrKarte()), h("div", { class: "raster" }, erinnerungKarte(neuZeichnen), notenKarte(neuZeichnen)), h("div", { class: "raster" }, beobachtungenKarte(neuZeichnen)));
+  anhaengen(ziel, h("div", { class: "raster" }, sicherheit, sicherung), h("div", { class: "raster" }, sicherungspunkte, speicher), h("div", { class: "raster" }, datenschutz, notenKarte(neuZeichnen)));
 
   // ---------- Abläufe in Pop-ups ----------
   function codeAendern() {

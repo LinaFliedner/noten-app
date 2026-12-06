@@ -127,6 +127,28 @@ function uebersicht(ziel, neuZeichnen) {
 }
 
 // =====================================================================
+// Korrekturen eines Kurses (Reiter auf der Kursseite): offene oben, abgeschlossene zugeklappt
+// =====================================================================
+export function kursKorrekturen(ziel, kurs) {
+  const z = tresor.daten();
+  const lesen = m.schuljahr(z, kurs.schuljahr).archiviert;
+  const alle = korr.korrekturenIm(z, kurs.schuljahr).filter((l) => l.kurs === kurs.id);
+  const offen = korr.offeneKorrekturen(z, kurs.schuljahr).filter((l) => l.kurs === kurs.id);
+  const fertig = alle.filter((l) => l.korrektur.abgeschlossen === true);
+  anhaengen(
+    ziel,
+    h("div", { class: "reiter-aktionen" }, lesen ? null : knopfHaupt("Korrektur", () => korrekturAnlegenPopup({ kursId: kurs.id }), { symbolName: "hinzufuegen" })),
+    offen.length ? h("div", { class: "kurs-raster" }, offen.map((l) => korrekturKarte(z, l))) : h("section", { class: "karte" }, h("p", {}, "Keine offenen Korrekturen in diesem Kurs.")),
+    h(
+      "details",
+      { class: "karte zuklapp" },
+      h("summary", {}, h("span", { class: "zuklapp-titel" }, h("span", { class: "kicker" }, kurs.name), h("span", { class: "titel-klein" }, `Abgeschlossen (${fertig.length})`)), symbol("unten")),
+      fertig.length ? h("div", { class: "kurs-raster" }, fertig.map((l) => korrekturKarte(z, l))) : h("p", { class: "liste-leer" }, "Noch keine abgeschlossenen Korrekturen.")
+    )
+  );
+}
+
+// =====================================================================
 // Korrektur anlegen
 // =====================================================================
 export function korrekturAnlegenPopup({ kursId = null, leistungId = null }) {

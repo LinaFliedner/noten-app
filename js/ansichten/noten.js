@@ -37,8 +37,8 @@ function standardZeitraum(z, kurs) {
 // =====================================================================
 // Übersicht: Karten pro Kurs
 // =====================================================================
-export function zeigeNoten(ziel, { param }) {
-  if (param) return notenSeite(ziel, param);
+export function zeigeNoten(ziel, { param, eingebettet = false }) {
+  if (param) return notenSeite(ziel, param, { eingebettet });
   const sj = angezeigtesSchuljahr();
   if (!sj) return ohneSchuljahr(ziel, "Noten");
   const z = tresor.daten();
@@ -70,7 +70,7 @@ export function zeigeNoten(ziel, { param }) {
 // =====================================================================
 // Notenseite eines Kurses
 // =====================================================================
-function notenSeite(ziel, kursId) {
+function notenSeite(ziel, kursId, { eingebettet = false } = {}) {
   const z = tresor.daten();
   const kurs = m.kurs(z, kursId);
   if (!kurs) return anhaengen(ziel, ueberschrift("Noten", "Nicht gefunden"));
@@ -81,8 +81,8 @@ function notenSeite(ziel, kursId) {
 
   anhaengen(
     ziel,
-    h("div", { class: "aktionen" }, textlink(`Zum Kurs ${kurs.name}`, () => (location.hash = `#/kurse/${kurs.id}`), { symbolName: "zurueck", pfeil: false, klasse: "textlink-leise" })),
-    h("div", { class: "seitenkopf" }, ueberschrift("Noten", kurs.name), kopfAktionen),
+    eingebettet ? null : h("div", { class: "aktionen" }, textlink(`Zum Kurs ${kurs.name}`, () => (location.hash = `#/kurse/${kurs.id}`), { symbolName: "zurueck", pfeil: false, klasse: "textlink-leise" })),
+    eingebettet ? h("div", { class: "reiter-aktionen" }, kopfAktionen) : h("div", { class: "seitenkopf" }, ueberschrift("Noten", kurs.name), kopfAktionen),
     bereich
   );
 
@@ -241,7 +241,9 @@ function notePopup(k, l, p, anker, zeichne) {
 }
 
 // ---------- Detailansicht einer Person mit Überschreiben ----------
-export function detailPopup(e, p, fokus, zeichne = () => {}, lesen = false) {
+/** gespraech = true: nur ansehen, ohne Gründe für Überschreibungen (Gesprächsansicht der Schülerseite). */
+export function detailPopup(e, p, fokus, zeichne = () => {}, lesen = false, { gespraech = false } = {}) {
+  if (gespraech) lesen = true;
   const z = tresor.daten();
   const r = e.personen.get(p.id);
   if (!r) return;
@@ -257,8 +259,8 @@ export function detailPopup(e, p, fokus, zeichne = () => {}, lesen = false) {
             "p",
             { class: "klein" },
             `✎ überschrieben (berechnet: ${t.berechnet === null || t.berechnet === undefined ? "keine" : lang(e, t.berechnet)})`,
-            t.ueberschrieben.grund ? ` · Grund: ${t.ueberschrieben.grund}` : "",
-            t.ueberschrieben.geaendert ? h("span", { class: "nt-hinweis" }, ` · berechnete Note hat sich geändert (damals ${t.ueberschrieben.damals})`) : ""
+            t.ueberschrieben.grund && !gespraech ? ` · Grund: ${t.ueberschrieben.grund}` : "",
+            t.ueberschrieben.geaendert && !gespraech ? h("span", { class: "nt-hinweis" }, ` · berechnete Note hat sich geändert (damals ${t.ueberschrieben.damals})`) : ""
           )
         : null,
       details,

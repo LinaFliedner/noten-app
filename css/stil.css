@@ -1526,3 +1526,120 @@ html.zieht, html.zieht * { cursor: grabbing !important; user-select: none; -webk
 .sr-schalter input:checked + .schalter { background: var(--salbei-dunkel); }
 .sr-schalter input:checked + .schalter::after { transform: translateX(20px); }
 .sp-erklaerung-zeile:disabled { color: inherit; }
+
+/* ===================== Neue Seitenleiste (Auftrag 9) ===================== */
+.seitenleiste { overflow: hidden; }
+.navigation { gap: 0; overflow: hidden; }
+.nav-gruppe { display: flex; flex-direction: column; gap: 1px; margin-bottom: var(--a2); }
+.nav-kicker { display: flex; align-items: center; gap: 6px; font-family: var(--schrift-kicker); color: var(--terrakotta); text-transform: uppercase; font-size: 15px; letter-spacing: 0.04em; padding: 4px var(--a3) 2px; border: none; background: none; text-align: left; cursor: default; }
+button.nav-kicker { cursor: pointer; min-height: 32px; }
+button.nav-kicker .symbol { width: 14px; height: 14px; transition: transform 0.15s; }
+.nav-gruppe.zu button.nav-kicker .symbol { transform: rotate(-90deg); }
+.nav-gruppe.zu .nav-eintraege { display: none; }
+.nav-eintraege { display: flex; flex-direction: column; gap: 1px; }
+.navigation .nav-eintraege a { min-height: 38px; }
+.nav-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kurs-punkt { width: 11px; height: 11px; border-radius: 50%; flex: none; margin: 0 4px; background: var(--kf-flaeche); border: 2px solid var(--kf-text); box-sizing: border-box; }
+.navigation a.laufend:not([aria-current="page"]) { background: rgba(0, 0, 0, 0.035); font-weight: 600; }
+.navigation a.laufend .nav-text::after { content: " · jetzt"; font-weight: 400; font-size: 12px; color: var(--text-leise); }
+.nav-neuer-kurs { align-self: flex-start; margin: 0 0 2px calc(var(--a3) + 22px); min-height: 32px; font-size: var(--groesse-klein); }
+
+/* Kursseite: Reiter */
+.kurs-reiter { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--kante); margin-bottom: calc(-1 * var(--a3)); }
+.kurs-reiter-tab { display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--a4); color: var(--text-leise); text-decoration: none; border-bottom: 3px solid transparent; font-weight: 600; }
+.kurs-reiter-tab[aria-current="page"] { color: var(--text); border-bottom-color: var(--text); }
+.kurs-reiter-inhalt { display: flex; flex-direction: column; gap: var(--a4); }
+.reiter-aktionen { display: flex; justify-content: flex-end; }
+.reiter-aktionen .aktionen { justify-content: flex-end; }
+
+/* ===================== Schülerseite als Notengespräch-Seite ===================== */
+.ng-band { background: var(--himmel); color: var(--himmel-dunkel); border: 1px solid var(--himmel-kante); border-radius: var(--radius-klein); padding: var(--a2) var(--a4); font-weight: 600; }
+.ng-schalter { gap: var(--a2); }
+.ng-bereich { display: flex; flex-direction: column; gap: var(--a4); }
+.ng-auswahl { display: flex; flex-direction: column; gap: var(--a2); }
+.ng-karten { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--a4); align-items: stretch; }
+@media (max-width: 900px) { .ng-karten { grid-template-columns: 1fr; } }
+.ng-karte { display: flex; flex-direction: column; gap: var(--a2); text-align: left; font: inherit; color: inherit; margin: 0; }
+button.ng-karte { cursor: pointer; border: 1px solid var(--kante); }
+button.ng-karte:hover { filter: brightness(0.99); }
+.ng-titel { font-family: var(--schrift-titel); font-size: 22px; line-height: 1.4; }
+.ng-gross { font-size: 44px; font-weight: 700; line-height: 1.1; }
+.ng-fuss { margin-top: auto; }
+.ng-balken-liste { display: flex; flex-direction: column; gap: 6px; margin-top: var(--a2); }
+.ng-balken-zeile { display: grid; grid-template-columns: minmax(110px, 40%) 1fr 64px; align-items: center; gap: var(--a2); font-size: var(--groesse-klein); }
+.ng-balken-zeile.unter .ng-balken-name { padding-left: var(--a4); color: var(--text-leise); }
+.ng-balken { display: block; height: 8px; background: rgba(0, 0, 0, 0.07); border-radius: 4px; overflow: hidden; }
+.ng-balken-fuellung { display: block; height: 100%; background: var(--text-leise); border-radius: 4px; }
+.ng-balken-wert { text-align: right; font-weight: 600; }
+.ng-zeitleiste { display: flex; flex-wrap: wrap; gap: 4px; }
+.ng-stunde { display: inline-flex; width: 22px; height: 22px; align-items: center; justify-content: center; }
+.ng-stunde .leistung-zeichen.klein { width: 20px; height: 20px; }
+.ng-stunde .fehlt-zeichen .symbol { width: 14px; height: 14px; }
+.ng-arbeiten { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--a3); }
+.ng-arbeit-kopf { display: flex; align-items: baseline; gap: 4px; }
+.ng-arbeit-note { margin-left: auto; font-weight: 700; font-size: 18px; }
+.ng-spiegel { display: flex; align-items: flex-end; gap: 6px; margin-top: 4px; }
+.ng-spiegel-spalte { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 26px; color: var(--text-sehr-leise); }
+.ng-spiegel-balken { width: 14px; background: var(--kante-stark); border-radius: 2px 2px 0 0; }
+.ng-spiegel-spalte.meine { color: var(--text); font-weight: 700; }
+.ng-spiegel-spalte.meine .ng-spiegel-balken { background: var(--text); }
+.ng-spiegel small { font-size: 10px; }
+.ng-bo-liste { list-style: none; margin: 0; padding: 0; }
+.ng-bo-liste li { display: flex; justify-content: space-between; gap: var(--a2); min-height: 28px; }
+.ng-trenner { border-top: 2px dashed var(--kante-stark); padding-top: var(--a3); margin-top: var(--a5); }
+.zuklapp > .karte { border: none; box-shadow: none; padding: 0; background: none; }
+
+/* ===================== Neue Startseite ===================== */
+.start-oben { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: var(--a4); align-items: stretch; }
+@media (max-width: 900px), (orientation: portrait) {
+  .start-oben { grid-template-columns: 1fr; }
+  .start-heute { order: -1; }
+}
+.sw-kopf { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--a2); }
+.sw-blaettern { display: flex; align-items: center; gap: 2px; }
+.sw-raster { display: grid; grid-template-columns: 26px repeat(5, minmax(0, 1fr)); gap: 3px; margin-top: var(--a3); }
+.sw-tag { text-align: center; font-size: 13px; font-weight: 600; padding-bottom: 2px; }
+.sw-tag small { font-weight: 400; color: var(--text-leise); font-size: 11px; }
+.sw-nr { font-size: 11px; color: var(--text-sehr-leise); display: flex; align-items: center; justify-content: flex-end; padding-right: 2px; }
+.sw-stunde { position: relative; display: flex; align-items: center; justify-content: center; text-align: center; min-height: 30px; padding: 2px 4px; border-radius: 8px; background: var(--kf-flaeche); color: var(--kf-text); border: 1px solid var(--kf-kante); text-decoration: none; font-size: 12px; font-weight: 600; line-height: 1.15; overflow: hidden; }
+.sw-name { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.sw-stunde.laufend { box-shadow: 0 0 0 2px var(--text); }
+.sw-stunde.ausgefallen { opacity: 0.6; }
+.sw-stunde.ausgefallen .sw-name { text-decoration: line-through; }
+.sw-aus { position: absolute; top: 0; right: 4px; font-size: 12px; }
+.sw-frei { display: flex; align-items: center; justify-content: center; text-align: center; background: #eeece7; color: var(--text-leise); border-radius: 8px; font-size: 12px; padding: 4px; writing-mode: vertical-rl; transform: rotate(180deg); }
+.start-heute .heute-stunde.bewertet { opacity: 0.5; }
+.heute-offen { color: var(--text-leise); font-weight: 400; }
+.heute-aus-zeichen { font-weight: 700; }
+.jetzt-karte { text-decoration: none; color: inherit; }
+.jetzt-weiter { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
+.jetzt-weiter .symbol { width: 16px; height: 16px; }
+.start-offen { margin-top: var(--a3); }
+/* Korrekturtracker im Bullet-Journal-Stil */
+.start-tracker { display: flex; flex-direction: column; gap: var(--a4); }
+.kt-bj { background: var(--karte); }
+.kt-bj-karten-kopf { display: flex; flex-wrap: wrap; align-items: center; gap: var(--a2) var(--a3); margin-bottom: var(--a3); }
+.kt-bj-titel { font-size: 17px; }
+.kt-bj-fortschritt { margin-left: auto; display: inline-flex; align-items: center; gap: var(--a2); font-weight: 600; }
+.kt-bj-fortschritt .kt-balken { width: 120px; margin: 0; color: var(--kf-text); }
+.kt-bj-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; margin-bottom: var(--a3); }
+.kt-bj-feld { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 58px; min-width: 44px; padding: 4px 2px; border: 1px solid var(--kante); border-radius: var(--radius-klein); background: var(--karte); font: inherit; color: var(--text); cursor: pointer; -webkit-touch-callout: none; user-select: none; }
+.kt-bj-feld.st-korrigiert { background: #f3f1ec; color: var(--text-leise); }
+.kt-bj-name { font-size: 11px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kt-bj-note { font-size: 11px; font-weight: 700; }
+.kt-bj-zeichen { position: relative; width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; color: var(--text); }
+.kt-bj-zeichen.z-kreis, .kt-bj-zeichen.z-angefangen, .kt-bj-zeichen.z-erledigt { border: 1.8px solid var(--text); border-radius: 50%; box-sizing: border-box; }
+.kt-bj-zeichen.z-angefangen::after { content: ""; position: absolute; width: 1.8px; height: 22px; background: var(--text); transform: rotate(45deg); }
+.kt-bj-zeichen.z-erledigt::before, .kt-bj-zeichen.z-erledigt::after { content: ""; position: absolute; width: 1.8px; height: 12px; background: var(--text-leise); }
+.kt-bj-zeichen.z-erledigt::before { transform: rotate(45deg); }
+.kt-bj-zeichen.z-erledigt::after { transform: rotate(-45deg); }
+.kt-bj-zeichen.z-erledigt { border-color: var(--text-leise); }
+.kt-bj-zeichen.z-nb { font-size: 11px; border: 1.5px solid var(--text); border-radius: 4px; width: auto; padding: 0 3px; height: 18px; }
+.kt-bj-zeichen.z-nach { font-size: 18px; font-weight: 400; }
+.navigation { min-height: 0; }
+.navigation.kompakt .nav-eintraege a { min-height: 32px; }
+.navigation.kompakt .nav-eintraege a.nav-kurs { min-height: 28px; font-size: 14px; }
+.navigation.kompakt .nav-kicker { padding-top: 2px; padding-bottom: 0; }
+.navigation.kompakt button.nav-kicker { min-height: 26px; }
+.navigation.kompakt .nav-neuer-kurs { min-height: 24px; }
+.navigation.kompakt .nav-gruppe { margin-bottom: 4px; }

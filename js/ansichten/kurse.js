@@ -11,6 +11,10 @@ import { unterrichtszeiten } from "../speicher/unterricht.js";
 import { angezeigtesSchuljahr, nurLesen } from "./schuljahrwahl.js";
 import { schuelerHinzufuegenPopup } from "../funktionen/kurszuordnung.js";
 import { kursLoeschenPopup } from "../funktionen/loeschen.js";
+import { zeigeNoten } from "./noten.js";
+import { zeigeVerlauf } from "./verlauf.js";
+import { zeigeBeobachtungen } from "./beobachtungen.js";
+import { kursKorrekturen } from "./korrekturen.js";
 import { neuZeichnenAnOrt } from "../kern/seite.js";
 import { aktiveRaeume, raum as raumVon } from "../speicher/raeume.js";
 import { sitzplanFuer, sitzReihenfolge } from "../speicher/sitzplan.js";
@@ -51,10 +55,10 @@ export function kursChip(k, { link = true, zusatz = "" } = {}) {
   );
 }
 
-export function zeigeKurse(ziel, { neuZeichnen, param }) {
+export function zeigeKurse(ziel, { neuZeichnen, param, params }) {
   const sj = angezeigtesSchuljahr();
   if (!sj) return ohneSchuljahr(ziel, "Meine Kurse");
-  if (param) return kursSeite(ziel, param, neuZeichnen);
+  if (param) return kursSeite(ziel, param, neuZeichnen, params && params[1]);
 
   const z = tresor.daten();
   const lesen = nurLesen();
@@ -113,7 +117,17 @@ export function zeigeKurse(ziel, { neuZeichnen, param }) {
 // =====================================================================
 // Kursseite
 // =====================================================================
-function kursSeite(ziel, id, neuZeichnen) {
+export const REITER = [
+  ["schueler", "Schüler"],
+  ["noten", "Noten"],
+  ["mitarbeit", "Mitarbeit"],
+  ["beobachtungen", "Beobachtungen"],
+  ["korrekturen", "Korrekturen"],
+  ["sitzplan", "Sitzplan"],
+];
+
+function kursSeite(ziel, id, neuZeichnen, reiter = "schueler") {
+  if (!REITER.some(([r]) => r === reiter)) reiter = "schueler";
   const z = tresor.daten();
   const k = m.kurs(z, id);
   if (!k) {
@@ -127,7 +141,6 @@ function kursSeite(ziel, id, neuZeichnen) {
   document.title = `${k.name} · Noten-App`;
 
   anhaengen(ziel, 
-    h("div", { class: "aktionen" }, textlink("Alle Kurse", () => (location.hash = "#/kurse"), { symbolName: "zurueck", pfeil: false, klasse: "textlink-leise" })),
     h(
       "section",
       { class: `karte kurs-kopf kf-${k.farbe}` },
@@ -145,21 +158,32 @@ function kursSeite(ziel, id, neuZeichnen) {
         lesen ? null : textlink("im Stundenplan ändern", () => (location.hash = "#/stundenplan"), { klasse: "textlink-leise" })
       ),
       raumZeile(k, lesen),
-      h(
-        "div",
-        { class: "aktionen kurs-wege" },
-        lesen ? null : knopfHaupt("Schnellbewertung", () => schnellbewertungOeffnen(k), { symbolName: "schnellbewertung" }),
-        textlink("Noten", () => (location.hash = `#/noten/${k.id}`), { symbolName: "noten", klasse: "textlink-leise" }),
-        textlink("Verlauf", () => (location.hash = `#/verlauf/${k.id}`), { symbolName: "verlauf", klasse: "textlink-leise" }),
-        textlink("Beobachtungen", () => (location.hash = `#/beobachtungen/${k.id}`), { symbolName: "beobachtungen", klasse: "textlink-leise" })
-      ),
+      h("div", { class: "aktionen kurs-wege" }, lesen ? null : knopfHaupt("Schnellbewertung", () => schnellbewertungOeffnen(k), { symbolName: "schnellbewertung" })),
       k.fach ? h("p", { class: "klein" }, `Fach: ${k.fach}`) : null,
       k.notiz ? h("p", { class: "kurs-notiz" }, k.notiz) : null
     )
   );
 
+  // Reiter: Schüler · Noten · Mitarbeit · Beobachtungen · Korrekturen · Sitzplan (bestehende Ansichten, eingebettet)
+  anhaengen(
+    ziel,
+    h(
+      "nav",
+      { class: "kurs-reiter", "aria-label": "Bereiche des Kurses" },
+      REITER.map(([r, text]) => h("a", { href: `#/kurse/${k.id}${r === "schueler" ? "" : "/" + r}`, class: "kurs-reiter-tab", "aria-current": r === reiter ? "page" : null }, text))
+    )
+  );
+  const inhalt = h("div", { class: "kurs-reiter-inhalt" });
+  ziel.append(inhalt);
+  const o = { param: k.id, params: [k.id], neuZeichnen, eingebettet: true };
+  if (reiter === "noten") return zeigeNoten(inhalt, o);
+  if (reiter === "mitarbeit") return zeigeVerlauf(inhalt, o);
+  if (reiter === "beobachtungen") return zeigeBeobachtungen(inhalt, o);
+  if (reiter === "korrekturen") return kursKorrekturen(inhalt, k, neuZeichnen);
   // Sitzplan: ausschließlich über die zentrale Funktion
   const sitzplan = sitzplanFuer(k.id);
+  if (reiter === "sitzplan") return anhaengen(inhalt, h("section", { class: "karte" }, ueberschrift(sitzplan.raum ? `Raum ${sitzplan.raum.name}` : "Sitzplan", "Sitzplan", "h2"), sitzplanBereich(k, sitzplan, lesen)));
+  ziel = inhalt;
 
   // ---------- Schülerliste ----------
   let mitglieder = m.mitgliedschaften(z, k.id)

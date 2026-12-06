@@ -23,32 +23,57 @@ import { zeigeKorrekturen } from "./korrekturen.js";
 import { zeigeSitzregeln } from "./sitzregeln.js";
 import { zeigeSitzhistorie } from "./sitzhistorie.js";
 import { editorOffen, editorAbmelden, darfVerlassen } from "../funktionen/entwurf.js";
-import { registriereZeichnen } from "../kern/seite.js";
+import { registriereZeichnen, seitenwechsel } from "../kern/seite.js";
+import * as m from "../speicher/modell.js";
+import { stundenAm } from "../speicher/unterricht.js";
+import { jetzt } from "../kern/zeit.js";
+import { angezeigtesSchuljahr } from "./schuljahrwahl.js";
+import { kursFormular } from "./kurse.js";
 import { schuljahrKasten, archivBand, beiSchuljahrWechsel } from "./schuljahrwahl.js";
 
+// Alle Seiten (Adresse → Ansicht). „nav“ = welcher Eintrag der Seitenleiste dabei hervorgehoben ist.
 export const BEREICHE = [
-  { id: "start", name: "Start", ansicht: zeigeStart },
+  { id: "start", name: "Startseite", ansicht: zeigeStart },
+  { id: "kalender", name: "Kalender", bald: "Der Kalender folgt mit Auftrag 11." },
+  { id: "klassenleitung", name: "Klassenleitung", bald: "Die Klassenleitung folgt mit Auftrag 10." },
   { id: "kurse", name: "Kurse", ansicht: zeigeKurse },
-  { id: "schueler", name: "Schüler", ansicht: zeigeSchueler },
-  { id: "stundenplan", name: "Stundenplan", ansicht: zeigeStundenplan },
-  { id: "sitzplaene", name: "Sitzpläne", ansicht: zeigeSitzplaene },
   { id: "schnellbewertung", name: "Schnellbewertung", ansicht: zeigeSchnellbewertung },
-  { id: "noten", name: "Noten", ansicht: zeigeNoten },
-  { id: "beobachtungen", name: "Beobachtungen", ansicht: zeigeBeobachtungen },
-  { id: "korrekturen", name: "Korrekturen", ansicht: zeigeKorrekturen },
+  { id: "notenrechner", name: "Notenrechner", bald: "Der Notenrechner folgt bald." },
+  { id: "sitzplaene", name: "Sitzplangenerator", ansicht: zeigeSitzplaene },
+  { id: "arbeitszeit", name: "Arbeitszeiterfassung", bald: "Die Arbeitszeiterfassung folgt bald." },
+  { id: "schueler", name: "Schülerverwaltung", ansicht: zeigeSchueler },
+  { id: "schuljahr", name: "Schuljahre und Ferien", ansicht: zeigeSchuljahre },
+  { id: "stundenplan", name: "Stundenplan", ansicht: zeigeStundenplan },
   { id: "einstellungen", name: "Einstellungen", ansicht: zeigeEinstellungen },
 ];
-// Seiten ohne eigenen Eintrag in der Seitenleiste
+// Seiten ohne eigenen Eintrag in der Seitenleiste (weiterhin erreichbar)
 const WEITERE = [
-  { id: "schuljahr", name: "Schuljahr", ansicht: zeigeSchuljahre },
   { id: "sitzplan", name: "Sitzplan", ansicht: zeigeSitzplanEditor, nav: "sitzplaene" },
   { id: "raum", name: "Raum", ansicht: zeigeRaumEditor, nav: "sitzplaene" },
-  { id: "verlauf", name: "Verlauf", ansicht: zeigeVerlauf, nav: "kurse" },
-  { id: "leistung", name: "Leistung", ansicht: zeigeSchnelleingabe, nav: "noten" },
-  { id: "feedback", name: "Feedbackbogen", ansicht: zeigeFeedback, nav: "beobachtungen" },
+  { id: "verlauf", name: "Verlauf", ansicht: (z, o) => umleiten(`#/kurse/${o.param}/mitarbeit`, () => zeigeVerlauf(z, o)) },
+  { id: "noten", name: "Noten", ansicht: (z, o) => (o.param ? umleiten(`#/kurse/${o.param}/noten`, () => zeigeNoten(z, o)) : umleiten("#/start")) },
+  { id: "leistung", name: "Leistung", ansicht: zeigeSchnelleingabe, nav: "kurs" },
+  { id: "beobachtungen", name: "Beobachtungen", ansicht: (z, o) => (o.param && o.param !== "bibliothek" ? umleiten(`#/kurse/${o.param}/beobachtungen`, () => zeigeBeobachtungen(z, o)) : o.param ? zeigeBeobachtungen(z, o) : umleiten("#/einstellungen/beobachtungen")), nav: "einstellungen/beobachtungen" },
+  { id: "feedback", name: "Feedbackbogen", ansicht: zeigeFeedback, nav: "kurs" },
+  { id: "korrekturen", name: "Korrekturen", ansicht: zeigeKorrekturen, nav: "start" },
   { id: "sitzregeln", name: "Regeln & Wünsche", ansicht: zeigeSitzregeln, nav: "sitzplaene" },
   { id: "sitzhistorie", name: "Sitzplan-Historie", ansicht: zeigeSitzhistorie, nav: "sitzplaene" },
 ];
+
+/** Alte Adressen (z. B. #/noten/<Kurs>) führen auf die neue Stelle (Kursseite mit Reiter). */
+function umleiten(adresse, sonst = null) {
+  if (adresse && location.hash !== adresse) {
+    history.replaceState(null, "", adresse);
+    return zeichneInhalt();
+  }
+  if (sonst) sonst();
+}
+
+// Zuletzt geöffneter Kurs (für die Schülerseite: „der Kurs, aus dem ich gekommen bin“)
+let letzterKurs = null;
+export const zuletztGeoeffneterKurs = () => letzterKurs;
+// Gruppen der Seitenleiste: zugeklappt? (nur im Arbeitsspeicher; null = automatisch nach Platz)
+const zugeklappt = { werkzeuge: null, einstellungen: null };
 
 let rahmen = null;
 let aktuelleAdresse = "";
@@ -62,9 +87,121 @@ function adresse() {
 
 function platzhalter(ziel, bereich) {
   ziel.append(
-    ueberschrift("Bald", bereich.name),
-    h("div", { class: "karte" }, h("p", {}, "Dieser Bereich folgt bald."))
+    ueberschrift("Folgt bald", bereich.name),
+    h("div", { class: "karte" }, h("p", {}, bereich.bald || "Dieser Bereich folgt bald."), h("p", { class: "klein leise" }, "Alle bisherigen Funktionen bleiben an ihren Stellen erreichbar."))
   );
+}
+
+/** Welcher Eintrag der Seitenleiste gehört zur aktuellen Adresse? */
+function navSchluessel(bereich, params) {
+  if (bereich.id === "kurse" && params[0]) return `kurs/${params[0]}`;
+  if (bereich.id === "einstellungen") return params[0] ? `einstellungen/${params[0]}` : "einstellungen";
+  if (bereich.nav === "kurs") return letzterKurs ? `kurs/${letzterKurs}` : "start";
+  return bereich.nav || bereich.id;
+}
+
+/** Seitenleiste: Unterricht · Werkzeuge · Einstellungen. Kurse direkt als Einträge. */
+function zeichneNavigation(aktiv) {
+  const z = tresor.daten();
+  const sj = angezeigtesSchuljahr();
+  const kurse = sj ? sortiereKurse(m.kurseImJahr(z, sj.id)) : [];
+  const laufend = laufenderKurs(z);
+  const eintrag = (schluessel, href, name, symbolName, { punkt = null, bald = false, klasse = "" } = {}) =>
+    h(
+      "a",
+      { href, "data-nav": schluessel, class: klasse || null, "aria-current": schluessel === aktiv ? "page" : null },
+      punkt ? h("span", { class: `kurs-punkt kf-${punkt}`, "aria-hidden": "true" }) : symbol(symbolName),
+      h("span", { class: "nav-text" }, name),
+      bald ? h("span", { class: "bald" }, "bald") : null
+    );
+  const gruppe = (id, titel, kinder, klappbar) => {
+    const offen = !klappbar || zugeklappt[id] === false || (zugeklappt[id] === null && !rahmen?.autoZu);
+    const enthaeltAktiv = kinder.some((k) => k && k.getAttribute && k.getAttribute("aria-current") === "page");
+    const sichtbar = offen || enthaeltAktiv;
+    return h(
+      "div",
+      { class: "nav-gruppe" + (sichtbar ? "" : " zu"), "data-gruppe": id },
+      klappbar
+        ? h("button", { type: "button", class: "nav-kicker", "aria-expanded": String(sichtbar), onclick: () => ((zugeklappt[id] = sichtbar), zeichneSeitenleiste()) }, titel, symbol("unten"))
+        : h("div", { class: "nav-kicker" }, titel),
+      h("div", { class: "nav-eintraege" }, kinder)
+    );
+  };
+  return [
+    gruppe(
+      "unterricht",
+      "Unterricht",
+      [
+        eintrag("start", "#/start", "Startseite", "start"),
+        eintrag("kalender", "#/kalender", "Kalender", "kalender", { bald: true }),
+        eintrag("klassenleitung", "#/klassenleitung", "Klassenleitung", "schueler", { bald: true }),
+        ...kurse.map((k) => eintrag(`kurs/${k.id}`, `#/kurse/${k.id}`, k.name, null, { punkt: k.farbe, klasse: "nav-kurs" + (laufend === k.id ? " laufend" : "") })),
+        sj && !sj.archiviert ? h("button", { type: "button", class: "textlink textlink-leise nav-neuer-kurs", onclick: () => kursFormular({ sj, danach: (id) => (location.hash = `#/kurse/${id}`) }) }, "＋ Kurs") : null,
+        eintrag("schnellbewertung", "#/schnellbewertung", "Schnellbewertung", "schnellbewertung"),
+      ].filter(Boolean),
+      false
+    ),
+    gruppe(
+      "werkzeuge",
+      "Werkzeuge",
+      [eintrag("notenrechner", "#/notenrechner", "Notenrechner", "noten", { bald: true }), eintrag("sitzplaene", "#/sitzplaene", "Sitzplangenerator", "sitzplaene"), eintrag("arbeitszeit", "#/arbeitszeit", "Arbeitszeiterfassung", "uhr", { bald: true })],
+      true
+    ),
+    gruppe(
+      "einstellungen",
+      "Einstellungen",
+      [
+        eintrag("schueler", "#/schueler", "Schülerverwaltung", "schueler"),
+        eintrag("schuljahr", "#/schuljahr", "Schuljahre und Ferien", "kalender"),
+        eintrag("stundenplan", "#/stundenplan", "Stundenplan", "stundenplan"),
+        eintrag("einstellungen/beobachtungen", "#/einstellungen/beobachtungen", "Beobachtungen", "beobachtungen"),
+        eintrag("einstellungen/schnellbewertung", "#/einstellungen/schnellbewertung", "Schnellbewertung", "schnellbewertung"),
+        eintrag("einstellungen", "#/einstellungen", "Sicherheit und Sicherung", "einstellungen"),
+      ],
+      true
+    ),
+  ];
+}
+
+/** Kurse: Sek I nach Jahrgang, dann Sek II; innerhalb nach Name. */
+function sortiereKurse(liste) {
+  const rang = (k) => {
+    const i = m.JAHRGAENGE.indexOf(k.jahrgang);
+    return i < 0 ? 99 : i;
+  };
+  return [...liste].sort((a, b) => rang(a) - rang(b) || a.name.localeCompare(b.name, "de", { numeric: true }));
+}
+
+/** Kurs der laufenden Stunde (aus der zentralen Stundenabfrage) oder null. */
+function laufenderKurs(z) {
+  try {
+    const t = stundenAm(jetzt(), z);
+    const d = jetzt();
+    const zeit = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    const s = (t.stunden || []).find((x) => x.von <= zeit && zeit < x.bis);
+    return s ? s.kurs : null;
+  } catch {
+    return null;
+  }
+}
+
+let aktiverNav = "start";
+function zeichneSeitenleiste() {
+  if (!rahmen) return;
+  rahmen.navigation.replaceChildren(...zeichneNavigation(aktiverNav));
+  // Viele Kurse: kompaktere Einträge, damit alles ohne Scrollbalken hineinpasst
+  const sj = angezeigtesSchuljahr();
+  rahmen.navigation.classList.toggle("kompakt", !!sj && m.kurseImJahr(tresor.daten(), sj.id).length > 6);
+  // Passt die Seitenleiste nicht in die Höhe: Werkzeuge und Einstellungen automatisch zuklappen
+  requestAnimationFrame(() => {
+    if (!rahmen || rahmen.autoGeprueft) return;
+    rahmen.autoGeprueft = true;
+    const nav = rahmen.navigation;
+    if (nav.scrollHeight > nav.clientHeight + 2) {
+      rahmen.autoZu = true;
+      rahmen.navigation.replaceChildren(...zeichneNavigation(aktiverNav));
+    }
+  });
 }
 
 function zeichneInhalt() {
@@ -72,10 +209,10 @@ function zeichneInhalt() {
   const { bereich, param, params } = adresse();
   aktuelleAdresse = location.hash;
   editorAbmelden();
-  for (const link of rahmen.navigation.querySelectorAll("a")) {
-    if (link.dataset.bereich === (bereich.nav || bereich.id)) link.setAttribute("aria-current", "page");
-    else link.removeAttribute("aria-current");
-  }
+  if (bereich.id === "kurse" && params[0]) letzterKurs = params[0];
+  for (const f of seitenwechsel) f(location.hash);
+  aktiverNav = navSchluessel(bereich, params);
+  zeichneSeitenleiste();
   rahmen.kasten.replaceChildren(schuljahrKasten());
   rahmen.element.classList.remove("leiste-offen");
   const innen = h("div", { class: "inhalt-innen" });
@@ -89,19 +226,7 @@ function zeichneInhalt() {
 
 
 export function zeigeHauptrahmen(ziel) {
-  const navigation = h(
-    "nav",
-    { class: "navigation", "aria-label": "Bereiche" },
-    BEREICHE.map((b) =>
-      h(
-        "a",
-        { href: `#/${b.id}`, "data-bereich": b.id },
-        symbol(b.id),
-        h("span", {}, b.name),
-        b.ansicht ? null : h("span", { class: "bald" }, "bald")
-      )
-    )
-  );
+  const navigation = h("nav", { class: "navigation", "aria-label": "Bereiche" });
   const marke = h("div", { class: "marke" }, h("img", { src: "icons/icon-180.png", alt: "" }), h("span", { class: "marke-name" }, "Noten-App"));
   const kasten = h("div", { class: "schuljahr-bereich" });
   const seitenleiste = h(
@@ -152,4 +277,13 @@ window.addEventListener("hashchange", () => {
   zeichneInhalt();
 });
 beiSchuljahrWechsel(() => darfVerlassen(() => zeichneInhalt()));
+// Fenstergröße geändert (z. B. iPad gedreht): neu prüfen, ob Werkzeuge/Einstellungen zuklappen müssen
+window.addEventListener("resize", () => {
+  if (!rahmen) return;
+  rahmen.autoGeprueft = false;
+  rahmen.autoZu = false;
+  zeichneSeitenleiste();
+});
+// Nach einer Datenänderung (z. B. neuer Kurs) die Kursliste der Seitenleiste aktuell halten
+tresor.beiAenderung(() => rahmen && rahmen.element.isConnected && tresor.istEntsperrt() && zeichneSeitenleiste());
 registriereZeichnen(zeichneInhalt);

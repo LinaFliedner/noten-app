@@ -214,6 +214,19 @@ Voraussetzung: iPadOS 18 oder neuer, Touch ID oder Face ID ist in den iPad-Einst
 - [ ] 131. Schnellbewertung, Kursseite und PDFs zeigen weder Regeln noch Stecknadeln noch Bewertungen.
 - [ ] 132. Schnellbewertung → „Mehrere auswählen“ → langes Drücken auf einen Gruppentisch wählt jetzt alle Tische des Blocks.
 
+## Z. Neue Seitenleiste, Startseite und Schülerseite (Version 0.9.0)
+
+- [ ] 133. Seitenleiste: Gruppen „Unterricht · Werkzeuge · Einstellungen“ in der Kicker-Schrift. Alle Kurse direkt mit Punkt in Kursfarbe; der Kurs der laufenden Stunde ist mit „· jetzt“ markiert. Bei wenig Höhe klappen Werkzeuge und Einstellungen zu (Überschrift antippen öffnet sie).
+- [ ] 134. Kalender, Klassenleitung, Notenrechner, Arbeitszeiterfassung zeigen „folgt bald“.
+- [ ] 135. Kurs antippen → Kursseite mit den Reitern Schüler · Noten · Mitarbeit · Beobachtungen · Korrekturen · Sitzplan. Alles wie bisher bedienbar (Notentabelle, Verlauf, Beobachtungsübersicht, Korrekturen, Sitzplan mit Regeln und Historie).
+- [ ] 136. Name antippen → Schülerseite: Kurs-Chips, Zeitraum, vier Karten (Gesamtnote mit Balken, Mitarbeit als Smiley-Zeitleiste, Klassenarbeiten mit Notenspiegel ohne Namen, Beobachtungen). Gesamtnote antippen → Berechnung.
+- [ ] 137. Unten abgesetzt und zugeklappt: Beobachtungen im Detail, Kurse und frühere Sitznachbarn, Kontakt, Unterstützung und Organisation, Notizen, Grunddaten.
+- [ ] 138. „Gesprächsansicht“ einschalten: Band oben, nichts bearbeitbar, interne Bereiche fehlen, in der Berechnung keine Gründe für Überschreibungen. Seite verlassen und zurück → wieder aus.
+- [ ] 139. Startseite: Wochenstundenplan (heute mit Textmarker, laufende Stunde umrandet, Ausfall durchgestrichen, Ferien grau), ‹ › und „Heute“. Feld antippen: heute/vergangen → Schnellbewertung, Zukunft → Kursseite.
+- [ ] 140. „Heute“: Jetzt-Karte, bewertete Stunden ✓ und blass unten, „noch nicht bewertet“, × für Ausfall, bei Ausfall „…“ → Doch nicht ausgefallen. iPad hochkant: „Heute“ steht oben.
+- [ ] 141. Korrekturtracker: ein Feld pro Person (○ offen, ⦸ angefangen, ⊗ korrigiert, ⟲ nachschreiben, NB). Tippen: offen → angefangen → Note eintragen. Lange drücken: nachschreiben, NB, zurück. Änderungen stehen sofort in Korrektur und Notentabelle.
+- [ ] 142. Noten im Tracker sind aus; Einstellungen → Sicherheit und Sicherung → „Noten im Korrekturtracker auf der Startseite anzeigen“.
+
 ## Nach dem Test
 
 Wenn du die Test-Einrichtung löschen und mit echten Daten neu beginnen willst: App-Symbol lange drücken → „App entfernen“. Dabei werden alle Daten **dieser** App gelöscht. Den Passkey „Noten-App“ kannst du unter Einstellungen → Passwörter löschen.

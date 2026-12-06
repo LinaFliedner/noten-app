@@ -95,13 +95,16 @@
 // einstellungen.sitzplan { abwechslung: 0 | 1 | 2 }
 // Die Sitzplan-Versionen bleiben unverändert; die Historie wird nur aus ihnen gelesen.
 //
+// Ab Version 10 (neue Anordnung der App – keine Datenänderung):
+// einstellungen.start { notenImTracker: false }   Noten im Korrekturtracker der Startseite (Standard aus)
+//
 // Eine einzelne Unterrichtsstunde wird eindeutig benannt durch Kurs + Datum + Stunde
 // (siehe stundenKennung() in unterricht.js) – für Auftrag 4.
 // ---------------------------------------------------------------------------
 
 import { STANDARD_EINSTELLUNGEN, startBibliothek } from "./beobachtungsstart.js";
 
-export const FORMAT_VERSION = 9;
+export const FORMAT_VERSION = 10;
 export const STANDARD_SMILEY_PUNKTE = { "1": 14, "2": 11, "3": 8, "4": 5, "5": 2 };
 
 export class FormatFehler extends Error {
@@ -127,6 +130,7 @@ export function neuerZustand(zeitpunkt) {
       beobachtungen: { ...STANDARD_EINSTELLUNGEN },
       korrektur: { vorlageSekI: null, vorlageSekII: null },
       sitzplan: { abwechslung: 2 },
+      start: { notenImTracker: false },
     },
     sitzregeln: [],
     sitzwuensche: {},
@@ -245,6 +249,8 @@ const UMWANDLUNGEN = {
     sitzpaare: z.sitzpaare || {},
     sitzfixierungen: z.sitzfixierungen || {},
   }),
+  // Version 9 → 10: nur die Einstellung für die neue Startseite; alle Daten bleiben unverändert.
+  9: (z) => ({ ...z, formatVersion: 10, einstellungen: { ...(z.einstellungen || {}), start: { notenImTracker: false, ...((z.einstellungen || {}).start || {}) } } }),
 };
 
 /** Standard-Notenvorlage eines Kurses (Abschnitt 2 von Auftrag 5). */

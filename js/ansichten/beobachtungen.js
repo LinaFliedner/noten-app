@@ -20,9 +20,9 @@ const heuteIso = () => m.isoDatum(jetzt());
 const wahl = { kurs: "quartal" };
 tresor.beiSperre(() => (wahl.kurs = "quartal"));
 
-export function zeigeBeobachtungen(ziel, { param, neuZeichnen }) {
+export function zeigeBeobachtungen(ziel, { param, neuZeichnen, eingebettet = false }) {
   if (param === "bibliothek") return bibliothekSeite(ziel, neuZeichnen);
-  if (param) return kursUebersicht(ziel, param);
+  if (param) return kursUebersicht(ziel, param, { eingebettet });
   return einstieg(ziel);
 }
 
@@ -71,7 +71,7 @@ function einstieg(ziel) {
 // =====================================================================
 // Kursübersicht: Personen × Kategorien
 // =====================================================================
-function kursUebersicht(ziel, kursId) {
+function kursUebersicht(ziel, kursId, { eingebettet = false } = {}) {
   const z = tresor.daten();
   const kurs = m.kurs(z, kursId);
   if (!kurs) return anhaengen(ziel, ueberschrift("Beobachtungen", "Nicht gefunden"), h("div", { class: "karte" }, h("p", {}, "Diesen Kurs gibt es nicht mehr.")));
@@ -80,13 +80,10 @@ function kursUebersicht(ziel, kursId) {
   const bereich = h("div", {});
   anhaengen(
     ziel,
-    h(
-      "div",
-      { class: "aktionen" },
-      textlink(`Zum Kurs ${kurs.name}`, () => (location.hash = `#/kurse/${kurs.id}`), { symbolName: "zurueck", pfeil: false, klasse: "textlink-leise" }),
-      textlink("Alle Kurse", () => (location.hash = "#/beobachtungen"), { pfeil: false, klasse: "textlink-leise" })
-    ),
-    ueberschrift(kurs.name, "Beobachtungen"),
+    eingebettet
+      ? null
+      : h("div", { class: "aktionen" }, textlink(`Zum Kurs ${kurs.name}`, () => (location.hash = `#/kurse/${kurs.id}/beobachtungen`), { symbolName: "zurueck", pfeil: false, klasse: "textlink-leise" })),
+    eingebettet ? null : ueberschrift(kurs.name, "Beobachtungen"),
     h(
       "div",
       { class: "aktionen" },

@@ -313,6 +313,9 @@ export function offeneNachschreiben(z, kursId) {
   return n;
 }
 
+/** In welche Spalte des Notenspiegels gehört ein Wert? */
+export const spiegelReihe = (sekII, w) => (sekII ? (w >= 13 ? "15–13" : w >= 10 ? "12–10" : w >= 7 ? "9–7" : w >= 4 ? "6–4" : w >= 1 ? "3–1" : "0") : String(Math.min(6, Math.max(1, Math.round(w)))));
+
 /** Notenspiegel und Durchschnitt einer Leistung. */
 export function notenspiegel(z, leistung) {
   const kurs = m.kurs(z, leistung.kurs);
@@ -320,7 +323,7 @@ export function notenspiegel(z, leistung) {
   const werte = Object.values(leistung.eintraege || {}).map((e) => notenWert(sekII, e)).filter((x) => x !== null);
   const spiegel = new Map();
   for (const w of werte) {
-    const k = sekII ? (w >= 13 ? "15–13" : w >= 10 ? "12–10" : w >= 7 ? "9–7" : w >= 4 ? "6–4" : w >= 1 ? "3–1" : "0") : String(Math.min(6, Math.max(1, Math.round(w))));
+    const k = spiegelReihe(sekII, w);
     spiegel.set(k, (spiegel.get(k) || 0) + 1);
   }
   const reihen = sekII ? ["15–13", "12–10", "9–7", "6–4", "3–1", "0"] : ["1", "2", "3", "4", "5", "6"];

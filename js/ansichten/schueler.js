@@ -19,6 +19,16 @@ import { leistungZeichen, leistungZaehlung } from "../funktionen/leistungsanzeig
 import * as bw from "../speicher/bewertung.js";
 import { oeffnePopup } from "../kern/popup.js";
 import { beobachtungenInhalt } from "./beobachtungenperson.js";
+import { gespraechBereich } from "./notengespraech.js";
+import { zuletztGeoeffneterKurs } from "./hauptrahmen.js";
+import { seitenwechsel, neuZeichnenAnOrt } from "../kern/seite.js";
+
+// Gesprächsansicht: nur für diese eine Schülerseite; beim Verlassen der Seite wieder aus (nie gespeichert)
+const gespraech = { person: null };
+seitenwechsel.add((adresse) => {
+  if (gespraech.person && adresse !== `#/schueler/${gespraech.person}`) gespraech.person = null;
+});
+tresor.beiSperre(() => (gespraech.person = null));
 import * as hi from "../speicher/sitzhistorie.js";
 import { kurzNamen } from "../speicher/sitzregeln.js";
 
@@ -225,7 +235,8 @@ function schuelerSeite(ziel, id, sj) {
     anhaengen(ziel, ueberschrift("Schüler", "Nicht gefunden"), h("div", { class: "karte" }, h("p", {}, "Diese Person gibt es nicht mehr."), h("div", { class: "aktionen" }, textlink("Zu allen Schülern", () => (location.hash = "#/schueler")))));
     return;
   }
-  const lesen = nurLesen();
+  const imGespraech = gespraech.person === id;
+  const lesen = nurLesen() || imGespraech;
   document.title = `${m.anzeigeName(p)} · Noten-App`;
   const gespeichert = h("span", { class: "gespeichert-marke", role: "status" });
   const titel = ueberschrift(m.klasseVon(p, sj.id) ? `Klasse ${m.klasseVon(p, sj.id)}` : "Schüler/in", m.anzeigeName(p));
@@ -271,8 +282,26 @@ function schuelerSeite(ziel, id, sj) {
   }
 
   // ---------- Kopf ----------
+  const vonKurs = zuletztGeoeffneterKurs();
+  const kursZurueck = vonKurs && m.kurs(z, vonKurs) && m.kurseVon(z, id, sj.id).some((k) => k.id === vonKurs) ? m.kurs(z, vonKurs) : null;
+  const gespraechSchalter = h(
+    "label",
+    { class: "schalter-zeile ng-schalter" },
+    h("span", { class: "schalter-text" }, "Gesprächsansicht"),
+    h("input", { type: "checkbox", role: "switch", checked: imGespraech, onchange: (ev) => ((gespraech.person = ev.target.checked ? id : null), neuZeichnenAnOrt()) }),
+    h("span", { class: "schalter", "aria-hidden": "true" })
+  );
   anhaengen(ziel, 
-    h("div", { class: "aktionen" }, textlink("Alle Schüler", () => (location.hash = "#/schueler"), { symbolName: "zurueck", pfeil: false, klasse: "textlink-leise" })),
+    imGespraech ? h("div", { class: "ng-band", role: "status" }, "Gesprächsansicht – nur ansehen, interne Angaben ausgeblendet") : null,
+    imGespraech
+      ? null
+      : h(
+          "div",
+          { class: "aktionen" },
+          kursZurueck
+            ? textlink(`Zum Kurs ${kursZurueck.name}`, () => (location.hash = `#/kurse/${kursZurueck.id}`), { symbolName: "zurueck", pfeil: false, klasse: "textlink-leise" })
+            : textlink("Schülerverwaltung", () => (location.hash = "#/schueler"), { symbolName: "zurueck", pfeil: false, klasse: "textlink-leise" })
+        ),
     h(
       "div",
       { class: "seitenkopf" },
@@ -281,6 +310,7 @@ function schuelerSeite(ziel, id, sj) {
         "div",
         { class: "aktionen" },
         gespeichert,
+        gespraechSchalter,
         lesen
           ? null
           : h(
@@ -298,8 +328,11 @@ function schuelerSeite(ziel, id, sj) {
             )
       )
     ),
-    lesen ? null : h("p", { class: "klein leise" }, "Änderungen werden automatisch gespeichert.")
+    // Notengespräch: Gesamtnote, Mitarbeit, Klassenarbeiten, Beobachtungen für den gewählten Kurs und Zeitraum
+    gespraechBereich(p, sj, { startKurs: kursZurueck ? kursZurueck.id : null, gespraech: imGespraech })
   );
+  // In der Gesprächsansicht: keine internen oder sensiblen Bereiche, keine Bearbeitung
+  if (imGespraech) return;
 
   // ---------- Grunddaten ----------
   const grunddaten = h(
@@ -496,8 +529,7 @@ function schuelerSeite(ziel, id, sj) {
       }, { gesperrt: lesen }),
       x.schulbegleitung ? feld("Name der Schulbegleitung (optional)", textFeld(x.schulbegleitungName, (q, v) => (q.schulbegleitungName = v))) : null,
       schalter("DaZ (Deutsch als Zweitsprache)", x.daz, (an) => speichere((q) => (q.daz = an)), { gesperrt: lesen }),
-      feld("Ticket", textFeld(x.ticket, (q, v) => (q.ticket = v), { placeholder: "z. B. Ticketnummer oder Hinweis" })),
-      feld("Notiz", textFeld(x.notiz, (q, v) => (q.notiz = v), { mehrzeilig: true }))
+      feld("Ticket", textFeld(x.ticket, (q, v) => (q.ticket = v), { placeholder: "z. B. Ticketnummer oder Hinweis" }))
     );
   }
   zeichneUnterstuetzung();
@@ -510,13 +542,18 @@ function schuelerSeite(ziel, id, sj) {
       inhalt
     );
 
-  anhaengen(ziel, 
-    h("div", { class: "raster" }, grunddaten, kurseKarte),
+  // Notizen (eigene zugeklappte Karte)
+  const notizInhalt = h("div", { class: "formular" }, feld("Notiz (nur für dich)", textFeld(p.notiz, (q, v) => (q.notiz = v), { mehrzeilig: true })));
+
+  // Weiter unten, deutlich abgesetzt und zugeklappt: interne und sensible Bereiche
+  anhaengen(
+    ziel,
+    h("div", { class: "ng-trenner" }, h("span", { class: "kicker" }, "Intern – nicht für das Gespräch")),
+    zuklappbar("Beobachtungen im Detail", "Verlauf, Zusätze, Feedbackbogen", beobachtungenInhalt(p, sj, { lesen })),
+    zuklappbar("Kurse und frühere Sitznachbarn", `Schuljahr ${sj.name}`, kurseKarte),
     zuklappbar("Kontakt", "Kontaktdaten", kontaktInhalt),
     zuklappbar("Unterstützung und Organisation", "Sensible Angaben", unterstuetzungInhalt),
-    mitarbeitKarte(z, p, sj),
-    notenKarte(z, p, sj),
-    // Pädagogische Beobachtungen: zugeklappt, keine Leistung, nie in Listen oder im Sitzplan
-    zuklappbar("Beobachtungen", "Arbeits- und Sozialverhalten", beobachtungenInhalt(p, sj, { lesen }))
+    zuklappbar("Notizen", "Nur für dich", notizInhalt),
+    zuklappbar("Grunddaten", "Name, Klasse, Geburtsdatum", grunddaten)
   );
 }

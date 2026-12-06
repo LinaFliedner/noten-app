@@ -34,12 +34,12 @@ function stundeZu(z, e) {
 // =====================================================================
 // Verlauf
 // =====================================================================
-export function zeigeVerlauf(ziel, { param }) {
+export function zeigeVerlauf(ziel, { param, eingebettet = false }) {
   const z = tresor.daten();
   const kurs = m.kurs(z, param);
   if (!kurs) return anhaengen(ziel, ueberschrift("Verlauf", "Nicht gefunden"));
   const sj = m.schuljahr(z, kurs.schuljahr);
-  kursKopf(ziel, kurs, "Verlauf");
+  if (!eingebettet) kursKopf(ziel, kurs, "Verlauf");
   const heute = m.isoDatum(jetzt());
   const bereich = h("div", {});
   anhaengen(

@@ -17,7 +17,16 @@ Adresse: **https://linafliedner.github.io/noten-app/**
 
 Wichtig: Die App auf dem Home-Bildschirm hat einen eigenen, dauerhaften Speicher. Daten, die im normalen Safari-Tab eingegeben werden, sind dort nicht zu sehen.
 
-## Was die App kann (Stand 0.8.0)
+## Aufbau der App (ab 0.9.0)
+
+Seitenleiste in drei Gruppen:
+- **Unterricht:** Startseite (Wochenstundenplan, „Heute“, Korrekturtracker), Kalender und Klassenleitung (folgen), alle Kurse direkt (Kursseite mit den Reitern Schüler · Noten · Mitarbeit · Beobachtungen · Korrekturen · Sitzplan), „＋ Kurs“, Schnellbewertung.
+- **Werkzeuge:** Notenrechner (folgt), Sitzplangenerator (Sitzpläne, Räume, Vorschlag, Regeln, Historie), Arbeitszeiterfassung (folgt).
+- **Einstellungen:** Schülerverwaltung, Schuljahre und Ferien, Stundenplan, Beobachtungen, Schnellbewertung, Sicherheit und Sicherung.
+
+Die Schülerseite ist eine Notengespräch-Seite (Gesamtnote mit Teilnoten, Smiley-Zeitleiste, Klassenarbeiten mit Notenspiegel ohne Namen, Beobachtungen) mit „Gesprächsansicht“ (nur ansehen, interne Bereiche ausgeblendet, beim Verlassen wieder aus).
+
+## Was die App kann (Stand 0.9.0)
 
 - **Schuljahre** mit zwei Halbjahren, Ferien und freien Tagen. Genau ein Schuljahr ist aktiv; frühere Schuljahre bleiben im Archiv lesbar.
 - **Kurse** (Sek I und Sek II) mit Kursart, Kursfarbe und – in Sek II – Belegung (LK1, LK2, AB3, AB4, Schriftlich, Mündlich).
@@ -96,6 +105,8 @@ Zum Testen lässt sich lokal ein Datum (und eine Uhrzeit) vorgeben: `http://loca
 | `js/speicher/sitzvorschlag.js` | **die** Regelprüfung und der Vorschlags-Baustein (reine Rechnung) |
 | `js/funktionen/vorschlag-worker.js` | rechnet den Vorschlag im Hintergrund |
 | `js/ansichten/sitzregeln.js`, `sitzhistorie.js` | Seiten „Regeln & Wünsche“ (mit Wünsche-Modus) und „Historie“ |
+| `js/ansichten/notengespraech.js` | Karten der Schülerseite für das Notengespräch |
+| `js/ansichten/start.js` | Startseite: Wochenstundenplan, Heute, Korrekturtracker im Bullet-Journal-Stil |
 | `js/kern/ziehen.js` | Ziehen und Ablegen mit Finger und Maus |
 | `js/funktionen/entwurf.js` | Entwürfe: Nachfrage beim Verlassen, Rettung über die automatische Sperre |
 | `js/ansichten/` | Bildschirme (Einrichtung, Sperre, Start, Schuljahr, Kurse, Schüler, Stundenplan, Einstellungen, Seitenleiste) |

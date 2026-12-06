@@ -11,3 +11,6 @@ export function neuZeichnenAnOrt() {
   zeichnen();
   window.scrollTo(0, y);
 }
+
+/** Wird bei jedem Seitenwechsel mit der neuen Adresse aufgerufen (z. B. Gesprächsansicht ausschalten). */
+export const seitenwechsel = new Set();
