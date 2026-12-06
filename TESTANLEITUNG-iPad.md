@@ -264,7 +264,7 @@ Beispieldateien (erfunden) liegen im Projekt unter `testdaten/`. Zum Testen auf 
 - [ ] 167. Schnellbewertung, iPad quer: Stempelleiste rechts (fünf Smileys, fehlt, Material fehlt, ＋ Bemerkung positiv, △ Bemerkung negativ, Radierer, Rückgängig). Hochkant: unten. Name und Smiley auf den Plätzen bleiben sichtbar.
 - [ ] 168. Smiley-Stempel antippen → dunkler Ring (kein Band). Mehrere Plätze antippen → sofort gespeichert, Zahl am Stempel zählt mit. Gleichen Platz noch einmal → entfernt. Anderer Smiley ersetzt.
 - [ ] 169. „fehlt“-Stempel auf eine Person mit Smiley → Smiley weg. Smiley-Stempel auf eine Person mit „fehlt“ → „fehlt“ weg, Smiley da. „Material fehlt“ und Beobachtung kommen dazu.
-- [ ] 170. ＋ bzw. △ antippen → mehrere Plätze antippen → Stift-Zeichen auf dem Platz; Schülerseite → Beobachtungen: „positive/negative Bemerkung“ unter „Allgemein“. Genaue Kurzbeobachtungen weiter über das Pop-up am Platz.
+- [ ] 170. ＋ antippen → Pop-up nur mit Stärken (oben „nur ＋ (ohne Text)“, „Häufig“, Kategorien); △ → nur Entwicklungsbereiche. Bemerkung wählen → sie steht klein am Stempel. Mehrere Plätze antippen → Stift-Zeichen auf dem Platz. Aktiven Stempel noch einmal antippen → aus.
 - [ ] 171. Radierer entfernt Smiley bzw. „fehlt“. Rückgängig ↶ mehrmals → Schritt für Schritt zurück.
 - [ ] 172. Lange auf einen Smiley-Stempel drücken → „Allen ohne Smiley geben?“ → Bestätigung → alle Anwesenden ohne Smiley haben ihn; ein Rückgängig nimmt alle zurück. Langes Drücken auf einen Tisch stempelt alle daran.
 - [ ] 173. Kein Stempel aktiv (aktiven Stempel noch einmal antippen) → Tippen öffnet wie gewohnt das Pop-up. Listenansicht: mit Stempel ganze Zeile antippen.

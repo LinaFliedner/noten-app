@@ -36,14 +36,18 @@ export function beobachtungsChip(e, { gedrueckt = false, onclick = null, zusatz 
  * Beobachtungsauswahl. personen: [{ id, anzeige }]. Ein Tipp speichert die Kurzbeobachtung für alle
  * (jeweils als eigener Eintrag), Rückgängig gilt für alle zusammen. „Fertig“ oder daneben tippen schließt.
  * Mit waehlen(eintrag) dient sie nur zum Auswählen (Stempelleiste): Ein Tipp wählt und schließt, gespeichert wird nichts.
+ * nurArt ("staerke" | "entwicklung") zeigt nur Stärken bzw. Entwicklungsbereiche, oben mit der allgemeinen Bemerkung.
  */
-export function beobachtungsAuswahl(stunde, personen, danach = () => {}, { beimSchliessen = null, waehlen = null } = {}) {
+export function beobachtungsAuswahl(stunde, personen, danach = () => {}, { beimSchliessen = null, waehlen = null, nurArt = null } = {}) {
   const z0 = tresor.daten();
-  const titel = waehlen ? "Als Stempel wählen" : personen.length === 1 ? personen[0].anzeige : `${personen.length} ausgewählt`;
-  const popup = oeffnePopup({ kicker: "Beobachtung", titel, beimSchliessen });
+  const titel = nurArt ? (nurArt === "staerke" ? "Bemerkung positiv" : "Bemerkung negativ") : waehlen ? "Als Stempel wählen" : personen.length === 1 ? personen[0].anzeige : `${personen.length} ausgewählt`;
+  const popup = oeffnePopup({ kicker: nurArt ? "Stempel" : "Beobachtung", titel, beimSchliessen });
+  const passt = (e) => !nurArt || e.art === nurArt;
   popup.fenster.classList.add("beobachtungs-popup");
   const ids = personen.map((p) => p.id);
-  const sichtbare = bo.kategorien(z0);
+  // Bei nurArt: nur Kategorien mit passenden (nicht festen) Einträgen
+  const katPasst = (z, k) => !nurArt || bo.eintraegeVon(z, k.id, nurArt).some((e) => !bo.istFest(e.id));
+  const sichtbare = bo.kategorien(z0).filter((k) => katPasst(z0, k));
   if (!letzteKategorie || !sichtbare.some((k) => k.id === letzteKategorie)) letzteKategorie = sichtbare.length ? sichtbare[0].id : null;
 
   // Optionaler Zusatz (zugeklappt). Gilt für die nächste angetippte Kurzbeobachtung.
@@ -105,13 +109,20 @@ export function beobachtungsAuswahl(stunde, personen, danach = () => {}, { beimS
   };
 
   // „Häufig“ einmal beim Öffnen festlegen, damit nichts unter dem Finger verrutscht
-  const haeufigIds = bo.haeufig(z0).map((e) => e.id);
+  const haeufigIds = (nurArt ? bo.haeufig(z0, 1000).filter(passt).slice(0, 8) : bo.haeufig(z0)).map((e) => e.id);
 
   function zeichne() {
     const z = tresor.daten();
-    const haeufig = haeufigIds.map((id) => bo.eintrag(z, id)).filter((e) => bo.auswaehlbar(z, e));
-    ersetze(haeufigBereich, haeufig.length ? [h("p", { class: "bo-gruppe-titel" }, "Häufig"), h("div", { class: "chips bo-chips" }, haeufig.map(chip))] : null);
-    const kats = bo.kategorien(z);
+    const haeufig = haeufigIds.map((id) => bo.eintrag(z, id)).filter((e) => bo.auswaehlbar(z, e) && passt(e));
+    const allgemein = nurArt ? bo.eintrag(z, nurArt === "staerke" ? bo.BEMERKUNG_POSITIV : bo.BEMERKUNG_NEGATIV) : null;
+    ersetze(
+      haeufigBereich,
+      allgemein
+        ? h("div", { class: "chips bo-chips" }, h("button", { type: "button", class: `chip bo-chip bo-${allgemein.art}`, onclick: () => (popup.schliessen(), waehlen(allgemein)) }, artZeichen(allgemein.art), h("span", {}, "nur ", bo.ARTEN[allgemein.art].zeichen, " (ohne Text)")))
+        : null,
+      haeufig.length ? [h("p", { class: "bo-gruppe-titel" }, "Häufig"), h("div", { class: "chips bo-chips" }, haeufig.map(chip))] : null
+    );
+    const kats = bo.kategorien(z).filter((k) => katPasst(z, k) && (!nurArt || !k.fest));
     ersetze(
       reiter,
       kats.map((k) =>
@@ -124,7 +135,7 @@ export function beobachtungsAuswahl(stunde, personen, danach = () => {}, { beimS
       const liste = bo.eintraegeVon(z, k.id, art);
       return liste.length ? [h("p", { class: "bo-gruppe-titel" }, artZeichen(art), ` ${bo.ARTEN[art].mehrzahl}`), h("div", { class: "chips bo-chips" }, liste.map(chip))] : null;
     };
-    ersetze(kategorieBereich, gruppe("staerke"), gruppe("entwicklung"));
+    ersetze(kategorieBereich, nurArt ? gruppe(nurArt) : [gruppe("staerke"), gruppe("entwicklung")]);
   }
 
   anhaengen(popup.koerper, waehlen ? h("p", { class: "klein leise" }, "Danach alle Personen antippen, auf die sie zutrifft.") : null, haeufigBereich, h("p", { class: "bo-gruppe-titel" }, "Kategorien"), reiter, kategorieBereich, waehlen ? null : zusatz);

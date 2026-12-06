@@ -18,7 +18,7 @@ import { angezeigtesSchuljahr } from "./schuljahrwahl.js";
 import { ohneSchuljahr } from "./kurse.js";
 import { leistungZeichen, leistungBeschriftung, fehltZeichen } from "../funktionen/leistungsanzeige.js";
 import { aendern, rueckgaengig, kannRueckgaengig, markierung, platzMarkierung, fehltKlasse, bewertungsPopup } from "../funktionen/bewerten.js";
-import { beobachtetZeichen } from "../funktionen/beobachten.js";
+import { beobachtetZeichen, beobachtungsAuswahl } from "../funktionen/beobachten.js";
 import * as stempel from "../speicher/stempel.js";
 import * as bo from "../speicher/beobachtungen.js";
 import { tischGruppe } from "../speicher/raeume.js";
@@ -257,9 +257,35 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
       el.addEventListener("click", () => (lang ? (lang = false) : waehle(st)));
       return el;
     };
-    const bemerkung = (id, art, label) => {
-      const st = { art: "beobachtung", eintrag: id };
-      return knopf(st, h("span", { class: `sb-stempel-bemerkung bo-${art}` }, bo.ARTEN[art].zeichen), label, "sb-stempel-bem");
+    // ＋ / △: Antippen öffnet die Auswahl (nur Stärken bzw. Entwicklungsbereiche). Die gewählte Bemerkung ist dann
+    // der aktive Stempel und steht klein am Knopf. Aktiven Knopf noch einmal antippen → Stempel aus.
+    const bemerkung = (art, label) => {
+      const aktivHier = aktiv && aktiv.art === "beobachtung" && (bo.eintrag(tresor.daten(), aktiv.eintrag) || {}).art === art ? aktiv : null;
+      const eintr = aktivHier && bo.eintrag(tresor.daten(), aktivHier.eintrag);
+      const n = aktivHier ? stempel.anzahl(e, ids, aktivHier) : ids.filter((pid) => bo.vonStunde(e, pid).some((x) => (bo.eintrag(tresor.daten(), x.eintrag) || {}).art === art)).length;
+      return h(
+        "button",
+        {
+          type: "button",
+          class: "sb-stempel sb-stempel-bem" + (aktivHier ? " aktiv" : ""),
+          "aria-pressed": String(!!aktivHier),
+          "aria-label": aktivHier ? `${label}: ${eintr.text} – noch einmal tippen beendet den Stempel` : `${label}: Bemerkung auswählen`,
+          title: aktivHier ? eintr.text : label,
+          onclick: () => {
+            if (aktivHier) return waehle(aktivHier);
+            beobachtungsAuswahl(stunde, [], () => {}, {
+              nurArt: art,
+              waehlen: (x) => {
+                aktiv = { art: "beobachtung", eintrag: x.id };
+                zeichne();
+              },
+            });
+          },
+        },
+        h("span", { class: `sb-stempel-bemerkung bo-${art}` }, bo.ARTEN[art].zeichen),
+        aktivHier && !bo.istFest(eintr.id) ? h("span", { class: "sb-stempel-bem-text" }, eintr.text) : null,
+        n ? h("span", { class: "sb-stempel-zahl", "aria-label": `${n} in dieser Stunde` }, String(n)) : null
+      );
     };
     ersetze(
       stempelLeiste,
@@ -267,8 +293,8 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
       knopf({ art: "fehlt" }, fehltZeichen(), "Stempel: fehlt"),
       knopf({ art: "material" }, h("span", { class: "sb-stempel-symbol" }, symbol("material")), "Stempel: Material fehlt"),
       h("span", { class: "sb-stempel-trenner", "aria-hidden": "true" }),
-      bemerkung(bo.BEMERKUNG_POSITIV, "staerke", "Stempel: Bemerkung positiv"),
-      bemerkung(bo.BEMERKUNG_NEGATIV, "entwicklung", "Stempel: Bemerkung negativ"),
+      bemerkung("staerke", "Bemerkung positiv"),
+      bemerkung("entwicklung", "Bemerkung negativ"),
       h("span", { class: "sb-stempel-trenner", "aria-hidden": "true" }),
       knopf({ art: "radierer" }, h("span", { class: "sb-stempel-symbol" }, symbol("radierer")), "Radierer: entfernt Smiley bzw. „fehlt“"),
       h("button", { type: "button", class: "sb-stempel", "aria-label": "Rückgängig", title: "Rückgängig", disabled: !kannRueckgaengig(), onclick: () => rueckgaengig(zeichne) }, h("span", { class: "sb-stempel-symbol" }, symbol("wiederherstellen")))

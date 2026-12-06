@@ -1813,3 +1813,10 @@ button.ablage.tw-zwischenablage { font: inherit; cursor: pointer; width: 100%; }
   .sb-stempel-trenner { width: 1px; height: auto; margin: 6px 2px; }
   .sb-stempelleiste { gap: 2px; padding: 3px; }
 }
+/* ＋/△-Stempel mit gewählter Bemerkung: über die ganze Breite der Leiste, Text klein */
+.sb-stempel-bem.aktiv:has(.sb-stempel-bem-text) { grid-column: 1 / -1; flex-direction: column; gap: 1px; }
+.sb-stempel-bem-text { font-size: 10px; line-height: 1.15; text-align: center; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; max-width: 96px; }
+@media (orientation: portrait) {
+  .sb-stempel-bem.aktiv:has(.sb-stempel-bem-text) { flex-direction: row; gap: 4px; max-width: 150px; }
+  .sb-stempel-bem-text { text-align: left; -webkit-line-clamp: 2; }
+}
