@@ -17,7 +17,7 @@ Adresse: **https://linafliedner.github.io/noten-app/**
 
 Wichtig: Die App auf dem Home-Bildschirm hat einen eigenen, dauerhaften Speicher. Daten, die im normalen Safari-Tab eingegeben werden, sind dort nicht zu sehen.
 
-## Was die App kann (Stand 0.7.0)
+## Was die App kann (Stand 0.8.0)
 
 - **Schuljahre** mit zwei Halbjahren, Ferien und freien Tagen. Genau ein Schuljahr ist aktiv; frühere Schuljahre bleiben im Archiv lesbar.
 - **Kurse** (Sek I und Sek II) mit Kursart, Kursfarbe und – in Sek II – Belegung (LK1, LK2, AB3, AB4, Schriftlich, Mündlich).
@@ -31,7 +31,8 @@ Wichtig: Die App auf dem Home-Bildschirm hat einen eigenen, dauerhaften Speicher
 - **Noten**: Einzelleistungen, Bereiche und Gewichtungen pro Kurs, Sek I mit Tendenzen, Sek II in Punkten, mündliche Note direkt aus der Schnellbewertung, Überschreiben mit ✎, Zeugnisvorschlag, PDF über die Druckfunktion. Eine zentrale Berechnung: `js/speicher/noten.js`. Leere Noten zählen nie als 6 bzw. 0 Punkte.
 - **Beobachtungen** (Arbeits- und Sozialverhalten): eigene Bibliothek mit Kategorien, Stärken (＋) und Entwicklungsbereichen (△); Erfassung in der Schnellbewertung über „Beobachtung ＋“, auch für mehrere Personen gleichzeitig („Mehrere auswählen“, langes Drücken = ganzer Tisch); Übersicht auf der Schülerseite (zugeklappt) und pro Kurs; Feedbackbögen als PDF (eine Person oder ganzer Kurs). Beobachtungen sind keine Leistung und fließen nie in Noten ein. Eine zentrale Auswertung: `js/speicher/beobachtungen.js`. Keine KI, keine Textgenerierung.
 - **Korrekturtracker**: Eine Korrektur ist die schriftliche Leistung aus der Notenverwaltung plus Korrekturdaten (keine Kopie, Noten nur an einer Stelle). Stände offen · angefangen · korrigiert · fehlt – nachschreiben · NB; Sek II nur mit schriftlicher Belegung; Stapelreihenfolge; optional Aufgabenpunkte mit Notenschlüssel (Vorlagen Sek I / Sek II); Rückgabetermin mit Tempo-Hinweis; Übersicht, Startseiten-Karte, Nachschreiber; Ergebnisse als PDF. Zentrale Funktionen: `js/speicher/korrekturen.js`.
-- Automatische Tests: `node werkzeuge/tests/noten-test.mjs`, `node werkzeuge/tests/beobachtungen-test.mjs` und `node werkzeuge/tests/korrektur-test.mjs`.
+- **Sitzplan-Historie, Sitzregeln und Vorschlag**: Historie aus den gespeicherten Versionen (keine zweite Speicherung), Sitzpaare bewerten, frühere Sitznachbarn auf der Schülerseite; harte Regeln, pädagogische Empfehlungen und Wünsche (bis 3, gegenseitige stärker) mit strenger Rangfolge; Stecknadel zum Fixieren; Vorschlag im Hintergrund (Web Worker) mit Erklärung, „Neuer Vorschlag“ und „Zurück“. Sensibel: nie auf dem Sitzplan, in der Schnellbewertung, in Listen oder PDFs. Zentral: `js/speicher/nachbarn.js` (Nachbarschaft), `js/speicher/sitzvorschlag.js` (Regelprüfung und Vorschlag).
+- Automatische Tests: `node werkzeuge/tests/noten-test.mjs`, `beobachtungen-test.mjs`, `korrektur-test.mjs` und `sitzplan-test.mjs` (alle in `werkzeuge/tests/`).
 
 ## Sicherheit in Kürze
 
@@ -89,6 +90,12 @@ Zum Testen lässt sich lokal ein Datum (und eine Uhrzeit) vorgeben: `http://loca
 | `js/ansichten/feedback.js` | Feedbackbogen (Person oder ganzer Kurs) mit Vorschau und PDF |
 | `js/speicher/korrekturen.js` | Korrekturtracker: Stände, Aufgabenpunkte, Notenschlüssel, Termine (Noten bleiben in der Leistung) |
 | `js/ansichten/korrekturen.js` | Korrekturen: Übersicht, Anlegen, Korrekturseite, Schlüssel, PDF |
+| `js/speicher/nachbarn.js` | **die** Nachbarschafts-Funktion (nebeneinander, Tischgruppe, in der Nähe) |
+| `js/speicher/sitzhistorie.js` | Historie aus den Sitzplan-Versionen, Paarbewertungen |
+| `js/speicher/sitzregeln.js` | Sitzregeln, Wünsche, Fixierungen, Widersprüche, Aufbau des Vorschlags |
+| `js/speicher/sitzvorschlag.js` | **die** Regelprüfung und der Vorschlags-Baustein (reine Rechnung) |
+| `js/funktionen/vorschlag-worker.js` | rechnet den Vorschlag im Hintergrund |
+| `js/ansichten/sitzregeln.js`, `sitzhistorie.js` | Seiten „Regeln & Wünsche“ (mit Wünsche-Modus) und „Historie“ |
 | `js/kern/ziehen.js` | Ziehen und Ablegen mit Finger und Maus |
 | `js/funktionen/entwurf.js` | Entwürfe: Nachfrage beim Verlassen, Rettung über die automatische Sperre |
 | `js/ansichten/` | Bildschirme (Einrichtung, Sperre, Start, Schuljahr, Kurse, Schüler, Stundenplan, Einstellungen, Seitenleiste) |

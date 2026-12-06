@@ -326,7 +326,13 @@ function sitzplanBereich(k, e, lesen) {
     h("div", { class: "aktionen" }, blickUmschalter(neuZeichnenAnOrt), h("span", { class: "klein leise" }, `Raum ${e.raum.name} · gespeichert am ${m.datumDeutsch(e.gespeichert.slice(0, 10))}`)),
     sitzplanAnsicht(e, { modus: "anzeige", kursFarbe: k.farbe, passend: "locker", beiPlatzTipp: (p) => p.person && (location.hash = `#/schueler/${p.person.id}`) }),
     e.ohnePlatz.length ? h("p", { class: "klein leise" }, `Ohne Platz: ${e.ohnePlatz.map((p) => p.anzeige).join(", ")}`) : null,
-    h("div", { class: "aktionen" }, textlink(lesen ? "Sitzplan ansehen" : "Sitzplan bearbeiten", () => (location.hash = `#/sitzplan/${k.id}/${e.raum.id}`)))
+    h(
+      "div",
+      { class: "aktionen" },
+      textlink(lesen ? "Sitzplan ansehen" : "Sitzplan bearbeiten", () => (location.hash = `#/sitzplan/${k.id}/${e.raum.id}`)),
+      textlink("Historie", () => (location.hash = `#/sitzhistorie/${k.id}`), { pfeil: false, klasse: "textlink-leise" }),
+      textlink("Regeln & Wünsche", () => (location.hash = `#/sitzregeln/${k.id}`), { pfeil: false, klasse: "textlink-leise" })
+    )
   );
 }
 

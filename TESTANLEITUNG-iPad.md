@@ -199,6 +199,21 @@ Voraussetzung: iPadOS 18 oder neuer, Touch ID oder Face ID ist in den iPad-Einst
 - [ ] 119. Übersicht nach Rückgabetermin, „überfällig“ ohne rote Farbe, „Abgeschlossen“ zugeklappt, Reiter „Nachschreiben“. Startseite: Karte „Korrekturen“.
 - [ ] 120. „…“ → Ergebnisse als PDF, mit und ohne Namen (DIN A4 hoch).
 
+## Y. Sitzplan-Historie, Regeln und Vorschlag (Version 0.8.0)
+
+- [ ] 121. Kursseite → Sitzplan → „Regeln & Wünsche“: „Regel“ → Regelart, Personen (mit Suche), Optionen. Regeln stehen in einfachen Sätzen, gruppiert nach „Harte Regeln“ und „Empfehlungen“. Schalter an/aus, „…“ → Bearbeiten, Löschen.
+- [ ] 122. Eine Paar-Regel mit „in allen meinen Kursen, in denen beide sind“ anlegen → sie erscheint auch im anderen Kurs.
+- [ ] 123. „Möglichst nebeneinander“ und „nicht nebeneinander“ für dasselbe Paar → oben erscheint ein Widerspruch.
+- [ ] 124. „Wünsche eintragen“: Person für Person bis zu 3 Namen antippen, „Weiter“. Gegenseitige Wünsche sind markiert. „Wünsche nicht berücksichtigen“. Unten „Alle Wünsche zurücksetzen“.
+- [ ] 125. Sitzplan-Editor: Platz antippen → „Fixieren“ (Stecknadel gefüllt). „Vorschlag erstellen“ → Optionen → nach etwa 1 Sekunde ein Entwurf mit Erklärung. Zeile antippen hebt die Plätze kurz hervor. „Neuer Vorschlag“, „Zurück zum vorherigen Vorschlag“. Die fixierte Person bleibt sitzen.
+- [ ] 126. Ohne „Sitzplan speichern“ ändert sich nichts: Seite verlassen → Nachfrage, „Entwurf verwerfen“ → alter Plan bleibt.
+- [ ] 127. Zu viele „Platz frei“- oder „vorne“-Regeln → verständliche Erklärung statt Vorschlag, „Ohne diese Regel versuchen“.
+- [ ] 128. Von Hand zwei Personen mit „nicht nebeneinander“ zusammensetzen → dezenter Hinweis „Regel verletzt …“. „Sitzplan speichern“ → „Trotzdem speichern?“.
+- [ ] 129. „Historie“: Versionen mit Zeitraum und Dauer, „Ansehen“ → „Als Entwurf übernehmen“. „Sitzpaare“: antippen → ＋ / ○ / △ mit Notiz; bei △ „Daraus eine Regel machen?“.
+- [ ] 130. Schülerseite → bei „Sitzt in Raum …“ zugeklappt „Frühere Sitznachbarn“ mit Dauer, Monat und Bewertung.
+- [ ] 131. Schnellbewertung, Kursseite und PDFs zeigen weder Regeln noch Stecknadeln noch Bewertungen.
+- [ ] 132. Schnellbewertung → „Mehrere auswählen“ → langes Drücken auf einen Gruppentisch wählt jetzt alle Tische des Blocks.
+
 ## Nach dem Test
 
 Wenn du die Test-Einrichtung löschen und mit echten Daten neu beginnen willst: App-Symbol lange drücken → „App entfernen“. Dabei werden alle Daten **dieser** App gelöscht. Den Passkey „Noten-App“ kannst du unter Einstellungen → Passwörter löschen.

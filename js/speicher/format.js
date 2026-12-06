@@ -87,13 +87,21 @@
 //                            Die Note bleibt allein in eintraege[pid].note; NB und nachschreiben wie in Version 5.
 // einstellungen.korrektur  { vorlageSekI: { schluessel, tendenzen } | null, vorlageSekII: { schluessel } | null }
 //
+// Ab Version 9 (Sitzplan-Historie, Sitzregeln, Vorschlag – sensibel, nie auf dem Sitzplan oder in PDFs):
+// sitzregeln[]      { id, art, personen[], kurs | null (= alle Kurse, in denen alle sind), optionen, aktiv, angelegt }
+// sitzwuensche      { <Kurs-id>: { <Person-id>: { wuensche: [bis 3 ids], aus } } }
+// sitzpaare         { "<a>|<b>": { verlauf: [{ datum, bewertung: "gut"|"neutral"|"schlecht", notiz }] } }
+// sitzfixierungen   { "<Kurs-id>|<Raum-id>": [Platz-ids] }
+// einstellungen.sitzplan { abwechslung: 0 | 1 | 2 }
+// Die Sitzplan-Versionen bleiben unverändert; die Historie wird nur aus ihnen gelesen.
+//
 // Eine einzelne Unterrichtsstunde wird eindeutig benannt durch Kurs + Datum + Stunde
 // (siehe stundenKennung() in unterricht.js) – für Auftrag 4.
 // ---------------------------------------------------------------------------
 
 import { STANDARD_EINSTELLUNGEN, startBibliothek } from "./beobachtungsstart.js";
 
-export const FORMAT_VERSION = 8;
+export const FORMAT_VERSION = 9;
 export const STANDARD_SMILEY_PUNKTE = { "1": 14, "2": 11, "3": 8, "4": 5, "5": 2 };
 
 export class FormatFehler extends Error {
@@ -118,7 +126,12 @@ export function neuerZustand(zeitpunkt) {
       noten: { halbe: "zugunsten", smileyPunkte: { ...STANDARD_SMILEY_PUNKTE } },
       beobachtungen: { ...STANDARD_EINSTELLUNGEN },
       korrektur: { vorlageSekI: null, vorlageSekII: null },
+      sitzplan: { abwechslung: 2 },
     },
+    sitzregeln: [],
+    sitzwuensche: {},
+    sitzpaare: {},
+    sitzfixierungen: {},
     beobachtungsBibliothek: startBibliothek(),
     aktivesSchuljahr: null,
     schuljahre: [],
@@ -222,6 +235,16 @@ const UMWANDLUNGEN = {
     formatVersion: 8,
     einstellungen: { ...(z.einstellungen || {}), korrektur: { vorlageSekI: null, vorlageSekII: null, ...((z.einstellungen || {}).korrektur || {}) } },
   }),
+  // Version 8 → 9: Sitzregeln, Wünsche, Paarbewertungen, Fixierungen. Sitzplan-Versionen bleiben unverändert.
+  8: (z) => ({
+    ...z,
+    formatVersion: 9,
+    einstellungen: { ...(z.einstellungen || {}), sitzplan: { abwechslung: 2, ...((z.einstellungen || {}).sitzplan || {}) } },
+    sitzregeln: z.sitzregeln || [],
+    sitzwuensche: z.sitzwuensche || {},
+    sitzpaare: z.sitzpaare || {},
+    sitzfixierungen: z.sitzfixierungen || {},
+  }),
 };
 
 /** Standard-Notenvorlage eines Kurses (Abschnitt 2 von Auftrag 5). */
@@ -260,6 +283,7 @@ export function zusammenfassung(zustand) {
     ["Räume", String((zustand.raeume || []).filter((r) => !r.geloescht).length)],
     ["Sitzpläne", String((zustand.sitzplaene || []).length)],
     ["Einzelleistungen", String((zustand.leistungen || []).length)],
+    ["Sitzregeln und Wünsche", String((zustand.sitzregeln || []).length + Object.values(zustand.sitzwuensche || {}).reduce((n, k) => n + Object.keys(k).length, 0))],
     ["Korrekturen", String((zustand.leistungen || []).filter((l) => l.korrektur).length)],
     ["Beobachtungen", String(Object.values(zustand.unterricht || {}).reduce((n, jahr) => n + Object.values(jahr).reduce((a, e) => a + Object.values(e.beobachtungen || {}).reduce((c, l) => c + l.length, 0), 0), 0))],
     ["Bewertete Stunden", String(Object.values(zustand.unterricht || {}).reduce((n, jahr) => n + Object.values(jahr).filter((e) => e.eintraege && Object.keys(e.eintraege).length).length, 0))],

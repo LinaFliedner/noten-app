@@ -280,6 +280,10 @@ export function kursLoeschen(z, kursId) {
   z.leistungen = (z.leistungen || []).filter((l) => l.kurs !== kursId);
   if (z.ueberschreibungen) delete z.ueberschreibungen[kursId];
   if (z.zeugnis) delete z.zeugnis[kursId];
+  // Sitzregeln dieses Kurses, Wünsche und Fixierungen entfernen (kursübergreifende Regeln bleiben)
+  z.sitzregeln = (z.sitzregeln || []).filter((r) => r.kurs !== kursId);
+  if (z.sitzwuensche) delete z.sitzwuensche[kursId];
+  if (z.sitzfixierungen) for (const k of Object.keys(z.sitzfixierungen)) if (k.startsWith(kursId + "|")) delete z.sitzfixierungen[k];
   // Unterrichtseinträge des Kurses entfernen (Schuljahr als neues Objekt ersetzen)
   const unterricht = { ...(z.unterricht || {}) };
   for (const [sj, jahr] of Object.entries(unterricht))
@@ -319,6 +323,16 @@ export function personLoeschen(z, personId) {
   for (const l of z.leistungen || []) if (l.eintraege) delete l.eintraege[personId];
   for (const kurs of Object.values(z.ueberschreibungen || {})) for (const zr of Object.values(kurs)) delete zr[personId];
   for (const kurs of Object.values(z.zeugnis || {})) for (const hj of Object.values(kurs)) delete hj[personId];
+  // Sitzregeln, Wünsche und Paarbewertungen der Person entfernen
+  z.sitzregeln = (z.sitzregeln || []).filter((r) => !r.personen.includes(personId));
+  if (z.sitzwuensche)
+    z.sitzwuensche = Object.fromEntries(
+      Object.entries(z.sitzwuensche).map(([kurs, w]) => [
+        kurs,
+        Object.fromEntries(Object.entries(w).filter(([pid]) => pid !== personId).map(([pid, x]) => [pid, { ...x, wuensche: x.wuensche.filter((q) => q !== personId) }])),
+      ])
+    );
+  if (z.sitzpaare) z.sitzpaare = Object.fromEntries(Object.entries(z.sitzpaare).filter(([k]) => !k.split("|").includes(personId)));
   // Auch aus allen Sitzplan-Versionen entfernen (der Platz wird dort frei).
   for (const sp of z.sitzplaene || [])
     for (const v of sp.versionen) for (const [platz, pid] of Object.entries(v.belegung)) if (pid === personId) delete v.belegung[platz];

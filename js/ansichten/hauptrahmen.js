@@ -20,6 +20,8 @@ import { zeigeNoten, zeigeSchnelleingabe } from "./noten.js";
 import { zeigeBeobachtungen } from "./beobachtungen.js";
 import { zeigeFeedback } from "./feedback.js";
 import { zeigeKorrekturen } from "./korrekturen.js";
+import { zeigeSitzregeln } from "./sitzregeln.js";
+import { zeigeSitzhistorie } from "./sitzhistorie.js";
 import { editorOffen, editorAbmelden, darfVerlassen } from "../funktionen/entwurf.js";
 import { registriereZeichnen } from "../kern/seite.js";
 import { schuljahrKasten, archivBand, beiSchuljahrWechsel } from "./schuljahrwahl.js";
@@ -44,6 +46,8 @@ const WEITERE = [
   { id: "verlauf", name: "Verlauf", ansicht: zeigeVerlauf, nav: "kurse" },
   { id: "leistung", name: "Leistung", ansicht: zeigeSchnelleingabe, nav: "noten" },
   { id: "feedback", name: "Feedbackbogen", ansicht: zeigeFeedback, nav: "beobachtungen" },
+  { id: "sitzregeln", name: "Regeln & Wünsche", ansicht: zeigeSitzregeln, nav: "sitzplaene" },
+  { id: "sitzhistorie", name: "Sitzplan-Historie", ansicht: zeigeSitzhistorie, nav: "sitzplaene" },
 ];
 
 let rahmen = null;

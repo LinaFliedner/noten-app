@@ -19,6 +19,8 @@ import { leistungZeichen, leistungZaehlung } from "../funktionen/leistungsanzeig
 import * as bw from "../speicher/bewertung.js";
 import { oeffnePopup } from "../kern/popup.js";
 import { beobachtungenInhalt } from "./beobachtungenperson.js";
+import * as hi from "../speicher/sitzhistorie.js";
+import { kurzNamen } from "../speicher/sitzregeln.js";
 
 /** „Noten“ pro Kurs (laufendes Halbjahr) – aus der zentralen Notenberechnung. Nur hier, nie in Listen oder im Sitzplan. */
 function notenKarte(z, p, sj) {
@@ -352,11 +354,35 @@ function schuelerSeite(ziel, id, sj) {
             const e = sitzplanFuer(k.id);
             const platz = e.status === "ok" ? platzVon(e, p.id) : null;
             const text = e.status !== "ok" ? null : platz ? `Sitzt in Raum ${e.raum.name}, ${platz.reihe}. Reihe` : "noch ohne Platz";
+            // Frühere Sitznachbarn (sensibel, zugeklappt) – nur aus den gespeicherten Versionen gelesen
+            const nachbarn = hi.nachbarnVon(z, k.id, p.id, m.isoDatum(jetzt()));
+            const nn = kurzNamen(z, nachbarn.map((x) => x.person));
             return h(
               "li",
               {},
               kursChip(k),
-              text ? h("a", { class: "sitz-angabe", href: `#/sitzplan/${k.id}/${e.raum.id}${platz ? `/${platz.id}` : ""}` }, text) : null
+              text ? h("a", { class: "sitz-angabe", href: `#/sitzplan/${k.id}/${e.raum.id}${platz ? `/${platz.id}` : ""}` }, text) : null,
+              nachbarn.length
+                ? h(
+                    "details",
+                    { class: "fruehere-nachbarn" },
+                    h("summary", {}, `Frühere Sitznachbarn (${new Set(nachbarn.map((x) => x.person)).size})`),
+                    h(
+                      "ul",
+                      { class: "liste" },
+                      nachbarn.map((x) => {
+                        const b = hi.bewertungVon(z, p.id, x.person);
+                        return h(
+                          "li",
+                          {},
+                          h("span", {}, nn.get(x.person) || "–", h("span", { class: "klein leise" }, ` · ${hi.dauerText(x.tage)} · ${new Intl.DateTimeFormat("de-DE", { month: "short" }).format(m.ausIso(x.von))}${x.aktuell ? " · aktuell" : ""}`)),
+                          h("span", { class: "wert", title: b ? hi.BEWERTUNGEN[b.bewertung].text : "nicht bewertet" }, b ? hi.BEWERTUNGEN[b.bewertung].zeichen : "")
+                        );
+                      })
+                    ),
+                    h("a", { class: "klein", href: `#/sitzhistorie/${k.id}` }, "Sitzpaare bewerten")
+                  )
+                : null
             );
           })
         )

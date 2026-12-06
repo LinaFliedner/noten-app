@@ -104,7 +104,8 @@ export function tischGruppe(tische, tischId) {
   const gruppe = new Set([tischId]);
   const offen = [tischId];
   while (offen.length) {
-    const t = tische.find((x) => x.id === offen.pop());
+    const id = offen.pop();
+    const t = tische.find((x) => x.id === id);
     if (!t) continue;
     for (const c of zellen(t))
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {

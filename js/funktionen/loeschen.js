@@ -66,6 +66,12 @@ export function personLoeschenPopup(person, { danach = () => {} } = {}) {
     nachJahr.set(sj.name, new Set([`Klasse ${klasse}`, ...nachJahr.get(sj.name)]));
   }
 
+  // Sitzregeln, Wünsche und Paarbewertungen der Person (nur Anzahlen, keine Inhalte)
+  const sitzRegeln = (z.sitzregeln || []).filter((r) => r.personen.includes(person.id)).length;
+  const sitzWuensche = Object.values(z.sitzwuensche || {}).filter((w) => w[person.id] || Object.values(w).some((x) => x.wuensche.includes(person.id))).length;
+  const sitzPaare = Object.keys(z.sitzpaare || {}).filter((k) => k.split("|").includes(person.id)).length;
+  const sitzText = [sitzRegeln ? `${sitzRegeln} ${sitzRegeln === 1 ? "Sitzregel" : "Sitzregeln"}` : null, sitzWuensche ? `Sitzwünsche in ${sitzWuensche} ${sitzWuensche === 1 ? "Kurs" : "Kursen"}` : null, sitzPaare ? `${sitzPaare} ${sitzPaare === 1 ? "Paarbewertung" : "Paarbewertungen"}` : null].filter(Boolean).join(", ");
+
   const popup = oeffnePopup({ kicker: "Person", titel: "Vollständig löschen?" });
   const status = h("p", { class: "klein fehlertext", role: "status" });
   anhaengen(popup.koerper, 
@@ -73,8 +79,9 @@ export function personLoeschenPopup(person, { danach = () => {} } = {}) {
     nachJahr.size
       ? h("ul", { class: "liste" }, [...nachJahr].map(([jahr, kurse]) => zeile(`Schuljahr ${jahr}`, [...kurse].join(", "))))
       : h("p", { class: "liste-leer" }, "in keinem Kurs"),
+    sitzText ? h("p", { class: "klein" }, `Außerdem: ${sitzText}.`) : null,
     hinweis(
-      "Alle Angaben zu dieser Person werden aus allen Schuljahren gelöscht: Grunddaten, Kontakte, Unterstützung, Kurszugehörigkeiten und Sitzplätze. Das lässt sich nur über einen Sicherungspunkt rückgängig machen. Vorher wird automatisch ein Sicherungspunkt angelegt.",
+      "Alle Angaben zu dieser Person werden aus allen Schuljahren gelöscht: Grunddaten, Kontakte, Unterstützung, Kurszugehörigkeiten, Sitzplätze, Sitzregeln, Wünsche und Paarbewertungen. Das lässt sich nur über einen Sicherungspunkt rückgängig machen. Vorher wird automatisch ein Sicherungspunkt angelegt.",
       { art: "hinweis-warm" }
     ),
     status

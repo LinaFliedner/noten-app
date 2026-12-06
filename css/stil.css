@@ -1492,3 +1492,37 @@ html.zieht, html.zieht * { cursor: grabbing !important; user-select: none; -webk
 .kt-aufgabe-zeile input.kt-zahl, .kt-schluessel input.kt-zahl { width: 84px; flex: none; }
 .kt-schluessel-zeile small { white-space: nowrap; }
 .kt-schluessel-zeile { flex-wrap: nowrap; }
+.symbol.gefuellt path:first-child { fill: currentColor; }
+
+/* ===================== Sitzplan-Historie, Regeln, Vorschlag (Auftrag 8) ===================== */
+.sp-nadel { position: absolute; top: 1px; left: 2px; pointer-events: none; display: inline-flex; color: var(--text-sehr-leise); }
+.sp-nadel .symbol { width: 10px; height: 10px; }
+.sp-nadel.an { color: var(--text); }
+.sp-platz.sp-hervor { outline: 2px solid var(--text); outline-offset: -2px; }
+.sp-erklaerung-karte { background: var(--karte); border: 1px solid var(--kante); border-radius: var(--radius); padding: var(--a3) var(--a4); margin: var(--a2) 0; }
+.sp-erklaerung-kopf { display: flex; align-items: center; gap: var(--a3); }
+.sp-erklaerung-karte ul { list-style: none; margin: var(--a2) 0; padding: 0; }
+.sp-erklaerung-zeile { border: none; background: none; font: inherit; color: inherit; text-align: left; padding: 4px 0; min-height: 36px; cursor: pointer; }
+.sp-erklaerung-zeile:disabled { cursor: default; }
+.sp-erklaerung-zeile:not(:disabled):hover { text-decoration: underline; }
+.sp-regel-hinweis { font-size: var(--groesse-klein); border-left: 3px solid var(--text-leise); padding: 4px var(--a3); margin: var(--a2) 0; background: var(--karte); border-radius: 0 var(--radius-klein) var(--radius-klein) 0; }
+.sr-liste li { align-items: center; }
+.sr-text { flex: 1; }
+.sr-ruht .sr-text { color: var(--text-sehr-leise); }
+.sr-schalter { position: relative; display: inline-flex; align-items: center; min-height: 44px; }
+.sr-schalter input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.sr-wider { margin: 4px 0 0; padding-left: 18px; }
+.sr-arten { margin-bottom: var(--a2); }
+.sr-personen { max-height: 260px; overflow-y: auto; }
+.sr-raum { overflow-x: auto; }
+.sr-wunsch-name { font-size: 20px; }
+.sr-wunsch .chips { margin: var(--a3) 0; }
+.sh-paar { display: flex; align-items: flex-start; gap: var(--a3); width: 100%; border: none; background: none; font: inherit; color: inherit; text-align: left; padding: var(--a2) 0; min-height: 48px; cursor: pointer; }
+.sh-bewertung { min-width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border: 1.5px solid var(--kante-stark); border-radius: 50%; font-weight: 700; }
+.sh-namen { flex: 1; }
+.fruehere-nachbarn { margin-top: 4px; width: 100%; }
+.fruehere-nachbarn summary { cursor: pointer; font-size: var(--groesse-klein); color: var(--text-leise); min-height: 32px; line-height: 32px; }
+.sr-schalter { cursor: pointer; }
+.sr-schalter input:checked + .schalter { background: var(--salbei-dunkel); }
+.sr-schalter input:checked + .schalter::after { transform: translateX(20px); }
+.sp-erklaerung-zeile:disabled { color: inherit; }

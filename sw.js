@@ -1,7 +1,7 @@
 // Offline-Helfer (Service Worker) der Noten-App.
 // Er speichert die Programmdateien auf dem Gerät, damit die App ohne Netz startet.
 // Er gilt nur für den Pfad /noten-app/ und fasst nur eigene Caches (Präfix „noten-app-“) an.
-// App-Version: 0.7.0
+// App-Version: 0.8.0
 // (Die Zeile oben wird von werkzeuge/version-erhoehen.sh mitgeändert, damit Browser das Update sicher bemerken.)
 
 importScripts("./js/version.js");
@@ -47,6 +47,10 @@ const DATEIEN = [
   "./js/speicher/beobachtungen.js",
   "./js/speicher/beobachtungsstart.js",
   "./js/speicher/korrekturen.js",
+  "./js/speicher/nachbarn.js",
+  "./js/speicher/sitzhistorie.js",
+  "./js/speicher/sitzregeln.js",
+  "./js/speicher/sitzvorschlag.js",
   "./js/speicher/noten.js",
   "./js/speicher/sitzplan.js",
   "./js/speicher/passkey.js",
@@ -56,6 +60,8 @@ const DATEIEN = [
   "./js/funktionen/entwurf.js",
   "./js/funktionen/bewerten.js",
   "./js/funktionen/beobachten.js",
+  "./js/funktionen/vorschlag.js",
+  "./js/funktionen/vorschlag-worker.js",
   "./js/funktionen/leistungsanzeige.js",
   "./js/funktionen/notenauswahl.js",
   "./js/funktionen/notendruck.js",
@@ -81,6 +87,8 @@ const DATEIEN = [
   "./js/ansichten/beobachtungenperson.js",
   "./js/ansichten/feedback.js",
   "./js/ansichten/korrekturen.js",
+  "./js/ansichten/sitzregeln.js",
+  "./js/ansichten/sitzhistorie.js",
   "./js/ansichten/noten.js",
   "./js/ansichten/schueler.js",
   "./js/ansichten/schuljahr.js",
