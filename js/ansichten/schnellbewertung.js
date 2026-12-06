@@ -18,7 +18,9 @@ import { angezeigtesSchuljahr } from "./schuljahrwahl.js";
 import { ohneSchuljahr } from "./kurse.js";
 import { leistungZeichen, leistungBeschriftung, fehltZeichen } from "../funktionen/leistungsanzeige.js";
 import { aendern, rueckgaengig, kannRueckgaengig, markierung, platzMarkierung, fehltKlasse, bewertungsPopup } from "../funktionen/bewerten.js";
-import { beobachtungsAuswahl, beobachtetZeichen } from "../funktionen/beobachten.js";
+import { beobachtungsAuswahl, beobachtetZeichen, artZeichen } from "../funktionen/beobachten.js";
+import * as stempel from "../speicher/stempel.js";
+import * as bo from "../speicher/beobachtungen.js";
 import { tischGruppe } from "../speicher/raeume.js";
 import { twZeichen } from "../funktionen/twzeichen.js";
 
@@ -49,11 +51,13 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
 
   const kopfZeile = h("div", { class: "sb-kopfzeile" });
   const status = h("p", { class: "sb-status", role: "status" });
-  // „Mehrere auswählen“: Auswahl nur im Arbeitsspeicher; Smileys sind solange pausiert.
-  // Wird beim Neuaufbau der Seite (z. B. nach dem Entsperren) zurückgesetzt.
-  let auswahl = null;
-  const band = h("div", { class: "sb-auswahl-band", hidden: true });
-  const auswahlLeiste = h("div", { class: "sb-auswahl-leiste", hidden: true });
+  // Stempelleiste: der aktive Stempel liegt nur im Arbeitsspeicher. Stundenwechsel, Verlassen der Seite und
+  // die automatische Sperre bauen die Seite neu auf – dann ist kein Stempel mehr aktiv.
+  let aktiv = null; // { art, wert?, eintrag? }
+  let gewaehlteBeobachtung = null; // zuletzt in der Auswahl gewählte Kurzbeobachtung
+  let gerade = new Set(); // eben gestempelte Personen (kurzes Feedback auf dem Platz)
+  const band = h("div", { class: "sb-stempel-band", role: "status", hidden: true });
+  const stempelLeiste = h("div", { class: "sb-stempelleiste", role: "toolbar", "aria-label": "Stempel", hidden: true });
   const flaeche = h("div", { class: "sb-flaeche" });
   const leiste = h("div", { class: "sb-leiste" });
 
@@ -76,10 +80,9 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
     ),
     tagInfo.art === "ferien" || tagInfo.art === "frei" ? hinweis(`${tagInfo.name}: An diesem Tag ist eigentlich kein Unterricht. Bewerten ist trotzdem möglich.`, { art: "hinweis-butter" }) : null,
     lesen ? h("p", { class: "klein leise" }, "Archiviert – nur lesen.") : null,
-    band,
-    h("div", { class: "sb-zeile" }, leiste, status),
-    flaeche,
-    auswahlLeiste
+    // Ist ein Stempel aktiv, steht das Band an Stelle des Ansicht-Umschalters (nichts verrutscht)
+    h("div", { class: "sb-zeile" }, leiste, band, status),
+    h("div", { class: "sb-arbeitsbereich" }, flaeche, stempelLeiste)
   );
 
   // Kopfzeile: ‹ Datum · Stunde · Raum ›
@@ -111,7 +114,7 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
     const e = eintrag();
     const daten = (e && e.eintraege) || {};
     const beobachtet = (pid) => !!(e && e.beobachtungen && e.beobachtungen[pid] && e.beobachtungen[pid].length);
-    zeichneAuswahl();
+    zeichneStempel(e);
     // Fortschritt
     let bewertet = 0, fehlen = 0;
     for (const p of personen) {
@@ -122,8 +125,8 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
     ersetze(status, `${bewertet} von ${personen.length} bewertet · ${fehlen} ${fehlen === 1 ? "fehlt" : "fehlen"}`);
 
     if (b.istAusgefallen(e, stunde)) {
-      auswahl = null;
-      zeichneAuswahl();
+      aktiv = null;
+      zeichneStempel(e);
       ersetze(leiste);
       // Ausfall aus Teacher Workspace: nicht hier zurücknehmbar. Eigene Markierung: zurücknehmbar.
       const ausTw = stunde.ausfallTw;
@@ -154,14 +157,6 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
           h("button", { type: "button", class: "chip", "aria-pressed": String(modus === w), disabled: w === "sitzplan" && !mitSitzplan, onclick: () => tresor.ansichtMerken(kurs.id, w).then(zeichne) }, t)
         )
       ),
-      lesen || !personen.length
-        ? null
-        : h(
-            "button",
-            { type: "button", class: "chip chip-auswahl", "aria-pressed": String(!!auswahl), onclick: () => ((auswahl = auswahl ? null : new Set()), zeichne()) },
-            symbol("haken"),
-            "Mehrere auswählen"
-          ),
       modus === "liste" && mitSitzplan
         ? h("label", { class: "haken-zeile klein" }, (() => {
             const c = h("input", { type: "checkbox", checked: listeSortierung.nachSitzplan, onchange: (ev) => ((listeSortierung.nachSitzplan = ev.target.checked), zeichne()) });
@@ -182,41 +177,126 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
     ersetze(flaeche, modus === "liste" ? listeAnsicht(daten, beobachtet) : sitzplanBereich(daten, beobachtet));
   }
 
-  // ---------- Auswahlmodus ----------
-  const ausgewaehlt = (pid) => !!(auswahl && auswahl.has(pid));
-  function umschalten(pid) {
-    if (auswahl.has(pid)) auswahl.delete(pid);
-    else auswahl.add(pid);
+  // ---------- Stempelleiste („Stempel zuerst“) ----------
+  const alleIds = () => personen.map((p) => p.id);
+  const gleich = (x, y) => !!x && !!y && x.art === y.art && x.wert === y.wert && x.eintrag === y.eintrag;
+  const stempelName = (st) =>
+    st.art === "leistung" ? `Smiley ${b.leistungText(st.wert)}` : st.art === "fehlt" ? "fehlt" : st.art === "material" ? "Material fehlt" : st.art === "radierer" ? "Radierer" : bo.eintragText(tresor.daten(), st.eintrag);
+  function stempelZeichen(st, { lang = false } = {}) {
+    if (st.art === "leistung") return leistungZeichen(st.wert);
+    if (st.art === "fehlt") return fehltZeichen();
+    if (st.art === "material") return h("span", { class: "sb-stempel-symbol" }, symbol("material"), lang ? " Material fehlt" : null);
+    if (st.art === "radierer") return h("span", { class: "sb-stempel-symbol" }, symbol("radierer"), lang ? " Radierer" : null);
+    const e = bo.eintrag(tresor.daten(), st.eintrag);
+    return h("span", { class: `sb-stempel-bo bo-${e ? e.art : "staerke"}` }, e ? artZeichen(e.art) : null, h("span", { class: "sb-stempel-bo-text" }, stempelName(st)));
+  }
+  function waehle(st) {
+    aktiv = gleich(aktiv, st) ? null : st;
     zeichne();
   }
-  /** Langes Drücken auf einen Platz: ganzen Tisch bzw. Gruppentisch auswählen (oder wieder abwählen). */
-  function tischWaehlen(platz) {
-    if (!auswahl || !platz.tisch) return;
+  function feedback(pids) {
+    gerade = new Set(pids);
+    setTimeout(() => {
+      gerade = new Set();
+      for (const el of document.querySelectorAll(".gestempelt")) el.classList.remove("gestempelt");
+    }, 700);
+  }
+  /** Stempel auf eine oder mehrere Personen – dieselben Funktionen wie im Pop-up (speicher/stempel.js). */
+  async function stempeln(pids, { gruppe = false } = {}) {
+    const st = aktiv;
+    if (!st || lesen || !pids.length) return;
+    const e0 = eintrag();
+    const name = (pid) => (personen.find((p) => p.id === pid) || {}).anzeige || "";
+    const text = gruppe
+      ? `${stempelName(st)}: ${pids.length} Personen`
+      : `${name(pids[0])}: ${stempelName(st)}${st.art !== "radierer" && stempel.hat(e0, pids[0], st) ? " entfernt" : ""}`;
+    const zeit = jetzt().toISOString();
+    feedback(pids);
+    await aendern(stunde, (e) => (gruppe ? stempel.mehrere(e, pids, st, { zeit }) : stempel.tippen(e, pids[0], st, { zeit }), e), text, zeichne);
+  }
+  /** Langes Drücken auf einen Tisch bzw. Gruppentisch: alle Personen daran stempeln (ein Rückgängig für alle). */
+  function tischStempeln(platz) {
+    if (!aktiv || !platz.tisch) return;
     const gruppe = tischGruppe(sitz.tische, platz.tisch);
     const pids = sitz.plaetze.filter((x) => x.person && gruppe.has(x.tisch)).map((x) => x.person.id);
-    const alleDrin = pids.every((pid) => auswahl.has(pid));
-    for (const pid of pids) alleDrin ? auswahl.delete(pid) : auswahl.add(pid);
     if (navigator.vibrate) navigator.vibrate(15);
-    zeichne();
+    stempeln(pids, { gruppe: true });
   }
-  function zeichneAuswahl() {
-    band.hidden = !auswahl;
-    auswahlLeiste.hidden = !auswahl;
-    if (!auswahl) return;
-    ersetze(band, h("strong", {}, "Auswahlmodus – Smileys pausiert"), h("span", { class: "klein" }, " Plätze antippen. Lange drücken wählt den ganzen Tisch bzw. Gruppentisch."));
-    const n = auswahl.size;
+  function allenOhneSmiley() {
+    const st = aktiv;
+    const pids = stempel.ohneSmiley(eintrag(), alleIds());
+    if (!pids.length || !st) return;
+    const popup = oeffnePopup({ kicker: kurs.name, titel: "Allen ohne Smiley geben?" });
+    anhaengen(popup.koerper, h("p", {}, `${pids.length} ${pids.length === 1 ? "Person bekommt" : "Personen bekommen"} `, leistungZeichen(st.wert), ` (${b.leistungText(st.wert)}). Wer fehlt, ist ausgenommen.`));
+    anhaengen(
+      popup.fuss,
+      knopfHaupt("Geben", async () => {
+        popup.schliessen();
+        feedback(pids);
+        await aendern(stunde, (e) => (pids.forEach((pid) => stempel.setzen(e, pid, st, true)), e), `${b.leistungText(st.wert)} für ${pids.length} Personen`, zeichne);
+      }),
+      textlink("Abbrechen", () => popup.schliessen(), { pfeil: false, klasse: "textlink-leise" })
+    );
+  }
+  function zeichneStempel(e) {
+    const zeigen = !lesen && personen.length > 0 && !b.istAusgefallen(e, stunde);
+    stempelLeiste.hidden = !zeigen;
+    if (!zeigen) aktiv = null;
+    band.hidden = !aktiv;
+    leiste.hidden = !!aktiv;
+    if (!zeigen) return;
+    const ids = alleIds();
+    const z2 = tresor.daten();
+    const knopf = (st, inhalt, label, extra = "") => {
+      const n = stempel.anzahl(e, ids, st);
+      const an = gleich(aktiv, st);
+      return h(
+        "button",
+        { type: "button", class: `sb-stempel ${extra}`.trim() + (an ? " aktiv" : ""), "aria-pressed": String(an), "aria-label": label, title: label, onclick: () => waehle(st) },
+        inhalt,
+        n ? h("span", { class: "sb-stempel-zahl", "aria-label": `${n}-mal in dieser Stunde` }, String(n)) : null
+      );
+    };
+    // Beobachtungs-Stempel: die gerade gewählte und die 3 zuletzt benutzten Kurzbeobachtungen
+    const beob = stempel.letzteBeobachtungen(z2, 3);
+    if (gewaehlteBeobachtung && !beob.some((x) => x.id === gewaehlteBeobachtung.id)) beob.unshift(gewaehlteBeobachtung);
     ersetze(
-      auswahlLeiste,
-      h("span", { class: "sb-auswahl-anzahl" }, `${n} ausgewählt`),
-      (() => {
-        const k = knopfHaupt("Beobachtung ＋", () => {
-          const liste = personen.filter((p) => auswahl.has(p.id));
-          if (liste.length) beobachtungsAuswahl(stunde, liste, zeichne);
-        });
-        k.disabled = !n;
-        return k;
-      })(),
-      textlink("Abbrechen", () => ((auswahl = null), zeichne()), { pfeil: false, klasse: "textlink-leise" })
+      stempelLeiste,
+      b.LEISTUNGEN.map(([w]) => knopf({ art: "leistung", wert: w }, leistungZeichen(w), `Stempel ${leistungBeschriftung(w)}`)),
+      knopf({ art: "fehlt" }, fehltZeichen(), "Stempel: fehlt"),
+      knopf({ art: "material" }, h("span", { class: "sb-stempel-symbol" }, symbol("material")), "Stempel: Material fehlt"),
+      h("span", { class: "sb-stempel-trenner", "aria-hidden": "true" }),
+      h(
+        "button",
+        {
+          type: "button",
+          class: "sb-stempel sb-stempel-wahl",
+          "aria-label": "Beobachtung als Stempel wählen",
+          title: "Beobachtung als Stempel wählen",
+          onclick: () =>
+            beobachtungsAuswahl(stunde, [], () => {}, {
+              waehlen: (x) => {
+                gewaehlteBeobachtung = x;
+                aktiv = { art: "beobachtung", eintrag: x.id };
+                zeichne();
+              },
+            }),
+        },
+        h("span", { class: "sb-stempel-symbol" }, symbol("beobachtungen"), h("small", {}, "＋"))
+      ),
+      beob.map((x) => knopf({ art: "beobachtung", eintrag: x.id }, stempelZeichen({ art: "beobachtung", eintrag: x.id }), `Stempel: ${x.text}`, "sb-stempel-beob")),
+      h("span", { class: "sb-stempel-trenner", "aria-hidden": "true" }),
+      knopf({ art: "radierer" }, h("span", { class: "sb-stempel-symbol" }, symbol("radierer")), "Radierer: entfernt Smiley bzw. „fehlt“"),
+      h("button", { type: "button", class: "sb-stempel", "aria-label": "Rückgängig", title: "Rückgängig", disabled: !kannRueckgaengig(), onclick: () => rueckgaengig(zeichne) }, h("span", { class: "sb-stempel-symbol" }, symbol("wiederherstellen")))
+    );
+    if (!aktiv) return;
+    const ohne = aktiv.art === "leistung" ? stempel.ohneSmiley(e, ids).length : 0;
+    ersetze(
+      band,
+      h("span", { class: "sb-stempel-band-text" }, h("strong", {}, "Stempel: "), stempelZeichen(aktiv, { lang: true }), " – Schüler antippen"),
+      ohne ? textlink(`Allen ohne Smiley geben (${ohne})`, allenOhneSmiley, { pfeil: false }) : null,
+      h("span", { class: "klein leise sb-stempel-band-tipp" }, mitSitzplan ? "Lange drücken: ganzer Tisch" : ""),
+      h("button", { type: "button", class: "symbolknopf", "aria-label": "Stempel beenden", onclick: () => ((aktiv = null), zeichne()) }, symbol("schliessen"))
     );
   }
 
@@ -224,13 +304,14 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
 
   function tippen(person, anker) {
     if (lesen) return;
-    if (auswahl) return umschalten(person.id);
+    if (aktiv) return stempeln([person.id]);
     bewertungsPopup(stunde, person, anker, zeichne);
   }
 
   // ---------- Sitzplanansicht ----------
   function sitzplanBereich(daten, beobachtet) {
     const hochkant = window.matchMedia("(max-width: 900px), (orientation: portrait)").matches;
+    const unten = !lesen && window.matchMedia("(orientation: portrait)").matches;
     // Zugeschnitten auf die belegte Fläche (reine Anzeige), damit Name und Smiley groß genug sind
     const ansicht = sitzplanAnsicht(sitz, {
       modus: "bewertung",
@@ -239,11 +320,12 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
       zuschnitt: true,
       maxZelle: 130,
       startZelle: letzteZelle,
-      reserve: sitz.ohnePlatz.length ? (hochkant ? 96 : 78) : 20,
+      // hochkant liegt unten die Stempelleiste
+      reserve: (sitz.ohnePlatz.length ? (hochkant ? 96 : 78) : 20) + (unten ? 76 : 0),
       beiPlatzTipp: (p, el) => p.person && tippen(p.person, el),
-      beiPlatzLangDruck: (p) => auswahl && tischWaehlen(p),
+      beiPlatzLangDruck: (p) => aktiv && tischStempeln(p),
       platzZusatz: (p) => p.person && platzMarkierung(daten[p.person.id], { beobachtet: beobachtet(p.person.id) }),
-      platzKlasse: (p) => p.person && [fehltKlasse(daten[p.person.id]), ausgewaehlt(p.person.id) ? "auswahl-an" : ""].join(" "),
+      platzKlasse: (p) => p.person && [fehltKlasse(daten[p.person.id]), gerade.has(p.person.id) ? "gestempelt" : "", aktiv ? "stempelbar" : ""].join(" "),
     });
     const engHinweis = h("p", { class: "klein leise sb-eng", hidden: true });
     ansicht.addEventListener("zellgroesse", (ev) => {
@@ -263,7 +345,7 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
             { class: "sb-ohne-platz" },
             h("span", { class: "klein leise" }, "Ohne Platz:"),
             sitz.ohnePlatz.map((p) =>
-              h("button", { type: "button", class: `namenskarte kf-${kurs.farbe} ${fehltKlasse(daten[p.id])}${ausgewaehlt(p.id) ? " auswahl-an" : ""}`, "aria-pressed": auswahl ? String(ausgewaehlt(p.id)) : null, onclick: (ev) => tippen(p, ev.currentTarget) }, p.anzeige, markierung(daten[p.id]), beobachtet(p.id) ? beobachtetZeichen() : null)
+              h("button", { type: "button", class: `namenskarte kf-${kurs.farbe} ${fehltKlasse(daten[p.id])}${gerade.has(p.id) ? " gestempelt" : ""}`, onclick: (ev) => tippen(p, ev.currentTarget) }, p.anzeige, markierung(daten[p.id]), beobachtet(p.id) ? beobachtetZeichen() : null)
             )
           )
         : null
@@ -287,16 +369,16 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
         const d = daten[p.id] || {};
         const fehlt = b.fehlt(d);
         const zeichen = h("span", { class: "sb-zeichen" }, markierung({ material: d.material }), beobachtet(p.id) ? beobachtetZeichen() : null);
-        if (auswahl)
-          // Auswahlmodus: ganze Zeile antippen, Smileys pausiert
+        if (aktiv)
+          // Stempel aktiv: ganze Zeile antippen stempelt diese Person
           return h(
             "li",
-            { class: (fehlt ? "fehlt " : "") + (ausgewaehlt(p.id) ? "auswahl-an" : "") },
+            { class: (fehlt ? "fehlt " : "") + (gerade.has(p.id) ? "gestempelt" : "") },
             h(
               "button",
-              { type: "button", class: "sb-auswahl-zeile", "aria-pressed": String(ausgewaehlt(p.id)), onclick: () => umschalten(p.id) },
-              h("span", { class: "haken-kasten" }, symbol("haken")),
-              h("span", { class: "sb-name" }, h("span", {}, h("strong", {}, name(p).nachname), name(p).vorname ? `, ${name(p).vorname}` : ""), zeichen)
+              { type: "button", class: "sb-stempel-zeile", "aria-label": `${p.anzeige}: ${stempelName(aktiv)}`, onclick: () => stempeln([p.id]) },
+              h("span", { class: "sb-name" }, h("span", {}, h("strong", {}, name(p).nachname), name(p).vorname ? `, ${name(p).vorname}` : ""), zeichen),
+              h("span", { class: "sb-zeile-markierung" }, markierung({ leistung: d.leistung, anwesenheit: d.anwesenheit }))
             )
           );
         return h(
@@ -319,7 +401,7 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
                       "aria-label": `${p.anzeige}: ${leistungBeschriftung(wert)}`,
                       onclick: () => {
                         const neu = d.leistung === wert ? null : wert;
-                        aendern(stunde, (e) => b.personAendern(e, p.id, "leistung", neu), `${p.anzeige}: ${neu ? b.leistungText(neu) : "Bewertung entfernt"}`, zeichne);
+                        aendern(stunde, (e) => stempel.tippen(e, p.id, { art: "leistung", wert }), `${p.anzeige}: ${neu ? b.leistungText(neu) : "Bewertung entfernt"}`, zeichne);
                       },
                     },
                     leistungZeichen(wert)

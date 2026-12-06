@@ -1105,7 +1105,7 @@ html.zieht, html.zieht * { cursor: grabbing !important; user-select: none; -webk
 .sb-stundenwahl .symbol { width: 16px; height: 16px; }
 .sb-kopf { gap: var(--a2); padding: var(--a4) var(--a5); }
 .sb-leiste { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--a2); }
-.sb-leiste:empty { display: none; }
+.sb-leiste:empty, .sb-leiste[hidden] { display: none; }
 .sb-status { font-size: 14px; color: var(--text-leise); }
 .sb-flaeche { display: flex; flex-direction: column; gap: var(--a3); }
 .sb-sitzplan { display: flex; flex-direction: column; gap: var(--a2); }
@@ -1366,15 +1366,6 @@ html.zieht, html.zieht * { cursor: grabbing !important; user-select: none; -webk
 /* Auswahlmodus „Mehrere auswählen“ */
 .chip-auswahl { display: inline-flex; align-items: center; gap: 4px; }
 .chip-auswahl .symbol { width: 15px; height: 15px; }
-.sb-auswahl-band { background: var(--himmel); color: var(--himmel-dunkel); border: 1px solid var(--himmel-kante); border-radius: var(--radius-klein); padding: var(--a2) var(--a3); margin-bottom: var(--a2); }
-.sb-auswahl-leiste { position: sticky; bottom: var(--a3); z-index: 5; display: flex; align-items: center; gap: var(--a4); flex-wrap: wrap; margin-top: var(--a3); padding: var(--a2) var(--a4); background: var(--karte); border: 1px solid var(--kante-stark); border-radius: var(--radius); box-shadow: var(--schatten-popup); }
-.sb-auswahl-anzahl { font-weight: 600; }
-.sp-bewertung .sp-platz.auswahl-an, .namenskarte.auswahl-an { outline: 3px solid var(--himmel-dunkel); outline-offset: -3px; background: var(--himmel) !important; }
-.sb-liste li.auswahl-an { background: var(--himmel); }
-.sb-auswahl-zeile { display: flex; align-items: center; gap: var(--a3); width: 100%; min-height: 48px; border: none; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; padding: 0; }
-.sb-auswahl-zeile .haken-kasten .symbol { opacity: 0; }
-.sb-auswahl-zeile[aria-pressed="true"] .haken-kasten { background: var(--himmel-dunkel); border-color: var(--himmel-dunkel); color: #fff; }
-.sb-auswahl-zeile[aria-pressed="true"] .haken-kasten .symbol { opacity: 1; }
 .sp-bewertung .sp-platz { -webkit-touch-callout: none; user-select: none; }
 
 /* ---------- Beobachtungen: Übersichten ---------- */
@@ -1763,4 +1754,77 @@ button.ablage.tw-zwischenablage { font: inherit; cursor: pointer; width: 100%; }
 @media (max-width: 834px) and (orientation: portrait) {
   .kal-tag { min-height: 74px; }
   .kal-eintrag .tw-mini { display: none; }
+}
+
+/* ---------- Seitenleiste: Kurse als Klappmenü (Nachtrag) ---------- */
+.nav-kurse-kopf { display: flex; align-items: center; flex-wrap: wrap; gap: 0 4px; }
+.nav-kurse-knopf {
+  display: flex; align-items: center; gap: var(--a3); width: 100%; min-height: 38px; padding: 0 var(--a3);
+  border: 1px solid transparent; background: none; font: inherit; color: var(--text); cursor: pointer; border-radius: 12px; text-align: left;
+}
+.nav-kurse-knopf .nav-pfeil { margin-left: auto; }
+.nav-kurse-knopf:hover { background: rgba(0, 0, 0, 0.035); }
+.nav-kurse-knopf .nav-pfeil { width: 14px; height: 14px; color: var(--text-leise); transition: transform 0.15s; }
+.nav-kurse-kopf.zu .nav-pfeil { transform: rotate(-90deg); }
+.nav-kurse-kopf.aktiv .nav-kurse-knopf { font-weight: 600; }
+.navigation a.nav-kurse-jetzt { font-size: 12px; color: var(--text-leise); min-height: 30px; padding-left: calc(var(--a3) + 34px); }
+.navigation a.nav-kurs { padding-left: calc(var(--a3) + 8px); }
+.nav-kurse-jetzt:hover { color: var(--text); text-decoration: underline; }
+.navigation.kompakt .nav-kurse-knopf { min-height: 32px; }
+
+/* ---------- Stempelleiste in der Schnellbewertung (Nachtrag) ---------- */
+.sb-arbeitsbereich { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--a3); align-items: start; }
+.sb-stempelleiste {
+  position: sticky; top: var(--a3); z-index: 6;
+  display: grid; grid-template-columns: repeat(2, 48px); grid-auto-rows: minmax(48px, auto); gap: 3px; padding: 4px;
+  background: var(--karte); border: 1px solid var(--kante); border-radius: var(--radius); box-shadow: var(--schatten);
+  max-height: calc(100vh - 2 * var(--a3)); overflow-y: auto; overscroll-behavior: contain;
+}
+.sb-stempelleiste[hidden] { display: none; }
+.sb-stempel {
+  position: relative; flex: none; min-width: 48px; min-height: 48px; padding: 3px;
+  display: flex; align-items: center; justify-content: center;
+  border: 1.5px solid transparent; border-radius: 12px; background: none; color: var(--text); font: inherit; cursor: pointer;
+}
+.sb-stempel:hover { background: var(--papier); }
+.sb-stempel.aktiv { border-color: var(--text); box-shadow: 0 0 0 1.5px var(--text); background: var(--papier); }
+.sb-stempel:disabled { opacity: 0.35; cursor: default; }
+.sb-stempel .smiley-bild { width: 36px; height: 36px; }
+.sb-stempel .leistung-zeichen.als-symbol { font-size: 18px; font-weight: 700; }
+.sb-stempel .fehlt-zeichen .symbol, .sb-stempel-symbol .symbol { width: 24px; height: 24px; }
+.sb-stempel-symbol { display: inline-flex; align-items: center; gap: 2px; }
+.sb-stempel-symbol small { font-size: 13px; font-weight: 700; }
+.sb-stempel-zahl { position: absolute; top: 1px; right: 3px; font-size: 10px; font-weight: 700; color: var(--text-leise); font-variant-numeric: tabular-nums; }
+.sb-stempel-trenner { grid-column: 1 / -1; height: 1px; margin: 2px 6px; background: var(--kante); }
+.sb-stempelleiste > .sb-stempel-trenner { min-height: 0; }
+.sb-stempelleiste { grid-auto-rows: auto; }
+.sb-stempel-bo { display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: 10px; line-height: 1.1; text-align: center; }
+.sb-stempel-bo-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; }
+.sb-stempel-beob { grid-column: 1 / -1; background: var(--papier); border-color: var(--kante); }
+.sb-stempel-beob.aktiv { border-color: var(--text); }
+.sb-stempel-band {
+  flex: 1 1 auto; min-height: 44px;
+  display: flex; align-items: center; gap: var(--a2) var(--a4); flex-wrap: wrap;
+  background: var(--butter); color: var(--butter-dunkel); border: 1px solid var(--butter-kante);
+  border-radius: var(--radius-klein); padding: 2px var(--a2) 2px var(--a3);
+}
+.sb-stempel-band[hidden] { display: none; }
+.sb-stempel-band-text { display: inline-flex; align-items: center; gap: 6px; }
+.sb-stempel-band-text .smiley-bild { width: 28px; height: 28px; }
+.sb-stempel-band-text .sb-stempel-bo { flex-direction: row; font-size: var(--groesse-text); gap: 4px; }
+.sb-stempel-band-text .sb-stempel-bo-text { -webkit-line-clamp: 1; }
+.sb-stempel-band-tipp { margin-left: auto; }
+.sp-platz.stempelbar { cursor: crosshair; }
+@keyframes gestempelt { 0% { box-shadow: 0 0 0 4px var(--textmarker); } 100% { box-shadow: 0 0 0 0 transparent; } }
+.sp-platz.gestempelt, .namenskarte.gestempelt, .sb-liste li.gestempelt { animation: gestempelt 0.7s ease-out; }
+.sb-stempel-zeile { display: flex; align-items: center; justify-content: space-between; gap: var(--a3); width: 100%; min-height: 48px; border: none; background: none; font: inherit; color: inherit; text-align: left; cursor: crosshair; padding: 0; }
+@media (orientation: portrait) {
+  .sb-arbeitsbereich { grid-template-columns: minmax(0, 1fr); padding-bottom: 76px; }
+  .sb-stempelleiste {
+    display: flex; position: fixed; top: auto; left: var(--a2); right: var(--a2); bottom: calc(var(--a2) + env(safe-area-inset-bottom));
+    flex-direction: row; width: auto; max-height: none; overflow-x: auto; overflow-y: hidden; z-index: 30;
+  }
+  .sb-stempel-trenner { width: 1px; height: auto; margin: 6px 2px; }
+  .sb-stempel-beob { min-width: 64px; max-width: 84px; }
+  .sb-stempelleiste { gap: 2px; padding: 3px; }
 }

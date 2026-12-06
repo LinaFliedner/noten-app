@@ -147,8 +147,29 @@ function zeichneNavigation(aktiv) {
             ...klassen.map((k) => eintrag(`klasse/${k.id}`, `#/klassenleitung/${k.id}`, k.bezeichnung, null, { punkt: k.farbe, klasse: "nav-kurs nav-unter" })),
           ];
         })(),
-        ...kurse.map((k) => eintrag(`kurs/${k.id}`, `#/kurse/${k.id}`, k.name, null, { punkt: k.farbe, klasse: "nav-kurs" + (laufend === k.id ? " laufend" : "") })),
-        sj && !sj.archiviert ? h("button", { type: "button", class: "textlink textlink-leise nav-neuer-kurs", onclick: () => kursFormular({ sj, danach: (id) => (location.hash = `#/kurse/${id}`) }) }, "＋ Kurs") : null,
+        // „Kurse“ als ausklappbares Menü (Zustand nur auf dem Gerät gemerkt, Standard: ausgeklappt)
+        ...(() => {
+          const offen = tresor.ansichtVon(KURSE_MENUE) !== "zu";
+          const laufendKurs = laufend && kurse.find((k) => k.id === laufend);
+          const kopf = h(
+            "div",
+            { class: "nav-kurse-kopf" + (offen ? "" : " zu") + (!offen && aktiv.startsWith("kurs/") ? " aktiv" : "") },
+            h(
+              "button",
+              { type: "button", class: "nav-kurse-knopf", "aria-expanded": String(offen), onclick: () => tresor.ansichtMerken(KURSE_MENUE, offen ? "zu" : "auf").then(zeichneSeitenleiste) },
+              symbol("kurse"),
+              h("span", { class: "nav-text" }, "Kurse"),
+              symbol("unten", "nav-pfeil")
+            ),
+            !offen && laufendKurs ? h("a", { href: `#/kurse/${laufendKurs.id}`, class: "nav-kurse-jetzt" }, `· jetzt ${laufendKurs.name}`) : null
+          );
+          if (!offen) return [kopf];
+          return [
+            kopf,
+            ...kurse.map((k) => eintrag(`kurs/${k.id}`, `#/kurse/${k.id}`, k.name, null, { punkt: k.farbe, klasse: "nav-kurs" + (laufend === k.id ? " laufend" : "") })),
+            sj && !sj.archiviert ? h("button", { type: "button", class: "textlink textlink-leise nav-neuer-kurs", onclick: () => kursFormular({ sj, danach: (id) => (location.hash = `#/kurse/${id}`) }) }, "＋ Kurs") : null,
+          ];
+        })(),
         eintrag("schnellbewertung", "#/schnellbewertung", "Schnellbewertung", "schnellbewertung"),
       ].filter(Boolean),
       false
@@ -199,6 +220,7 @@ function laufenderKurs(z) {
 }
 
 let aktiverNav = "start";
+const KURSE_MENUE = "seitenleiste-kurse";
 function zeichneSeitenleiste() {
   if (!rahmen) return;
   rahmen.navigation.replaceChildren(...zeichneNavigation(aktiverNav));
@@ -275,6 +297,8 @@ export function zeigeHauptrahmen(ziel) {
   rahmen = { element, navigation, inhalt, kasten };
   ziel.replaceChildren(element);
   zeichneInhalt();
+  // Gemerkter Zustand des Kurse-Menüs (nur Gerät) nachladen
+  tresor.ansichtenLaden().then(() => tresor.istEntsperrt() && zeichneSeitenleiste()).catch(() => {});
 }
 
 window.addEventListener("hashchange", () => {

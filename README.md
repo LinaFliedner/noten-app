@@ -26,7 +26,7 @@ Seitenleiste in drei Gruppen:
 
 Die Schülerseite ist eine Notengespräch-Seite (Gesamtnote mit Teilnoten, Smiley-Zeitleiste, Klassenarbeiten mit Notenspiegel ohne Namen, Beobachtungen) mit „Gesprächsansicht“ (nur ansehen, interne Bereiche ausgeblendet, beim Verlassen wieder aus).
 
-## Was die App kann (Stand 0.11.0)
+## Was die App kann (Stand 0.12.0)
 
 - **Schuljahre** mit zwei Halbjahren, Ferien und freien Tagen. Genau ein Schuljahr ist aktiv; frühere Schuljahre bleiben im Archiv lesbar.
 - **Kurse** (Sek I und Sek II) mit Kursart, Kursfarbe und – in Sek II – Belegung (LK1, LK2, AB3, AB4, Schriftlich, Mündlich).
@@ -38,14 +38,16 @@ Die Schülerseite ist eine Notengespräch-Seite (Gesamtnote mit Teilnoten, Smile
 - **Schnellbewertung** mit fünf Stufen (1 · 2 · 3 · 4 · 5) als Smileys oder Ziffern, „fehlt“ (graues X), „Material fehlt“, Ausfall. Gespeichert wird einmal pro Tipp, mit Rückgängig. Fehlzeiten selbst werden in Untis geführt.
 - **Verlauf** pro Kurs, „Mitarbeit“ auf der Schülerseite, Erinnerung „Stunde bewerten“ im gemeinsamen Erinnerungs-Pop-up.
 - **Noten**: Einzelleistungen, Bereiche und Gewichtungen pro Kurs, Sek I mit Tendenzen, Sek II in Punkten, mündliche Note direkt aus der Schnellbewertung, Überschreiben mit ✎, Zeugnisvorschlag, PDF über die Druckfunktion. Eine zentrale Berechnung: `js/speicher/noten.js`. Leere Noten zählen nie als 6 bzw. 0 Punkte.
-- **Beobachtungen** (Arbeits- und Sozialverhalten): eigene Bibliothek mit Kategorien, Stärken (＋) und Entwicklungsbereichen (△); Erfassung in der Schnellbewertung über „Beobachtung ＋“, auch für mehrere Personen gleichzeitig („Mehrere auswählen“, langes Drücken = ganzer Tisch); Übersicht auf der Schülerseite (zugeklappt) und pro Kurs; Feedbackbögen als PDF (eine Person oder ganzer Kurs). Beobachtungen sind keine Leistung und fließen nie in Noten ein. Eine zentrale Auswertung: `js/speicher/beobachtungen.js`. Keine KI, keine Textgenerierung.
+- **Beobachtungen** (Arbeits- und Sozialverhalten): eigene Bibliothek mit Kategorien, Stärken (＋) und Entwicklungsbereichen (△); Erfassung in der Schnellbewertung über „Beobachtung ＋“, auch für mehrere Personen gleichzeitig (als Stempel in der Stempelleiste, langes Drücken = ganzer Tisch); Übersicht auf der Schülerseite (zugeklappt) und pro Kurs; Feedbackbögen als PDF (eine Person oder ganzer Kurs). Beobachtungen sind keine Leistung und fließen nie in Noten ein. Eine zentrale Auswertung: `js/speicher/beobachtungen.js`. Keine KI, keine Textgenerierung.
 - **Korrekturtracker**: Eine Korrektur ist die schriftliche Leistung aus der Notenverwaltung plus Korrekturdaten (keine Kopie, Noten nur an einer Stelle). Stände offen · angefangen · korrigiert · fehlt – nachschreiben · NB; Sek II nur mit schriftlicher Belegung; Stapelreihenfolge; optional Aufgabenpunkte mit Notenschlüssel (Vorlagen Sek I / Sek II); Rückgabetermin mit Tempo-Hinweis; Übersicht, Startseiten-Karte, Nachschreiber; Ergebnisse als PDF. Zentrale Funktionen: `js/speicher/korrekturen.js`.
 - **Sitzplan-Historie, Sitzregeln und Vorschlag**: Historie aus den gespeicherten Versionen (keine zweite Speicherung), Sitzpaare bewerten, frühere Sitznachbarn auf der Schülerseite; harte Regeln, pädagogische Empfehlungen und Wünsche (bis 3, gegenseitige stärker) mit strenger Rangfolge; Stecknadel zum Fixieren; Vorschlag im Hintergrund (Web Worker) mit Erklärung, „Neuer Vorschlag“ und „Zurück“. Sensibel: nie auf dem Sitzplan, in der Schnellbewertung, in Listen oder PDFs. Zentral: `js/speicher/nachbarn.js` (Nachbarschaft), `js/speicher/sitzvorschlag.js` (Regelprüfung und Vorschlag).
 - **Klassenleitung**: mehrere Klassen pro Schuljahr; Mitglieder aus der Klassenangabe der Personen (keine zweite Liste); Klassenliste mit Geburtstagen, Kontakten und PDF mit Abhak-Spalten; Gesprächsnotizen mit Vereinbarungen und Wiedervorlage; Notenüberblick in allen eigenen Kursen; Klassendienste mit automatischem Wechsel, Ferienpause, Ausnahmen, Tausch und PDF. Zentral: `js/speicher/klassen.js`.
 - **Übernahme aus Teacher Workspace**: Stundenraster, Stundenpläne (mit „gültig ab“), Ferien und freie Tage, Termine, Ausfälle und Klassenarbeitstermine – nur per Datei oder Zwischenablage im Austauschformat „tw-noten-austausch“ Version 1, keine Verbindung über das Internet. Prüfen → Kurse zuordnen (dauerhaft, mit Vorschlägen) → Vorschau mit Zählern → Sicherungspunkt → Übernahme. Übernommene Daten liegen getrennt (`z.tw`, mit Teacher-Workspace-IDs); dieselbe Datei zweimal ändert nichts. Schüler, Noten, Bewertungen, Beobachtungen, Sitzpläne und Korrekturen werden nie verändert. Die zentrale Stundenabfrage berücksichtigt alles; „Ist die Stunde ausgefallen?“ steht an einer Stelle (`istAusgefallen`). Zentral: `js/speicher/tw.js`.
+- **Stempelleiste** in der Schnellbewertung („Stempel zuerst“): fünf Smileys, fehlt, Material fehlt, Beobachtung (dazu die 3 zuletzt benutzten), Radierer, Rückgängig; Zähler je Stempel, „Allen ohne Smiley geben“, ganzer Tisch per langem Drücken. Pop-up, Liste und Leiste nutzen dieselbe Logik: `js/speicher/stempel.js`. Rechts (quer, Mac) bzw. unten (hochkant).
+- **Seitenleiste**: „Kurse“ als Klappmenü (Zustand auf dem Gerät gemerkt), zugeklappt mit „· jetzt …“.
 - **Kalender**: Monat (Standard) und Woche, nur lesen – Ferien, Termine, Klassenarbeiten (★), Ausfälle (×, Woche), Korrektur-Rückgaben.
 - **Aufgaben an Teacher Workspace**: Korrekturen mit Rückgabetermin und Wiedervorlagen (ohne Namen) als Datei oder über die Zwischenablage; keine eigene To-do-Liste. Zentral: `js/speicher/aufgaben.js`.
-- Automatische Tests: `node werkzeuge/tests/noten-test.mjs`, `beobachtungen-test.mjs`, `korrektur-test.mjs`, `sitzplan-test.mjs`, `klassen-test.mjs` und `tw-test.mjs` (alle in `werkzeuge/tests/`). Erfundene Beispieldateien für die Übernahme liegen in `testdaten/`.
+- Automatische Tests: `node werkzeuge/tests/noten-test.mjs`, `beobachtungen-test.mjs`, `korrektur-test.mjs`, `sitzplan-test.mjs`, `klassen-test.mjs`, `tw-test.mjs` und `stempel-test.mjs` (alle in `werkzeuge/tests/`). Erfundene Beispieldateien für die Übernahme liegen in `testdaten/`.
 
 ## Sicherheit in Kürze
 
@@ -114,6 +116,7 @@ Zum Testen lässt sich lokal ein Datum (und eine Uhrzeit) vorgeben: `http://loca
 | `js/speicher/klassen.js` | Klassenleitung: Mitglieder, Geburtstage, Gespräche, Wiedervorlagen, Dienste |
 | `js/ansichten/klassenleitung.js` | Klassenleitung: Übersicht, Klassenseite mit Reitern, PDFs |
 | `js/speicher/tw.js` | **die** Einlese-Stelle für Teacher Workspace (prüfen, Vorschau, übernehmen) und Lese-Hilfen für die Stundenabfrage |
+| `js/speicher/stempel.js` | **die** Bewertungslogik für Pop-up, Liste und Stempelleiste (Setzen, Ersetzen, Entfernen) |
 | `js/speicher/aufgaben.js` | **die** Stelle, an der die Aufgaben-Datei für Teacher Workspace entsteht |
 | `js/ansichten/teacherworkspace.js` | Übernahme-Ablauf, Kurse zuordnen, Einstellungen → Teacher Workspace, Aufgaben übergeben |
 | `js/ansichten/kalender.js` | Kalender (Monat und Woche, nur Anzeige) |

@@ -1,5 +1,6 @@
 // Schlichte, schwarz-weiße Liniensymbole (eigene Zeichnungen, keine fremden Grafiken).
 const PFADE = {
+  radierer: '<path d="M15.5 4.5l5 5-9.5 9.5H6.5l-3-3z"/><path d="M10 10l5 5M11 19h9"/>',
   verbindung: '<path d="M10 14a4 4 0 0 0 5.7 0l3.6-3.6a4 4 0 0 0-5.7-5.7L12 6.3"/><path d="M14 10a4 4 0 0 0-5.7 0l-3.6 3.6a4 4 0 0 0 5.7 5.7l1.6-1.6"/>',
   klemmbrett: '<rect x="5" y="4.5" width="14" height="16.5" rx="2"/><path d="M9 4.5V3h6v1.5"/><path d="M8.5 10h7M8.5 14h7M8.5 18h4"/>',
   stern: '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/>',

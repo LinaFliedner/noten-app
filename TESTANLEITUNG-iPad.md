@@ -173,7 +173,7 @@ Voraussetzung: iPadOS 18 oder neuer, Touch ID oder Face ID ist in den iPad-Einst
 - [ ] 96. Schnellbewertung → Platz antippen → unten „Beobachtung ＋“ → oben „Häufig“, darunter Kategorien. Chip antippen: „Gespeichert …“ mit Rückgängig, die Auswahl bleibt offen. Gleichen Chip noch einmal: „Bereits eingetragen“. „Fertig“ schließt.
 - [ ] 97. „Zusatz (optional)“ aufklappen, ein paar Wörter eintippen, dann Chip antippen → der Zusatz steht im Pop-up am Platz.
 - [ ] 98. Auf dem Platz erscheint unten rechts ein kleiner Stift (ohne Hinweis auf Stärke oder Entwicklungsbereich). Name und Smiley bleiben sichtbar. Im Pop-up lässt sich die Beobachtung mit × entfernen.
-- [ ] 99. „Mehrere auswählen“: Band „Auswahlmodus – Smileys pausiert“. Plätze antippen, lange drücken wählt den ganzen Tisch bzw. Gruppentisch. Unten „4 ausgewählt · Beobachtung ＋ · Abbrechen“. Eine Beobachtung für alle speichern, Rückgängig nimmt alle zurück.
+- [ ] 99. (ab 0.12.0 ersetzt durch die Stempelleiste, siehe Abschnitt AC)
 - [ ] 100. Listenansicht: „…“ zeigt „Beobachtung ＋“; im Auswahlmodus ganze Zeilen antippen.
 - [ ] 101. Schülerseite → „Beobachtungen“ ist zugeklappt. Aufklappen: Zeitraum und Kurs, je Kategorie ＋/△, häufigste Kurzbeobachtungen, Entwicklung über Quartale, Verlauf mit „…“ (Zusatz ändern, löschen mit Rückgängig).
 - [ ] 102. Kursseite → „Beobachtungen“: Tabelle Personen × Kategorien, Namensspalte bleibt beim Wischen stehen, Zelle antippen zeigt die Beobachtungen, Hinweis auf Personen ohne Beobachtung.
@@ -212,7 +212,7 @@ Voraussetzung: iPadOS 18 oder neuer, Touch ID oder Face ID ist in den iPad-Einst
 - [ ] 129. „Historie“: Versionen mit Zeitraum und Dauer, „Ansehen“ → „Als Entwurf übernehmen“. „Sitzpaare“: antippen → ＋ / ○ / △ mit Notiz; bei △ „Daraus eine Regel machen?“.
 - [ ] 130. Schülerseite → bei „Sitzt in Raum …“ zugeklappt „Frühere Sitznachbarn“ mit Dauer, Monat und Bewertung.
 - [ ] 131. Schnellbewertung, Kursseite und PDFs zeigen weder Regeln noch Stecknadeln noch Bewertungen.
-- [ ] 132. Schnellbewertung → „Mehrere auswählen“ → langes Drücken auf einen Gruppentisch wählt jetzt alle Tische des Blocks.
+- [ ] 132. Schnellbewertung → Stempel wählen → langes Drücken auf einen Gruppentisch stempelt alle Tische des Blocks.
 
 ## Z. Neue Seitenleiste, Startseite und Schülerseite (Version 0.9.0)
 
@@ -257,6 +257,18 @@ Beispieldateien (erfunden) liegen im Projekt unter `testdaten/`. Zum Testen auf 
 - [ ] 163. „Aufgaben an Teacher Workspace übergeben“ (Einstellungen oder Korrektur → „…“): „Als Datei speichern“ öffnet das Teilen-Fenster, „In die Zwischenablage kopieren“ kopiert. In der Datei stehen keine Schülernamen. Danach „Seitdem neu oder geändert: 0“; Korrektur abschließen → 1.
 - [ ] 164. Testdatum 9 Tage nach der Übernahme → Startseite oben dezent „Daten aus Teacher Workspace seit 9 Tagen nicht aktualisiert →“.
 - [ ] 165. Sicherung erstellen und wiederherstellen → Verknüpfungen und übernommene Daten sind wieder da.
+
+## AC. Kurse-Menü und Stempelleiste (Version 0.12.0)
+
+- [ ] 166. Seitenleiste: „Kurse ▾“ antippen → zugeklappt, daneben bzw. darunter „· jetzt …“ (antippbar). App schließen und wieder öffnen → Zustand bleibt. Aufgeklappt am Ende „＋ Kurs“.
+- [ ] 167. Schnellbewertung, iPad quer: Stempelleiste rechts (fünf Smileys, fehlt, Material fehlt, Beobachtung ＋, letzte 3 Beobachtungen, Radierer, Rückgängig). Hochkant: unten. Name und Smiley auf den Plätzen bleiben sichtbar.
+- [ ] 168. Smiley-Stempel antippen → Band „Stempel: … – Schüler antippen“. Mehrere Plätze antippen → sofort gespeichert, Zahl am Stempel zählt mit. Gleichen Platz noch einmal → entfernt. Anderer Smiley ersetzt.
+- [ ] 169. „fehlt“-Stempel auf eine Person mit Smiley → Smiley weg. Smiley-Stempel auf eine Person mit „fehlt“ → „fehlt“ weg, Smiley da. „Material fehlt“ und Beobachtung kommen dazu.
+- [ ] 170. „Beobachtung ＋“ → Kurzbeobachtung wählen → mehrere Plätze antippen. Danach steht sie unter den Schnell-Stempeln.
+- [ ] 171. Radierer entfernt Smiley bzw. „fehlt“. Rückgängig ↶ mehrmals → Schritt für Schritt zurück.
+- [ ] 172. „Allen ohne Smiley geben (…)“ → Bestätigung → alle Anwesenden ohne Smiley haben ihn; ein Rückgängig nimmt alle zurück. Langes Drücken auf einen Tisch stempelt alle daran.
+- [ ] 173. Kein Stempel aktiv (× im Band) → Tippen öffnet wie gewohnt das Pop-up. Listenansicht: mit Stempel ganze Zeile antippen.
+- [ ] 174. Stunde wechseln (‹ ›), Seite verlassen oder automatische Sperre → kein Stempel mehr aktiv. „Mehrere auswählen“ gibt es nicht mehr.
 
 ## Nach dem Test
 

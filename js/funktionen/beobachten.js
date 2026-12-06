@@ -35,10 +35,11 @@ export function beobachtungsChip(e, { gedrueckt = false, onclick = null, zusatz 
 /**
  * Beobachtungsauswahl. personen: [{ id, anzeige }]. Ein Tipp speichert die Kurzbeobachtung für alle
  * (jeweils als eigener Eintrag), Rückgängig gilt für alle zusammen. „Fertig“ oder daneben tippen schließt.
+ * Mit waehlen(eintrag) dient sie nur zum Auswählen (Stempelleiste): Ein Tipp wählt und schließt, gespeichert wird nichts.
  */
-export function beobachtungsAuswahl(stunde, personen, danach = () => {}, { beimSchliessen = null } = {}) {
+export function beobachtungsAuswahl(stunde, personen, danach = () => {}, { beimSchliessen = null, waehlen = null } = {}) {
   const z0 = tresor.daten();
-  const titel = personen.length === 1 ? personen[0].anzeige : `${personen.length} ausgewählt`;
+  const titel = waehlen ? "Als Stempel wählen" : personen.length === 1 ? personen[0].anzeige : `${personen.length} ausgewählt`;
   const popup = oeffnePopup({ kicker: "Beobachtung", titel, beimSchliessen });
   popup.fenster.classList.add("beobachtungs-popup");
   const ids = personen.map((p) => p.id);
@@ -93,6 +94,7 @@ export function beobachtungsAuswahl(stunde, personen, danach = () => {}, { beimS
   }
 
   const chip = (e) => {
+    if (waehlen) return beobachtungsChip(e, { onclick: () => (popup.schliessen(), waehlen(e)) });
     const n = schonDa(e.id);
     const knopf = beobachtungsChip(e, {
       gedrueckt: n === ids.length,
@@ -125,8 +127,8 @@ export function beobachtungsAuswahl(stunde, personen, danach = () => {}, { beimS
     ersetze(kategorieBereich, gruppe("staerke"), gruppe("entwicklung"));
   }
 
-  anhaengen(popup.koerper, haeufigBereich, h("p", { class: "bo-gruppe-titel" }, "Kategorien"), reiter, kategorieBereich, zusatz);
-  anhaengen(popup.fuss, knopfHaupt("Fertig", () => popup.schliessen()));
+  anhaengen(popup.koerper, waehlen ? h("p", { class: "klein leise" }, "Danach alle Personen antippen, auf die sie zutrifft.") : null, haeufigBereich, h("p", { class: "bo-gruppe-titel" }, "Kategorien"), reiter, kategorieBereich, waehlen ? null : zusatz);
+  anhaengen(popup.fuss, waehlen ? textlink("Abbrechen", () => popup.schliessen(), { pfeil: false, klasse: "textlink-leise" }) : knopfHaupt("Fertig", () => popup.schliessen()));
   zeichne();
   return popup;
 }

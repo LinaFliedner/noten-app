@@ -7,8 +7,9 @@ import { protokolliere } from "../kern/geraet.js";
 import * as tresor from "../speicher/tresor.js";
 import * as m from "../speicher/modell.js";
 import { leistungZeichen, leistungBeschriftung, fehltZeichen } from "./leistungsanzeige.js";
-import { LEISTUNGEN, eintragVon, neuerEintrag, aufraeumen, personAendern, leistungText, fehlt } from "../speicher/bewertung.js";
+import { LEISTUNGEN, eintragVon, neuerEintrag, aufraeumen, leistungText, fehlt } from "../speicher/bewertung.js";
 import { beobachtungenAbschnitt, beobachtetZeichen } from "./beobachten.js";
+import * as stempel from "../speicher/stempel.js";
 
 // ---------- Speichern mit Rückgängig ----------
 const verlauf = [];
@@ -127,7 +128,8 @@ export function bewertungsPopup(stunde, person, anker, danach) {
             onclick: async () => {
               const neu = p.leistung === wert ? null : wert;
               popup.schliessen();
-              await aendern(stunde, (e) => personAendern(e, person.id, "leistung", neu), `${person.anzeige}: ${neu ? leistungText(neu) : "Bewertung entfernt"}`, danach);
+              // dieselbe Logik wie die Stempelleiste
+              await aendern(stunde, (e) => stempel.tippen(e, person.id, { art: "leistung", wert }), `${person.anzeige}: ${neu ? leistungText(neu) : "Bewertung entfernt"}`, danach);
             },
           },
           leistungZeichen(wert)
@@ -143,7 +145,7 @@ export function bewertungsPopup(stunde, person, anker, danach) {
         onclick: async () => {
           const neu = !fehlt(p);
           popup.schliessen();
-          await aendern(stunde, (e) => personAendern(e, person.id, "fehlt", neu), `${person.anzeige}: ${neu ? `fehlt${p.leistung ? " (Bewertung entfernt)" : ""}` : "anwesend"}`, danach);
+          await aendern(stunde, (e) => stempel.setzen(e, person.id, { art: "fehlt" }, neu), `${person.anzeige}: ${neu ? `fehlt${p.leistung ? " (Bewertung entfernt)" : ""}` : "anwesend"}`, danach);
         },
       },
       symbol("schliessen"),
@@ -158,7 +160,7 @@ export function bewertungsPopup(stunde, person, anker, danach) {
         role: "switch",
         checked: !!p.material,
         onchange: async (ev) => {
-          await aendern(stunde, (e) => personAendern(e, person.id, "material", ev.target.checked), `${person.anzeige}: Material ${ev.target.checked ? "fehlt" : "da"}`, danach);
+          await aendern(stunde, (e) => stempel.setzen(e, person.id, { art: "material" }, ev.target.checked), `${person.anzeige}: Material ${ev.target.checked ? "fehlt" : "da"}`, danach);
         },
       }),
       h("span", { class: "schalter", "aria-hidden": "true" })
