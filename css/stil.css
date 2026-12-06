@@ -1798,23 +1798,9 @@ button.ablage.tw-zwischenablage { font: inherit; cursor: pointer; width: 100%; }
 .sb-stempel-trenner { grid-column: 1 / -1; height: 1px; margin: 2px 6px; background: var(--kante); }
 .sb-stempelleiste > .sb-stempel-trenner { min-height: 0; }
 .sb-stempelleiste { grid-auto-rows: auto; }
-.sb-stempel-bo { display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: 10px; line-height: 1.1; text-align: center; }
-.sb-stempel-bo-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; }
-.sb-stempel-beob { grid-column: 1 / -1; background: var(--papier); border-color: var(--kante); }
-.sb-stempel-beob.aktiv { border-color: var(--text); }
-.sb-stempel-band {
-  flex: 1 1 auto; min-height: 44px;
-  display: flex; align-items: center; gap: var(--a2) var(--a4); flex-wrap: wrap;
-  background: var(--butter); color: var(--butter-dunkel); border: 1px solid var(--butter-kante);
-  border-radius: var(--radius-klein); padding: 2px var(--a2) 2px var(--a3);
-}
-.sb-stempel-band[hidden] { display: none; }
-.sb-stempel-band-text { display: inline-flex; align-items: center; gap: 6px; }
-.sb-stempel-band-text .smiley-bild { width: 28px; height: 28px; }
-.sb-stempel-band-text .sb-stempel-bo { flex-direction: row; font-size: var(--groesse-text); gap: 4px; }
-.sb-stempel-band-text .sb-stempel-bo-text { -webkit-line-clamp: 1; }
-.sb-stempel-band-tipp { margin-left: auto; }
 .sp-platz.stempelbar { cursor: crosshair; }
+.sb-stempel-bemerkung { font-size: 24px; font-weight: 700; line-height: 1; }
+.sb-stempel-bemerkung.bo-entwicklung { font-size: 21px; }
 @keyframes gestempelt { 0% { box-shadow: 0 0 0 4px var(--textmarker); } 100% { box-shadow: 0 0 0 0 transparent; } }
 .sp-platz.gestempelt, .namenskarte.gestempelt, .sb-liste li.gestempelt { animation: gestempelt 0.7s ease-out; }
 .sb-stempel-zeile { display: flex; align-items: center; justify-content: space-between; gap: var(--a3); width: 100%; min-height: 48px; border: none; background: none; font: inherit; color: inherit; text-align: left; cursor: crosshair; padding: 0; }
@@ -1825,6 +1811,5 @@ button.ablage.tw-zwischenablage { font: inherit; cursor: pointer; width: 100%; }
     flex-direction: row; width: auto; max-height: none; overflow-x: auto; overflow-y: hidden; z-index: 30;
   }
   .sb-stempel-trenner { width: 1px; height: auto; margin: 6px 2px; }
-  .sb-stempel-beob { min-width: 64px; max-width: 84px; }
   .sb-stempelleiste { gap: 2px; padding: 3px; }
 }

@@ -111,14 +111,18 @@
 //                 aufgaben: { korrekturen, wiedervorlagen, letzteUebergabe, stand: { <Aufgabe-id>: Aufgabe } } }
 //               Eigene Ferien und Stundenpläne bleiben gespeichert; die zentrale Stundenabfrage entscheidet, was gilt.
 //
+// Ab Version 13:
+// beobachtungsBibliothek  + Kategorie { id: "allgemein", fest } mit den festen Einträgen
+//                           "bemerkung-positiv" (staerke) und "bemerkung-negativ" (entwicklung) für die Stempelleiste.
+//
 // Eine einzelne Unterrichtsstunde wird eindeutig benannt durch Kurs + Datum + Stunde
 // (siehe stundenKennung() in unterricht.js) – für Auftrag 4.
 // ---------------------------------------------------------------------------
 
-import { STANDARD_EINSTELLUNGEN, startBibliothek } from "./beobachtungsstart.js";
+import { STANDARD_EINSTELLUNGEN, startBibliothek, allgemeinErgaenzen } from "./beobachtungsstart.js";
 import { leererBereich } from "./tw.js";
 
-export const FORMAT_VERSION = 12;
+export const FORMAT_VERSION = 13;
 export const STANDARD_SMILEY_PUNKTE = { "1": 14, "2": 11, "3": 8, "4": 5, "5": 2 };
 
 export class FormatFehler extends Error {
@@ -272,6 +276,9 @@ const UMWANDLUNGEN = {
   10: (z) => ({ ...z, formatVersion: 11, klassen: z.klassen || [], gespraeche: z.gespraeche || [] }),
   // Version 11 → 12: leerer Bereich für Teacher Workspace; alle Daten bleiben unverändert.
   11: (z) => ({ ...z, formatVersion: 12, tw: z.tw || leererBereich() }),
+  // Version 12 → 13: zwei feste Bemerkungen (＋ / △) für die Stempelleiste in der Kategorie „Allgemein“.
+  // Alle anderen Kurzbeobachtungen, Beobachtungen und Daten bleiben unverändert.
+  12: (z) => ({ ...z, formatVersion: 13, beobachtungsBibliothek: allgemeinErgaenzen(z.beobachtungsBibliothek || startBibliothek()) }),
 };
 
 /** Standard-Notenvorlage eines Kurses (Abschnitt 2 von Auftrag 5). */

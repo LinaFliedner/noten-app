@@ -186,10 +186,10 @@ za.tw.aufgaben.korrekturen = false;
 gleich("Schalter „Korrekturen“ aus → keine Korrektur-Aufgaben", a.berechnen(za).length, 0);
 
 // ---------- Datenformat ----------
-gleich("Sicherung aus Version 11 → 12 mit leerem Bereich", (() => {
+gleich("Sicherung aus Version 11 → aktuell mit leerem Bereich", (() => {
   const neu = f.aufAktuellenStand({ formatVersion: 11, einstellungen: {}, kurse: [], klassen: [], gespraeche: [] });
   return [neu.formatVersion, Object.keys(neu.tw)];
-})(), [12, ["kurse", "jahre", "raeume", "letzteUebernahme", "aufgaben"]]);
+})(), [f.FORMAT_VERSION, ["kurse", "jahre", "raeume", "letzteUebernahme", "aufgaben"]]);
 gleich("Sicherung aus Version 1 läuft durch", f.aufAktuellenStand({ formatVersion: 1, einstellungen: {} }).formatVersion, f.FORMAT_VERSION);
 gleich("Ohne Teacher-Workspace-Daten: Stundenabfrage wie bisher", u.stundenAm("2026-10-12", z0).art, "ferien");
 gleich("Sicherungsvorschau", f.zusammenfassung(z2).find(([k]) => k === "Teacher Workspace")[1].startsWith("4 verknüpfte Kurse"), true);

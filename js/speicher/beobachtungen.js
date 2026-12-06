@@ -16,7 +16,9 @@
 // ===================================================================
 import * as m from "./modell.js";
 import { zeitraeume } from "./bewertung.js";
-import { STANDARD_EINSTELLUNGEN, startBibliothek } from "./beobachtungsstart.js";
+import { STANDARD_EINSTELLUNGEN, startBibliothek, FESTE_EINTRAEGE } from "./beobachtungsstart.js";
+export { BEMERKUNG_POSITIV, BEMERKUNG_NEGATIV, FESTE_EINTRAEGE } from "./beobachtungsstart.js";
+export const istFest = (id) => FESTE_EINTRAEGE.includes(id);
 
 export const ARTEN = { staerke: { zeichen: "＋", name: "Stärke", mehrzahl: "Stärken" }, entwicklung: { zeichen: "△", name: "Entwicklungsbereich", mehrzahl: "Entwicklungsbereiche" } };
 
@@ -112,9 +114,10 @@ export function zaehlen(z, liste) {
 export function haeufig(z, anzahl = 8) {
   const e = einstellungen(z);
   if (Array.isArray(e.haeufig)) return e.haeufig.map((id) => eintrag(z, id)).filter((x) => auswaehlbar(z, x)).slice(0, anzahl);
-  const gezaehlt = zaehlen(z, alle(z)).eintraege.map((x) => eintrag(z, x.eintrag)).filter((x) => auswaehlbar(z, x));
+  // Die festen Bemerkungen stehen schon in der Stempelleiste – nicht noch einmal unter „Häufig“
+  const gezaehlt = zaehlen(z, alle(z)).eintraege.map((x) => eintrag(z, x.eintrag)).filter((x) => auswaehlbar(z, x) && !istFest(x.id));
   const ids = new Set(gezaehlt.map((x) => x.id));
-  const auffuellen = bibliothek(z).eintraege.filter((x) => !ids.has(x.id) && auswaehlbar(z, x));
+  const auffuellen = bibliothek(z).eintraege.filter((x) => !ids.has(x.id) && auswaehlbar(z, x) && !istFest(x.id));
   return [...gezaehlt, ...auffuellen].slice(0, anzahl);
 }
 
@@ -173,7 +176,8 @@ export function quartalsEntwicklung(z, sj, heute, { person, kurse = null }) {
 export function vorauswahl(z, { person, kurse = null, von = null, bis = null, schwelle = 2 }) {
   const zaehlung = zaehlen(z, filtern(z, { person, kurse, von, bis }));
   const ergebnis = { staerke: [], entwicklung: [] };
-  for (const x of zaehlung.eintraege) ergebnis[x.art].push({ eintrag: x.eintrag, anzahl: x.anzahl, gewaehlt: x.anzahl >= schwelle });
+  // Die festen Bemerkungen (＋ / △ aus der Stempelleiste) sind zunächst abgewählt – der Text allein sagt wenig.
+  for (const x of zaehlung.eintraege) ergebnis[x.art].push({ eintrag: x.eintrag, anzahl: x.anzahl, gewaehlt: x.anzahl >= schwelle && !istFest(x.eintrag) });
   return ergebnis;
 }
 
@@ -277,6 +281,7 @@ export function eintragInKategorie(d, id, kategorieId) {
 
 /** Nur unbenutzte Kurzbeobachtungen lassen sich löschen (sonst nur ausblenden). */
 export function eintragLoeschen(d, id) {
+  if (istFest(id)) throw new Error("FEST");
   if (verwendungen(d, id) > 0) throw new Error("VERWENDET");
   const b = bib(d);
   b.eintraege = b.eintraege.filter((x) => x.id !== id);
@@ -306,6 +311,7 @@ export function kategorieVerschieben(d, id, richtung) {
 /** Kategorie löschen – nur, wenn keine ihrer Kurzbeobachtungen verwendet wurde. Unbenutzte Einträge gehen mit. */
 export function kategorieLoeschen(d, id) {
   const b = bib(d);
+  if (b.eintraege.some((x) => x.kategorie === id && istFest(x.id))) throw new Error("FEST");
   const ids = b.eintraege.filter((x) => x.kategorie === id).map((x) => x.id);
   if (ids.some((x) => verwendungen(d, x) > 0)) throw new Error("VERWENDET");
   b.kategorien = b.kategorien.filter((x) => x.id !== id);

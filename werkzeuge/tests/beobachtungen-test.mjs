@@ -16,17 +16,20 @@ function gleich(name, ist, soll) {
 
 // ---------- Startausstattung und Umwandlung ----------
 const start = bo.startBibliothek();
-gleich("10 Kategorien in der richtigen Reihenfolge", start.kategorien.map((k) => k.name), ["Arbeitshaltung und Leistungsbereitschaft", "Zuverlässigkeit", "Selbstständigkeit", "Organisation", "Umgang mit Material und Medien", "Mündliche Beteiligung", "Kreativität", "Sozialverhalten", "Regelverhalten", "Persönliche Entwicklung"]);
-gleich("44 Kurzbeobachtungen (24 Stärken, 20 Entwicklungsbereiche)", [start.eintraege.length, start.eintraege.filter((e) => e.art === "staerke").length, start.eintraege.filter((e) => e.art === "entwicklung").length], [44, 24, 20]);
+gleich("10 Kategorien in der richtigen Reihenfolge (+ „Allgemein“ für die Stempel ＋/△)", start.kategorien.map((k) => k.name), ["Arbeitshaltung und Leistungsbereitschaft", "Zuverlässigkeit", "Selbstständigkeit", "Organisation", "Umgang mit Material und Medien", "Mündliche Beteiligung", "Kreativität", "Sozialverhalten", "Regelverhalten", "Persönliche Entwicklung", "Allgemein"]);
+gleich("44 Kurzbeobachtungen (24 Stärken, 20 Entwicklungsbereiche) + 2 feste Bemerkungen", [start.eintraege.length, start.eintraege.filter((e) => e.art === "staerke").length, start.eintraege.filter((e) => e.art === "entwicklung").length], [46, 25, 21]);
 const v5 = { formatVersion: 5, einstellungen: { noten: { halbe: "zugunsten", smileyPunkte: { "1": 14, "2": 11, "3": 8, "4": 5, "5": 2 } } }, kurse: [], unterricht: { sj: { s: { kurs: "k", datum: "2026-09-01", stunden: [1], eintraege: { a: { leistung: "2" } } } } } };
 const v7 = f.aufAktuellenStand(structuredClone(v5));
-gleich("Sicherung aus Version 5 → aktuell mit Startausstattung", [v7.formatVersion === f.FORMAT_VERSION ? "aktuell" : v7.formatVersion, v7.beobachtungsBibliothek.kategorien.length, v7.beobachtungsBibliothek.eintraege.length], ["aktuell", 10, 44]);
+gleich("Sicherung aus Version 5 → aktuell mit Startausstattung", [v7.formatVersion === f.FORMAT_VERSION ? "aktuell" : v7.formatVersion, v7.beobachtungsBibliothek.kategorien.length, v7.beobachtungsBibliothek.eintraege.length], ["aktuell", 11, 46]);
 gleich("Unterrichtseinträge bleiben unverändert", v7.unterricht.sj.s.eintraege.a, { leistung: "2" });
 gleich("Standard-Einstellungen", v7.einstellungen.beobachtungen, { schwelle: 2, lehrkraftName: "", unterschrift: "aus", haeufig: "auto" });
 const mitBib = f.aufAktuellenStand({ formatVersion: 6, einstellungen: {}, kurse: [], unterricht: {}, beobachtungsBibliothek: { kategorien: [{ id: "x", name: "Eigene" }], eintraege: [] } });
-gleich("Vorhandene Bibliothek wird nicht überschrieben", mitBib.beobachtungsBibliothek.kategorien.map((k) => k.name), ["Eigene"]);
+gleich("Vorhandene Bibliothek wird nicht überschrieben (nur „Allgemein“ kommt dazu)", mitBib.beobachtungsBibliothek.kategorien.map((k) => k.name), ["Eigene", "Allgemein"]);
+const v12 = f.aufAktuellenStand({ formatVersion: 12, einstellungen: {}, kurse: [], unterricht: {}, beobachtungsBibliothek: { kategorien: [{ id: "x", name: "Eigene" }], eintraege: [{ id: "e1", kategorie: "x", art: "staerke", text: "eigen" }] } });
+gleich("Version 12 → 13: feste Bemerkungen ergänzt, eigene bleiben", v12.beobachtungsBibliothek.eintraege.map((e) => e.id), ["e1", "bemerkung-positiv", "bemerkung-negativ"]);
+gleich("Feste Bemerkung lässt sich nicht löschen", (() => { try { bo.eintragLoeschen(structuredClone(v12), "bemerkung-positiv"); return "gelöscht"; } catch (x) { return x.message; } })(), "FEST");
 const v1 = f.aufAktuellenStand({ formatVersion: 1, einstellungen: { autoSperreMinuten: 5 } });
-gleich("Sicherung aus Version 1 läuft bis zum aktuellen Format durch", [v1.formatVersion === f.FORMAT_VERSION, v1.beobachtungsBibliothek.eintraege.length], [true, 44]);
+gleich("Sicherung aus Version 1 läuft bis zum aktuellen Format durch", [v1.formatVersion === f.FORMAT_VERSION, v1.beobachtungsBibliothek.eintraege.length], [true, 46]);
 
 // ---------- Erfundener Kurs ----------
 function datenstand() {

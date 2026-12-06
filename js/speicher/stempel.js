@@ -79,16 +79,3 @@ export function anzahl(e, pids, st) {
 
 /** Personen ohne Smiley und ohne „fehlt“ (für „Allen ohne Smiley geben“). */
 export const ohneSmiley = (e, pids) => pids.filter((pid) => !angaben(e, pid).leistung && !fehlt(angaben(e, pid)));
-
-/** Die zuletzt benutzten Kurzbeobachtungen (aus den gespeicherten Beobachtungen, neueste zuerst). */
-export function letzteBeobachtungen(z, anzahl = 3) {
-  const liste = [...bo.alle(z)].sort((a, b) => (a.zeit === b.zeit ? (a.datum < b.datum ? 1 : -1) : a.zeit < b.zeit ? 1 : -1));
-  const ids = [];
-  for (const x of liste) {
-    if (ids.includes(x.eintrag)) continue;
-    if (!bo.auswaehlbar(z, bo.eintrag(z, x.eintrag))) continue;
-    ids.push(x.eintrag);
-    if (ids.length >= anzahl) break;
-  }
-  return ids.map((id) => bo.eintrag(z, id));
-}

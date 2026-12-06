@@ -18,6 +18,22 @@ const START = [
   ["Persönliche Entwicklung", ["traut sich mehr zu", "hat sich deutlich verbessert", "nimmt Feedback an"], ["wirkt unsicher", "reagiert ablehnend auf Kritik"]],
 ];
 
+// Zwei feste Einträge für die Stempelleiste: „Bemerkung positiv“ (＋) und „Bemerkung negativ“ (△).
+// Feste Kennungen, damit die Stempel sie immer finden. Umbenennen und Ausblenden geht, Löschen nicht.
+export const ALLGEMEIN = "allgemein";
+export const BEMERKUNG_POSITIV = "bemerkung-positiv";
+export const BEMERKUNG_NEGATIV = "bemerkung-negativ";
+export const FESTE_EINTRAEGE = [BEMERKUNG_POSITIV, BEMERKUNG_NEGATIV];
+
+/** Ergänzt Kategorie „Allgemein“ und die beiden festen Bemerkungen, falls sie fehlen (ändert nichts anderes). */
+export function allgemeinErgaenzen(bib) {
+  const b = { kategorien: [...((bib && bib.kategorien) || [])], eintraege: [...((bib && bib.eintraege) || [])] };
+  if (!b.kategorien.some((k) => k.id === ALLGEMEIN)) b.kategorien.push({ id: ALLGEMEIN, name: "Allgemein", ausgeblendet: false, fest: true });
+  if (!b.eintraege.some((e) => e.id === BEMERKUNG_POSITIV)) b.eintraege.push({ id: BEMERKUNG_POSITIV, kategorie: ALLGEMEIN, art: "staerke", text: "positive Bemerkung", ausgeblendet: false, fest: true });
+  if (!b.eintraege.some((e) => e.id === BEMERKUNG_NEGATIV)) b.eintraege.push({ id: BEMERKUNG_NEGATIV, kategorie: ALLGEMEIN, art: "entwicklung", text: "negative Bemerkung", ausgeblendet: false, fest: true });
+  return b;
+}
+
 /** Neue Bibliothek mit der Startausstattung (eigene Kennungen). */
 export function startBibliothek() {
   const kategorien = [];
@@ -28,5 +44,5 @@ export function startBibliothek() {
     for (const text of staerken) eintraege.push({ id: neueId(), kategorie: id, art: "staerke", text, ausgeblendet: false });
     for (const text of entwicklung) eintraege.push({ id: neueId(), kategorie: id, art: "entwicklung", text, ausgeblendet: false });
   }
-  return { kategorien, eintraege };
+  return allgemeinErgaenzen({ kategorien, eintraege });
 }

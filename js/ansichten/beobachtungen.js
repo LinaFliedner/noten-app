@@ -286,7 +286,7 @@ function kategorieKarte(z, k, index, alleKats, neu) {
       index > 0 ? { text: "Nach oben", symbolName: "zurueck", aktion: () => bibAendern((d) => bo.kategorieVerschieben(d, k.id, -1)).then(neu) } : null,
       index < alleKats.length - 1 ? { text: "Nach unten", symbolName: "unten", aktion: () => bibAendern((d) => bo.kategorieVerschieben(d, k.id, 1)).then(neu) } : null,
       { text: k.ausgeblendet ? "Wieder einblenden" : "Ausblenden", symbolName: "archiv", aktion: () => bibAendern((d) => bo.kategorieSetzen(d, k.id, { ausgeblendet: !k.ausgeblendet }), k.ausgeblendet ? "Eingeblendet" : "Ausgeblendet").then(neu) },
-      verwendet
+      verwendet || k.fest
         ? null
         : {
             text: "Löschen",
@@ -343,9 +343,9 @@ function eintragMenue(anker, z, e, index, anzahl, verwendet, neu) {
     },
     index > 0 ? { text: "Nach oben", symbolName: "zurueck", aktion: () => bibAendern((d) => bo.eintragVerschieben(d, e.id, -1)).then(neu) } : null,
     index < anzahl - 1 ? { text: "Nach unten", symbolName: "unten", aktion: () => bibAendern((d) => bo.eintragVerschieben(d, e.id, 1)).then(neu) } : null,
-    { text: "In andere Kategorie …", symbolName: "tauschen", aktion: () => kategorieWaehlen(z, e, neu) },
+    bo.istFest(e.id) ? null : { text: "In andere Kategorie …", symbolName: "tauschen", aktion: () => kategorieWaehlen(z, e, neu) },
     { text: e.ausgeblendet ? "Wieder einblenden" : "Ausblenden", symbolName: "archiv", aktion: () => bibAendern((d) => bo.eintragSetzen(d, e.id, { ausgeblendet: !e.ausgeblendet }), e.ausgeblendet ? "Eingeblendet" : "Ausgeblendet – frühere Beobachtungen bleiben sichtbar").then(neu) },
-    verwendet
+    verwendet || bo.istFest(e.id)
       ? null
       : { text: "Löschen", symbolName: "loeschen", warnung: true, aktion: () => loeschenBestaetigen({ titel: `„${e.text}“ löschen?`, text: "Diese Kurzbeobachtung wurde noch nie verwendet und wird aus der Bibliothek gelöscht.", sicherungsGrund: "Vor dem Löschen einer Kurzbeobachtung" }, () => bibAendern((d) => bo.eintragLoeschen(d, e.id), "Gelöscht").then(neu)) },
   ]);
