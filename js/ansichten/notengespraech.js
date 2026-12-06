@@ -17,6 +17,15 @@ import { detailPopup } from "./noten.js";
 const wahl = new Map();
 tresor.beiSperre(() => wahl.clear());
 
+/** Vor dem Öffnen der Schülerseite Kurs (und Zeitraum) vorwählen – z. B. aus dem Notenüberblick der Klasse. */
+export function kursVorwaehlen(pid, kursId, zeitraum = null) {
+  const w = wahl.get(pid) || {};
+  w.kurs = kursId;
+  w.vorgewaehlt = true;
+  if (zeitraum) w.zeitraum = zeitraum;
+  wahl.set(pid, w);
+}
+
 const notenText = (sekII, wert) => (wert === undefined || wert === null || wert === "" ? "–" : sekII ? `${wert} P.` : String(wert));
 /** Balkenlänge 0…1: Sek I 1 = voll, 6 = leer; Sek II 15 = voll, 0 = leer */
 const anteil = (sekII, x) => (x === null || x === undefined ? 0 : Math.max(0.04, Math.min(1, sekII ? x / 15 : (6 - x) / 5)));
@@ -31,7 +40,8 @@ export function gespraechBereich(p, sj, { startKurs = null, gespraech = false } 
   const kurse = m.kurseSortiert(m.kurseVon(z0, p.id, sj.id));
   if (!kurse.length) return h("section", { class: "karte" }, h("p", { class: "liste-leer" }, "In keinem Kurs dieses Schuljahres."));
   const w = wahl.get(p.id) || {};
-  if (startKurs && kurse.some((k) => k.id === startKurs) && w.vonKurs !== startKurs) Object.assign(w, { kurs: startKurs, vonKurs: startKurs });
+  if (w.vorgewaehlt) delete w.vorgewaehlt;
+  else if (startKurs && kurse.some((k) => k.id === startKurs) && w.vonKurs !== startKurs) Object.assign(w, { kurs: startKurs, vonKurs: startKurs });
   if (!w.kurs || !kurse.some((k) => k.id === w.kurs)) w.kurs = kurse[0].id;
   if (!w.zeitraum) w.zeitraum = n.zeitraumAm(sj, m.isoDatum(jetzt()));
   wahl.set(p.id, w);

@@ -20,6 +20,7 @@ import { anzeigeNamen } from "../speicher/sitzplan.js";
 import * as korr from "../speicher/korrekturen.js";
 import { rueckgabeText } from "./korrekturen.js";
 import { notenAuswahl, notenAendern } from "../funktionen/notenauswahl.js";
+import * as kl from "../speicher/klassen.js";
 
 let wochenVersatz = 0;
 tresor.beiSperre(() => (wochenVersatz = 0));
@@ -45,7 +46,7 @@ export async function zeigeStart(ziel) {
   const woche = h("section", { class: "karte start-woche" });
   const heuteKarte = h("section", { class: "karte start-heute" });
   const tracker = h("div", { class: "start-tracker" });
-  anhaengen(ziel, h("div", { class: "start-oben" }, woche, heuteKarte), tracker);
+  anhaengen(ziel, h("div", { class: "start-oben" }, woche, heuteKarte), tracker, klassenZeile());
   zeichneWoche(woche);
   zeichneHeute(heuteKarte);
   zeichneTracker(tracker);
@@ -311,5 +312,28 @@ function trackerKarte(z, l, notenZeigen, neu) {
     ),
     h("div", { class: "kt-bj-raster" }, personen.map(feld)),
     h("div", { class: "aktionen" }, textlink("Zur Korrektur", () => (location.hash = `#/korrekturen/${l.id}`)), h("span", { class: "klein leise" }, "Tippen: offen → angefangen → Note · lange drücken: nachschreiben, NB, zurück"))
+  );
+}
+
+// =====================================================================
+// Ganz unten: Geburtstage meiner Klassen und Wiedervorlagen (ohne Namen) – nur, wenn es etwas gibt
+// =====================================================================
+function klassenZeile() {
+  const z = tresor.daten();
+  const sj = m.aktivesSchuljahr(z);
+  if (!sj) return null;
+  const heute = m.isoDatum(jetzt());
+  const geb = kl.geburtstageFuerStart(z, sj.id, heute);
+  const wv = kl.wiedervorlagen(z, heute).filter((g) => (kl.klasse(z, g.klasse) || {}).schuljahr === sj.id);
+  if (!geb.length && !wv.length) return null;
+  const tagText = (iso) => (iso === heute ? "heute" : ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"][m.ausIso(iso).getDay()] + " " + m.tagMonat(iso));
+  return h(
+    "div",
+    { class: "start-zeile" },
+    geb.map((x) => h("span", { class: "start-zeile-eintrag" }, symbol("stern"), `Geburtstag ${tagText(x.datum)}: ${x.person.vorname || x.person.nachname} (${x.klasse.bezeichnung})`)),
+    wv.map((g) => {
+      const k = kl.klasse(z, g.klasse);
+      return h("a", { class: "start-zeile-eintrag", href: `#/klassenleitung/${k.id}/gespraeche/${g.id}` }, symbol("uhr"), `Wiedervorlage: Gespräch ${k.bezeichnung} (${m.tagMonat(g.wiedervorlage)})`, symbol("pfeil"));
+    })
   );
 }

@@ -323,6 +323,16 @@ export function personLoeschen(z, personId) {
   for (const l of z.leistungen || []) if (l.eintraege) delete l.eintraege[personId];
   for (const kurs of Object.values(z.ueberschreibungen || {})) for (const zr of Object.values(kurs)) delete zr[personId];
   for (const kurs of Object.values(z.zeugnis || {})) for (const hj of Object.values(kurs)) delete hj[personId];
+  // Gesprächsnotizen: nur mit dieser Person → löschen; mit mehreren → Person herausnehmen
+  z.gespraeche = (z.gespraeche || []).map((g) => (g.personen.includes(personId) ? { ...g, personen: g.personen.filter((x) => x !== personId) } : g)).filter((g) => g.personen.length);
+  // Dienste: aus Mischung, Ausnahmen und Tausch entfernen
+  for (const kl of z.klassen || []) {
+    const d = kl.dienste;
+    if (!d) continue;
+    d.gemischt = (d.gemischt || []).filter((x) => x !== personId);
+    d.ausgenommen = (d.ausgenommen || []).filter((x) => x !== personId);
+    for (const woche of Object.values(d.tausch || {})) for (const [dienst, ids] of Object.entries(woche)) woche[dienst] = ids.filter((x) => x !== personId);
+  }
   // Sitzregeln, Wünsche und Paarbewertungen der Person entfernen
   z.sitzregeln = (z.sitzregeln || []).filter((r) => !r.personen.includes(personId));
   if (z.sitzwuensche)

@@ -98,13 +98,18 @@
 // Ab Version 10 (neue Anordnung der App – keine Datenänderung):
 // einstellungen.start { notenImTracker: false }   Noten im Korrekturtracker der Startseite (Standard aus)
 //
+// Ab Version 11 (Klassenleitung – keine zweite Schülerliste):
+// klassen[]     { id, schuljahr, bezeichnung, coLeitung, raum, farbe, angelegt, dienste: { liste, wechsel, reihenfolge,
+//                 gemischt, ausgenommen, start, tausch } }  Mitglieder = Personen mit dieser Klassenangabe im Schuljahr
+// gespraeche[]  { id, klasse, personen[], datum, art, teilnehmende, anlass, inhalt, vereinbarungen, wiedervorlage, erledigt, angelegt }
+//
 // Eine einzelne Unterrichtsstunde wird eindeutig benannt durch Kurs + Datum + Stunde
 // (siehe stundenKennung() in unterricht.js) – für Auftrag 4.
 // ---------------------------------------------------------------------------
 
 import { STANDARD_EINSTELLUNGEN, startBibliothek } from "./beobachtungsstart.js";
 
-export const FORMAT_VERSION = 10;
+export const FORMAT_VERSION = 11;
 export const STANDARD_SMILEY_PUNKTE = { "1": 14, "2": 11, "3": 8, "4": 5, "5": 2 };
 
 export class FormatFehler extends Error {
@@ -136,6 +141,8 @@ export function neuerZustand(zeitpunkt) {
     sitzwuensche: {},
     sitzpaare: {},
     sitzfixierungen: {},
+    klassen: [],
+    gespraeche: [],
     beobachtungsBibliothek: startBibliothek(),
     aktivesSchuljahr: null,
     schuljahre: [],
@@ -251,6 +258,8 @@ const UMWANDLUNGEN = {
   }),
   // Version 9 → 10: nur die Einstellung für die neue Startseite; alle Daten bleiben unverändert.
   9: (z) => ({ ...z, formatVersion: 10, einstellungen: { ...(z.einstellungen || {}), start: { notenImTracker: false, ...((z.einstellungen || {}).start || {}) } } }),
+  // Version 10 → 11: Klassenleitung. Nur leere Listen; alle Daten bleiben unverändert.
+  10: (z) => ({ ...z, formatVersion: 11, klassen: z.klassen || [], gespraeche: z.gespraeche || [] }),
 };
 
 /** Standard-Notenvorlage eines Kurses (Abschnitt 2 von Auftrag 5). */
@@ -290,6 +299,7 @@ export function zusammenfassung(zustand) {
     ["Sitzpläne", String((zustand.sitzplaene || []).length)],
     ["Einzelleistungen", String((zustand.leistungen || []).length)],
     ["Sitzregeln und Wünsche", String((zustand.sitzregeln || []).length + Object.values(zustand.sitzwuensche || {}).reduce((n, k) => n + Object.keys(k).length, 0))],
+    ["Meine Klassen und Gespräche", `${(zustand.klassen || []).length} Klassen · ${(zustand.gespraeche || []).length} Gespräche`],
     ["Korrekturen", String((zustand.leistungen || []).filter((l) => l.korrektur).length)],
     ["Beobachtungen", String(Object.values(zustand.unterricht || {}).reduce((n, jahr) => n + Object.values(jahr).reduce((a, e) => a + Object.values(e.beobachtungen || {}).reduce((c, l) => c + l.length, 0), 0), 0))],
     ["Bewertete Stunden", String(Object.values(zustand.unterricht || {}).reduce((n, jahr) => n + Object.values(jahr).filter((e) => e.eintraege && Object.keys(e.eintraege).length).length, 0))],

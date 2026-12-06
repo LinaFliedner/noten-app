@@ -20,6 +20,7 @@ import * as bw from "../speicher/bewertung.js";
 import { oeffnePopup } from "../kern/popup.js";
 import { beobachtungenInhalt } from "./beobachtungenperson.js";
 import { gespraechBereich } from "./notengespraech.js";
+import * as klassen from "../speicher/klassen.js";
 import { zuletztGeoeffneterKurs } from "./hauptrahmen.js";
 import { seitenwechsel, neuZeichnenAnOrt } from "../kern/seite.js";
 
@@ -542,8 +543,33 @@ function schuelerSeite(ziel, id, sj) {
       inhalt
     );
 
-  // Notizen (eigene zugeklappte Karte)
-  const notizInhalt = h("div", { class: "formular" }, feld("Notiz (nur für dich)", textFeld(p.notiz, (q, v) => (q.notiz = v), { mehrzeilig: true })));
+  // Notizen (eigene zugeklappte Karte) mit den Gesprächsnotizen aus der Klassenleitung
+  const gespraeche = klassen.gespraecheVon(z, p.id);
+  const notizInhalt = h(
+    "div",
+    { class: "formular" },
+    feld("Notiz (nur für dich)", textFeld(p.notiz, (q, v) => (q.notiz = v), { mehrzeilig: true })),
+    gespraeche.length
+      ? h(
+          "div",
+          { class: "feld" },
+          h("span", { class: "feld-name" }, "Gesprächsnotizen (Klassenleitung)"),
+          h(
+            "ul",
+            { class: "liste" },
+            gespraeche.map((g) => {
+              const k = klassen.klasse(z, g.klasse);
+              return h(
+                "li",
+                {},
+                h("span", {}, h("strong", {}, `${m.datumDeutsch(g.datum)} · ${klassen.artText(g.art)}`), g.anlass ? h("span", { class: "klein" }, h("br"), g.anlass) : null, g.vereinbarungen ? h("span", { class: "klein leise" }, h("br"), `Vereinbarungen: ${g.vereinbarungen}`) : null),
+                k ? h("a", { class: "klein", href: `#/klassenleitung/${k.id}/gespraeche/${g.id}` }, "Öffnen") : null
+              );
+            })
+          )
+        )
+      : null
+  );
 
   // Weiter unten, deutlich abgesetzt und zugeklappt: interne und sensible Bereiche
   anhaengen(

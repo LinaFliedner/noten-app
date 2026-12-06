@@ -227,6 +227,19 @@ Voraussetzung: iPadOS 18 oder neuer, Touch ID oder Face ID ist in den iPad-Einst
 - [ ] 141. Korrekturtracker: ein Feld pro Person (○ offen, ⦸ angefangen, ⊗ korrigiert, ⟲ nachschreiben, NB). Tippen: offen → angefangen → Note eintragen. Lange drücken: nachschreiben, NB, zurück. Änderungen stehen sofort in Korrektur und Notentabelle.
 - [ ] 142. Noten im Tracker sind aus; Einstellungen → Sicherheit und Sicherung → „Noten im Korrekturtracker auf der Startseite anzeigen“.
 
+## AA. Klassenleitung (Version 0.10.0)
+
+- [ ] 143. Klassenleitung → „Klasse“: vorhandene Klasse antippen (z. B. 8A), Co-Klassenleitung, Raum, Farbe. Eine zweite Klasse anlegen → beide stehen einzeln in der Seitenleiste.
+- [ ] 144. Klassenliste: alle mit dieser Klassenangabe, Geburtstag und Alter, Stern bei Geburtstagen in den nächsten 7 Tagen, „Nach Geburtstag sortieren“. „Kontakte“ aufklappen → Telefonnummer antippen öffnet Telefon/FaceTime, E-Mail öffnet Mail.
+- [ ] 145. „Schüler“: neue Person anlegen oder vorhandene Person zuordnen → erscheint sofort (in der Schülerverwaltung steht die neue Klasse).
+- [ ] 146. „PDF“: Spalten wählen, 2 Abhak-Spalten mit Überschrift → Drucken-Fenster → als PDF sichern.
+- [ ] 147. Gespräche: „Gespräch“ mit einer und mit zwei Personen, Art, Teilnehmende, Anlass, Inhalt, Vereinbarungen, Wiedervorlage heute. Textfelder wachsen mit. Schließen mit Änderungen → Nachfrage.
+- [ ] 148. Wiedervorlage erscheint oben auf der Klassenseite (mit Namen) und auf der Startseite unten (ohne Namen). Antippen öffnet das Gespräch, „Erledigt“ entfernt sie.
+- [ ] 149. Schülerseite → „Notizen“ zeigt die Gesprächsnotizen; in der Gesprächsansicht sind sie nicht zu sehen.
+- [ ] 150. Noten: Tabelle Personen × deine Kurse, Zeitraum wechseln, △ bei Note 5 oder schlechter, Zelle antippen → Schülerseite mit diesem Kurs.
+- [ ] 151. Dienste: Klassenbuch, Tafel (2 Personen), Ordnung anlegen. „Diese Woche“/„Nächste Woche“. Person ausnehmen, eine Woche tauschen (danach geht es normal weiter). „PDF Dienstplan“: Ferienwochen stehen als „Ferien“ da.
+- [ ] 152. Startseite unten: „Geburtstag heute: …“, montags/freitags auch die Geburtstage vom Wochenende.
+
 ## Nach dem Test
 
 Wenn du die Test-Einrichtung löschen und mit echten Daten neu beginnen willst: App-Symbol lange drücken → „App entfernen“. Dabei werden alle Daten **dieser** App gelöscht. Den Passkey „Noten-App“ kannst du unter Einstellungen → Passwörter löschen.

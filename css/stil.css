@@ -1643,3 +1643,42 @@ button.ng-karte:hover { filter: brightness(0.99); }
 .navigation.kompakt button.nav-kicker { min-height: 26px; }
 .navigation.kompakt .nav-neuer-kurs { min-height: 24px; }
 .navigation.kompakt .nav-gruppe { margin-bottom: 4px; }
+.navigation a.nav-unter { padding-left: calc(var(--a3) + 18px); }
+
+/* ===================== Klassenleitung (Auftrag 10) ===================== */
+.kl-leiste { align-items: center; gap: var(--a3); flex-wrap: wrap; }
+.kl-leiste > p { margin-right: auto; }
+.kl-filter { display: flex; flex-direction: column; gap: var(--a2); }
+.kl-liste li { flex-wrap: wrap; align-items: center; }
+.kl-name { flex: 1; min-width: 180px; color: var(--text); text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
+.kl-geburtstag { display: inline-flex; align-items: center; gap: 4px; min-width: 120px; }
+.kl-stern { display: inline-flex; color: var(--text); }
+.kl-stern .symbol { width: 15px; height: 15px; }
+.kl-kontakte { width: 100%; }
+.kl-kontakte summary { cursor: pointer; font-size: var(--groesse-klein); color: var(--text-leise); min-height: 32px; line-height: 32px; }
+.kl-kontakt-liste p { margin: 2px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.kl-link { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; color: var(--text); }
+.kl-link .symbol { width: 15px; height: 15px; }
+.kl-abhak-titel { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: var(--a2); }
+.kl-wiedervorlagen { background: var(--butter); border-color: var(--butter-kante); }
+.kl-wiedervorlagen .bo-gruppe-titel .symbol { width: 14px; height: 14px; }
+.kl-gespraeche { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--a3); }
+.kl-gespraech { display: flex; align-items: flex-start; gap: var(--a2); }
+.kl-gespraech-knopf { flex: 1; display: flex; flex-direction: column; gap: 3px; border: none; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; padding: 0; min-height: 44px; }
+.kl-gespraech-knopf .symbol { width: 13px; height: 13px; vertical-align: -2px; }
+.kl-personen { max-height: 200px; overflow-y: auto; }
+.kl-noten .kl-kurs-kopf { white-space: normal; min-width: 90px; font-size: 12px; color: var(--kf-text); }
+.kl-hinweis, .kl-hinweise { color: var(--text); font-weight: 700; }
+.kl-hinweise { white-space: nowrap; padding: 0 var(--a3) !important; }
+.kl-woche .liste li { align-items: center; }
+.start-zeile { display: flex; flex-wrap: wrap; gap: var(--a2) var(--a5); font-size: var(--groesse-klein); color: var(--text-leise); padding: var(--a2) var(--a1); border-top: 1px dashed var(--kante-stark); }
+.start-zeile-eintrag { display: inline-flex; align-items: center; gap: 6px; color: inherit; min-height: 36px; }
+a.start-zeile-eintrag { color: var(--text); text-decoration: none; }
+.start-zeile-eintrag .symbol { width: 14px; height: 14px; }
+@media print {
+  html.druck-aktiv #druckbereich.kl-druckbereich .druck-tabelle { font-size: 10pt; }
+  html.druck-aktiv #druckbereich.kl-druckbereich th.abhak, html.druck-aktiv #druckbereich.kl-druckbereich td.abhak { width: 22mm; border-left: 0.5pt solid #999; }
+  html.druck-aktiv #druckbereich.kl-druckbereich .kl-druck-kontakt { font-size: 8.5pt; }
+  html.druck-aktiv .kl-druck-text { white-space: pre-wrap; }
+}
+.karte.kl-gespraech { flex-direction: row; }

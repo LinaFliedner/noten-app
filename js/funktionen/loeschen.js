@@ -70,7 +70,12 @@ export function personLoeschenPopup(person, { danach = () => {} } = {}) {
   const sitzRegeln = (z.sitzregeln || []).filter((r) => r.personen.includes(person.id)).length;
   const sitzWuensche = Object.values(z.sitzwuensche || {}).filter((w) => w[person.id] || Object.values(w).some((x) => x.wuensche.includes(person.id))).length;
   const sitzPaare = Object.keys(z.sitzpaare || {}).filter((k) => k.split("|").includes(person.id)).length;
-  const sitzText = [sitzRegeln ? `${sitzRegeln} ${sitzRegeln === 1 ? "Sitzregel" : "Sitzregeln"}` : null, sitzWuensche ? `Sitzwünsche in ${sitzWuensche} ${sitzWuensche === 1 ? "Kurs" : "Kursen"}` : null, sitzPaare ? `${sitzPaare} ${sitzPaare === 1 ? "Paarbewertung" : "Paarbewertungen"}` : null].filter(Boolean).join(", ");
+  const gs = (z.gespraeche || []).filter((g) => g.personen.includes(person.id));
+  const gWeg = gs.filter((g) => g.personen.length === 1).length;
+  const gBleibt = gs.length - gWeg;
+  const sitzText = [
+    gWeg ? `${gWeg} ${gWeg === 1 ? "Gesprächsnotiz wird" : "Gesprächsnotizen werden"} gelöscht` : null,
+    gBleibt ? `aus ${gBleibt} ${gBleibt === 1 ? "Gespräch" : "Gesprächen"} mit mehreren Personen wird sie herausgenommen` : null,sitzRegeln ? `${sitzRegeln} ${sitzRegeln === 1 ? "Sitzregel" : "Sitzregeln"}` : null, sitzWuensche ? `Sitzwünsche in ${sitzWuensche} ${sitzWuensche === 1 ? "Kurs" : "Kursen"}` : null, sitzPaare ? `${sitzPaare} ${sitzPaare === 1 ? "Paarbewertung" : "Paarbewertungen"}` : null].filter(Boolean).join(", ");
 
   const popup = oeffnePopup({ kicker: "Person", titel: "Vollständig löschen?" });
   const status = h("p", { class: "klein fehlertext", role: "status" });
@@ -81,7 +86,7 @@ export function personLoeschenPopup(person, { danach = () => {} } = {}) {
       : h("p", { class: "liste-leer" }, "in keinem Kurs"),
     sitzText ? h("p", { class: "klein" }, `Außerdem: ${sitzText}.`) : null,
     hinweis(
-      "Alle Angaben zu dieser Person werden aus allen Schuljahren gelöscht: Grunddaten, Kontakte, Unterstützung, Kurszugehörigkeiten, Sitzplätze, Sitzregeln, Wünsche und Paarbewertungen. Das lässt sich nur über einen Sicherungspunkt rückgängig machen. Vorher wird automatisch ein Sicherungspunkt angelegt.",
+      "Alle Angaben zu dieser Person werden aus allen Schuljahren gelöscht: Grunddaten, Kontakte, Unterstützung, Kurszugehörigkeiten, Sitzplätze, Sitzregeln, Wünsche, Paarbewertungen und Gesprächsnotizen. Das lässt sich nur über einen Sicherungspunkt rückgängig machen. Vorher wird automatisch ein Sicherungspunkt angelegt.",
       { art: "hinweis-warm" }
     ),
     status

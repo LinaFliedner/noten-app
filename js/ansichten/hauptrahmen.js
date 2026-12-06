@@ -22,6 +22,8 @@ import { zeigeFeedback } from "./feedback.js";
 import { zeigeKorrekturen } from "./korrekturen.js";
 import { zeigeSitzregeln } from "./sitzregeln.js";
 import { zeigeSitzhistorie } from "./sitzhistorie.js";
+import { zeigeKlassenleitung } from "./klassenleitung.js";
+import { meineKlassen } from "../speicher/klassen.js";
 import { editorOffen, editorAbmelden, darfVerlassen } from "../funktionen/entwurf.js";
 import { registriereZeichnen, seitenwechsel } from "../kern/seite.js";
 import * as m from "../speicher/modell.js";
@@ -35,7 +37,7 @@ import { schuljahrKasten, archivBand, beiSchuljahrWechsel } from "./schuljahrwah
 export const BEREICHE = [
   { id: "start", name: "Startseite", ansicht: zeigeStart },
   { id: "kalender", name: "Kalender", bald: "Der Kalender folgt mit Auftrag 11." },
-  { id: "klassenleitung", name: "Klassenleitung", bald: "Die Klassenleitung folgt mit Auftrag 10." },
+  { id: "klassenleitung", name: "Klassenleitung", ansicht: zeigeKlassenleitung },
   { id: "kurse", name: "Kurse", ansicht: zeigeKurse },
   { id: "schnellbewertung", name: "Schnellbewertung", ansicht: zeigeSchnellbewertung },
   { id: "notenrechner", name: "Notenrechner", bald: "Der Notenrechner folgt bald." },
@@ -95,6 +97,7 @@ function platzhalter(ziel, bereich) {
 /** Welcher Eintrag der Seitenleiste gehört zur aktuellen Adresse? */
 function navSchluessel(bereich, params) {
   if (bereich.id === "kurse" && params[0]) return `kurs/${params[0]}`;
+  if (bereich.id === "klassenleitung" && params[0]) return `klasse/${params[0]}`;
   if (bereich.id === "einstellungen") return params[0] ? `einstellungen/${params[0]}` : "einstellungen";
   if (bereich.nav === "kurs") return letzterKurs ? `kurs/${letzterKurs}` : "start";
   return bereich.nav || bereich.id;
@@ -134,7 +137,15 @@ function zeichneNavigation(aktiv) {
       [
         eintrag("start", "#/start", "Startseite", "start"),
         eintrag("kalender", "#/kalender", "Kalender", "kalender", { bald: true }),
-        eintrag("klassenleitung", "#/klassenleitung", "Klassenleitung", "schueler", { bald: true }),
+        // Klassenleitung: bei einer Klasse direkt deren Seite, bei mehreren die Klassen einzeln
+        ...(() => {
+          const klassen = sj ? meineKlassen(z, sj.id) : [];
+          if (klassen.length === 1) return [eintrag(`klasse/${klassen[0].id}`, `#/klassenleitung/${klassen[0].id}`, `Klassenleitung ${klassen[0].bezeichnung}`, "schueler")];
+          return [
+            eintrag("klassenleitung", "#/klassenleitung", "Klassenleitung", "schueler"),
+            ...klassen.map((k) => eintrag(`klasse/${k.id}`, `#/klassenleitung/${k.id}`, k.bezeichnung, null, { punkt: k.farbe, klasse: "nav-kurs nav-unter" })),
+          ];
+        })(),
         ...kurse.map((k) => eintrag(`kurs/${k.id}`, `#/kurse/${k.id}`, k.name, null, { punkt: k.farbe, klasse: "nav-kurs" + (laufend === k.id ? " laufend" : "") })),
         sj && !sj.archiviert ? h("button", { type: "button", class: "textlink textlink-leise nav-neuer-kurs", onclick: () => kursFormular({ sj, danach: (id) => (location.hash = `#/kurse/${id}`) }) }, "＋ Kurs") : null,
         eintrag("schnellbewertung", "#/schnellbewertung", "Schnellbewertung", "schnellbewertung"),
