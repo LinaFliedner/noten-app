@@ -10,6 +10,8 @@ import { neuZeichnenAnOrt } from "../kern/seite.js";
 import * as tresor from "../speicher/tresor.js";
 import * as m from "../speicher/modell.js";
 import * as n from "../speicher/noten.js";
+import * as korr from "../speicher/korrekturen.js";
+import { korrekturAnlegenPopup } from "./korrekturen.js";
 import { sitzplanFuer, sitzReihenfolge } from "../speicher/sitzplan.js";
 import { blickrichtung } from "./sitzplanansicht.js";
 import { angezeigtesSchuljahr } from "./schuljahrwahl.js";
@@ -130,7 +132,17 @@ function notenTabelle(e, lesen, zeichne) {
     gruppenZeile.append(h("th", { colspan: String(breite), class: `nt-gruppe kf-${k.farbe}` }, g.name));
     for (const l of g.leistungen)
       spaltenZeile.append(
-        h("th", {}, h("button", { type: "button", class: "nt-kopf", disabled: lesen, onclick: (ev) => leistungMenue(ev.currentTarget, k, l, zeichne) }, l.titel, h("small", {}, `${m.tagMonat(l.datum)}${l.gewicht !== 1 ? ` · ×${String(l.gewicht).replace(".", ",")}` : ""}`)))
+        h(
+          "th",
+          {},
+          h(
+            "button",
+            { type: "button", class: "nt-kopf", disabled: lesen, onclick: (ev) => leistungMenue(ev.currentTarget, k, l, zeichne) },
+            l.titel,
+            h("small", {}, `${m.tagMonat(l.datum)}${l.gewicht !== 1 ? ` · ×${String(l.gewicht).replace(".", ",")}` : ""}`),
+            korrekturMarke(z, l)
+          )
+        )
       );
     spaltenZeile.append(h("th", { class: "nt-ergebnis" }, g.muendlich ? "aus Schnellb." : "Ø"));
   }
@@ -181,6 +193,13 @@ function notenTabelle(e, lesen, zeichne) {
   );
 }
 
+/** Kleines Korrektur-Symbol mit Fortschritt im Spaltenkopf einer verfolgten Leistung. */
+function korrekturMarke(z, l) {
+  if (!korr.istVerfolgt(l)) return null;
+  const f = korr.fortschritt(z, l);
+  return h("small", { class: "nt-korrektur", title: l.korrektur.abgeschlossen ? "Korrektur abgeschlossen" : "Korrektur läuft" }, symbol("korrekturen"), ` ${f.korrigiert}/${f.gesamt}`);
+}
+
 function ergebnisZelle(e, p, teilId, t, zusatz, zeichne, lesen, stark = false) {
   const wert = t.wert === null || t.wert === undefined ? "" : kurz(e, t.wert);
   return h(
@@ -206,11 +225,9 @@ function notePopup(k, l, p, anker, zeichne) {
     notenAendern((d) => {
       m.pruefeBeschreibbar(d, k.schuljahr);
       const ld = d.leistungen.find((x) => x.id === l.id);
-      const neu = { ...(ld.eintraege[p.id] || {}), ...aenderung };
-      for (const [schl, w] of Object.entries(neu)) if (w === null || w === false || w === "") delete neu[schl];
-      if (neu.note !== undefined) delete neu.nachschreiben;
-      if (Object.keys(neu).length) ld.eintraege[p.id] = neu;
-      else delete ld.eintraege[p.id];
+      // die EINE Schreibstelle (auch für den Korrekturtracker): Note, NB, nachschreiben
+      if ("note" in aenderung && aenderung.note !== null && ld.korrektur) korr.noteSetzen(ld, p.id, aenderung.note);
+      else n.eintragSetzen(ld, p.id, aenderung);
     }, text, () => (popup.schliessen(), zeichne()));
   popup.koerper.append(
     notenAuswahl(sekII, ein().note ?? null, (w) => setzen({ note: w, nb: null }, `${p.vorname}: ${w ?? "Note entfernt"}`)),
@@ -535,6 +552,11 @@ function gewichtungPopup(k, zeichne) {
 function leistungMenue(anker, k, l, zeichne) {
   aktionsMenue(anker, l.titel, [
     { text: "Noten eintragen", symbolName: "bearbeiten", aktion: () => (location.hash = `#/leistung/${l.id}`) },
+    l.bereich === "schriftlich"
+      ? korr.istVerfolgt(l)
+        ? { text: "Korrektur öffnen", symbolName: "korrekturen", aktion: () => (location.hash = `#/korrekturen/${l.id}`) }
+        : { text: "Als Korrektur verfolgen", symbolName: "korrekturen", aktion: () => korrekturAnlegenPopup({ kursId: k.id, leistungId: l.id }) }
+      : null,
     { text: "Leistung bearbeiten", symbolName: "einstellungen", aktion: () => leistungPopup(k, l, zeichne) },
     { text: "Leistung löschen", symbolName: "loeschen", warnung: true, aktion: () => leistungLoeschen(k, l, zeichne) },
   ]);
@@ -586,9 +608,11 @@ export function leistungPopup(k, l, zeichne) {
 function leistungLoeschen(k, l, zeichne) {
   const anzahl = Object.values(l.eintraege || {}).filter((e) => eingabeText(e.note)).length;
   const popup = oeffnePopup({ kicker: k.name, titel: "Leistung löschen?" });
-  popup.koerper.append(
+  anhaengen(
+    popup.koerper,
     h("p", {}, `„${l.titel}“ vom ${m.datumDeutsch(l.datum)} wird gelöscht.`),
-    hinweis(`${anzahl === 1 ? "Eine eingetragene Note geht" : `${anzahl} eingetragene Noten gehen`} damit verloren. Vorher wird automatisch ein Sicherungspunkt angelegt.`, { art: "hinweis-warm" })
+    hinweis(`${anzahl === 1 ? "Eine eingetragene Note geht" : `${anzahl} eingetragene Noten gehen`} damit verloren. Vorher wird automatisch ein Sicherungspunkt angelegt.`, { art: "hinweis-warm" }),
+    korr.istVerfolgt(l) ? hinweis("Die zugehörige Korrektur (Korrekturstände, Aufgabenpunkte, Rückgabetermin) wird mitgelöscht.", { art: "hinweis-warm" }) : null
   );
   const knopf = knopfHaupt("Leistung endgültig löschen", async () => {
     knopf.disabled = true;
@@ -653,8 +677,11 @@ export function zeigeSchnelleingabe(ziel, { param }) {
         personen = [...personen].sort((a, b) => r(a) - r(b));
       }
     }
-    const belegung = new Map(m.mitgliedschaften(zd, k.id).map((zu) => [zu.person, zu.belegung]));
-    const zaehltNicht = (p) => sekII && l.bereich === "schriftlich" && !n.SCHRIFTLICHE_BELEGUNG.includes(belegung.get(p.id));
+    // Wer schreibt mit? – die EINE Personenauswahl (auch vom Korrekturtracker genutzt)
+    const teilnahme = n.schriftlichTeilnehmer(zd, k.id);
+    const mitIds = new Set(teilnahme.mit.map((p) => p.id));
+    const fehltBelegung = new Set(teilnahme.belegungFehlt.map((p) => p.id));
+    const zaehltNicht = (p) => sekII && l.bereich === "schriftlich" && !mitIds.has(p.id);
     let eingetragen = 0, nach = 0, nb = 0, gesamt = 0;
     for (const p of personen) {
       if (zaehltNicht(p)) continue;
@@ -670,18 +697,15 @@ export function zeigeSchnelleingabe(ziel, { param }) {
       notenAendern((d) => {
         m.pruefeBeschreibbar(d, k.schuljahr);
         const ld = d.leistungen.find((x) => x.id === l.id);
-        const neu = { ...(ld.eintraege[p.id] || {}), ...aenderung };
-        for (const [schl, w] of Object.entries(neu)) if (w === null || w === false || w === "") delete neu[schl];
-        if (neu.note !== undefined) delete neu.nachschreiben;
-        if (Object.keys(neu).length) ld.eintraege[p.id] = neu;
-        else delete ld.eintraege[p.id];
+        if ("note" in aenderung && aenderung.note !== null && ld.korrektur) korr.noteSetzen(ld, p.id, aenderung.note);
+        else n.eintragSetzen(ld, p.id, aenderung);
       }, text, zeichne);
 
     ersetze(
       liste,
       personen.map((p) => {
         const e = l.eintraege[p.id] || {};
-        if (zaehltNicht(p)) return h("li", { class: "fehlt" }, h("span", { class: "sb-name" }, h("span", {}, h("strong", {}, p.nachname), `, ${p.vorname}`)), h("span", { class: "klein leise" }, "Belegung „Mündlich“ – schreibt keine Klausur"));
+        if (zaehltNicht(p)) return h("li", { class: "fehlt" }, h("span", { class: "sb-name" }, h("span", {}, h("strong", {}, p.nachname), `, ${p.vorname}`)), h("span", { class: "klein leise" }, fehltBelegung.has(p.id) ? "Belegung fehlt – bitte im Kurs festlegen" : "Belegung „Mündlich“ – schreibt keine Klausur"));
         return h(
           "li",
           {},

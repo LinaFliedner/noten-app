@@ -20,13 +20,13 @@ gleich("10 Kategorien in der richtigen Reihenfolge", start.kategorien.map((k) =>
 gleich("44 Kurzbeobachtungen (24 Stärken, 20 Entwicklungsbereiche)", [start.eintraege.length, start.eintraege.filter((e) => e.art === "staerke").length, start.eintraege.filter((e) => e.art === "entwicklung").length], [44, 24, 20]);
 const v5 = { formatVersion: 5, einstellungen: { noten: { halbe: "zugunsten", smileyPunkte: { "1": 14, "2": 11, "3": 8, "4": 5, "5": 2 } } }, kurse: [], unterricht: { sj: { s: { kurs: "k", datum: "2026-09-01", stunden: [1], eintraege: { a: { leistung: "2" } } } } } };
 const v7 = f.aufAktuellenStand(structuredClone(v5));
-gleich("Sicherung aus Version 5 → 7 mit Startausstattung", [v7.formatVersion, v7.beobachtungsBibliothek.kategorien.length, v7.beobachtungsBibliothek.eintraege.length], [7, 10, 44]);
+gleich("Sicherung aus Version 5 → aktuell mit Startausstattung", [v7.formatVersion === f.FORMAT_VERSION ? "aktuell" : v7.formatVersion, v7.beobachtungsBibliothek.kategorien.length, v7.beobachtungsBibliothek.eintraege.length], ["aktuell", 10, 44]);
 gleich("Unterrichtseinträge bleiben unverändert", v7.unterricht.sj.s.eintraege.a, { leistung: "2" });
 gleich("Standard-Einstellungen", v7.einstellungen.beobachtungen, { schwelle: 2, lehrkraftName: "", unterschrift: "aus", haeufig: "auto" });
 const mitBib = f.aufAktuellenStand({ formatVersion: 6, einstellungen: {}, kurse: [], unterricht: {}, beobachtungsBibliothek: { kategorien: [{ id: "x", name: "Eigene" }], eintraege: [] } });
 gleich("Vorhandene Bibliothek wird nicht überschrieben", mitBib.beobachtungsBibliothek.kategorien.map((k) => k.name), ["Eigene"]);
 const v1 = f.aufAktuellenStand({ formatVersion: 1, einstellungen: { autoSperreMinuten: 5 } });
-gleich("Sicherung aus Version 1 läuft bis 7 durch", [v1.formatVersion, v1.beobachtungsBibliothek.eintraege.length], [7, 44]);
+gleich("Sicherung aus Version 1 läuft bis zum aktuellen Format durch", [v1.formatVersion === f.FORMAT_VERSION, v1.beobachtungsBibliothek.eintraege.length], [true, 44]);
 
 // ---------- Erfundener Kurs ----------
 function datenstand() {

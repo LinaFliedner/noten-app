@@ -253,6 +253,59 @@ export function ergebnisFuer(z, kursId, schluessel, pid) {
   return berechneKurs(z, kursId, schluessel).personen.get(pid) || null;
 }
 
+// ---------- Wer schreibt eine schriftliche Leistung mit? (die EINE Stelle) ----------
+/**
+ * Sek I: alle aktuellen Kursmitglieder. Sek II: nur Belegung LK1, LK2, AB3, AB4, Schriftlich.
+ * → { mit: [Person], belegungFehlt: [Person], muendlich: [Person] } (jeweils alphabetisch)
+ * Genutzt von der Schnelleingabe (Auftrag 5) und vom Korrekturtracker (Auftrag 7).
+ */
+export function schriftlichTeilnehmer(z, kursId) {
+  const kurs = m.kurs(z, kursId);
+  const ergebnis = { mit: [], belegungFehlt: [], muendlich: [] };
+  if (!kurs) return ergebnis;
+  const sekII = m.istSekII(kurs);
+  const zus = m.mitgliedschaften(z, kursId);
+  for (const p of m.personenSortiert(zus.map((zu) => m.person(z, zu.person)).filter(Boolean))) {
+    const belegung = (zus.find((zu) => zu.person === p.id) || {}).belegung;
+    if (!sekII || SCHRIFTLICHE_BELEGUNG.includes(belegung)) ergebnis.mit.push(p);
+    else if (!belegung) ergebnis.belegungFehlt.push(p);
+    else ergebnis.muendlich.push(p);
+  }
+  return ergebnis;
+}
+
+// ---------- Eine Note bzw. NB / nachschreiben ändern (die EINE Schreibstelle) ----------
+/**
+ * Ändert den Eintrag einer Person in einer Leistung (auf der bearbeitbaren Kopie in tresor.aendern).
+ * aenderung: { note, nb, nachschreiben, notiz, … } – null/false/"" entfernt eine Angabe.
+ * Wird eine Note für jemanden mit „nachschreiben“ eingetragen, endet „nachschreiben“ und der Vermerk
+ * „nachgeschrieben“ bleibt. Wird bei einer verfolgten Korrektur die Note entfernt, gilt die Person als „angefangen“.
+ */
+export function eintragSetzen(leistung, pid, aenderung) {
+  leistung.eintraege = leistung.eintraege || {};
+  const alt = leistung.eintraege[pid] || {};
+  const neu = { ...alt, ...aenderung };
+  for (const [schl, w] of Object.entries(neu)) if (w === null || w === false || w === "" || w === undefined) delete neu[schl];
+  const hatNote = neu.note !== undefined;
+  const hatteNote = alt.note !== undefined && alt.note !== null && alt.note !== "";
+  if (hatNote) {
+    if (alt.nachschreiben) neu.korrektur = { ...(neu.korrektur || {}), nachgeschrieben: true };
+    delete neu.nachschreiben;
+  }
+  if (leistung.korrektur && hatteNote && !hatNote && "note" in aenderung && !neu.nb && !neu.nachschreiben) neu.korrektur = { ...(neu.korrektur || {}), angefangen: true };
+  if (neu.nb || neu.nachschreiben) {
+    // NB bzw. nachschreiben: kein „angefangen“, keine Aufgabenpunkte-Note
+    if (neu.korrektur) {
+      neu.korrektur = { ...neu.korrektur };
+      delete neu.korrektur.angefangen;
+    }
+  }
+  if (neu.korrektur && !Object.keys(neu.korrektur).some((k) => neu.korrektur[k] !== undefined && neu.korrektur[k] !== false && !(typeof neu.korrektur[k] === "object" && neu.korrektur[k] && !Object.keys(neu.korrektur[k]).length))) delete neu.korrektur;
+  if (Object.keys(neu).length) leistung.eintraege[pid] = neu;
+  else delete leistung.eintraege[pid];
+  return neu;
+}
+
 /** Offene Einträge eines Kurses („nachschreiben“). */
 export function offeneNachschreiben(z, kursId) {
   let n = 0;

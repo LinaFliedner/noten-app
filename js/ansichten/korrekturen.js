@@ -1,0 +1,831 @@
+// Korrekturtracker:
+//   #/korrekturen              Übersicht (offene Korrekturen nach Rückgabetermin, Nachschreiben, Abgeschlossen)
+//   #/korrekturen/<Leistung>   eine Korrektur: Liste links, Eingabe rechts
+// Eine Korrektur IST die schriftliche Leistung aus der Notenverwaltung (keine Kopie). Noten, NB und
+// „nachschreiben“ werden nur über die gemeinsame Schreibstelle (noten.eintragSetzen / korrekturen.*) geändert.
+// Gespeichert wird einmal pro Eingabe, mit Rückgängig – nie beim Öffnen oder Blättern.
+import { h, ersetze, anhaengen, ueberschrift, knopfHaupt, textlink, hinweis, feld, eingabe, chipAuswahl, schalter } from "../kern/dom.js";
+import { symbol } from "../kern/symbole.js";
+import { oeffnePopup, meldung, aktionsMenue } from "../kern/popup.js";
+import { jetzt, datumKurz } from "../kern/zeit.js";
+import { protokolliere } from "../kern/geraet.js";
+import { ziehenAktivieren } from "../kern/ziehen.js";
+import { neuZeichnenAnOrt } from "../kern/seite.js";
+import * as tresor from "../speicher/tresor.js";
+import * as m from "../speicher/modell.js";
+import * as n from "../speicher/noten.js";
+import * as korr from "../speicher/korrekturen.js";
+import { angezeigtesSchuljahr } from "./schuljahrwahl.js";
+import { ohneSchuljahr } from "./kurse.js";
+import { notenAuswahl, notenAendern } from "../funktionen/notenauswahl.js";
+
+const heuteIso = () => m.isoDatum(jetzt());
+const komma = (x, stellen = 1) => (Math.round(x * 10 ** stellen) / 10 ** stellen).toString().replace(".", ",");
+const wochentag = (iso) => ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"][m.ausIso(iso).getDay()];
+const notenText = (sekII, note) => (note === undefined || note === null || note === "" ? "" : sekII ? `${note} P.` : String(note));
+
+const wahl = { reiter: "offen", sortierung: "alpha", person: null, leistung: null };
+tresor.beiSperre(() => Object.assign(wahl, { reiter: "offen", sortierung: "alpha", person: null, leistung: null }));
+
+export function zeigeKorrekturen(ziel, { param, neuZeichnen }) {
+  if (param) return korrekturSeite(ziel, param, neuZeichnen);
+  return uebersicht(ziel, neuZeichnen);
+}
+
+// =====================================================================
+// Rückgabe-Text und Karten
+// =====================================================================
+export function rueckgabeText(z, l) {
+  const t = korr.termin(z, l, heuteIso());
+  if (!t) return "ohne Rückgabetermin";
+  const datum = `${wochentag(t.rueckgabe)}, ${m.tagMonat(t.rueckgabe)}`;
+  if (t.ueberfaellig) return `Rückgabe war ${datum} · überfällig`;
+  if (t.nochTage < 0) return `Rückgabe war ${datum}`;
+  if (t.heute) return `Rückgabe heute (${datum})`;
+  return `Rückgabe ${datum} · noch ${t.nochTage === 1 ? "1 Tag" : `${t.nochTage} Tage`}`;
+}
+
+function nachschreibOffen(z, l) {
+  return korr.fortschritt(z, l).nachschreiben;
+}
+
+/** Karte einer Korrektur (Übersicht und Startseite). */
+export function korrekturKarte(z, l, { klein = false } = {}) {
+  const k = m.kurs(z, l.kurs);
+  const f = korr.fortschritt(z, l);
+  const t = korr.termin(z, l, heuteIso());
+  const nach = f.nachschreiben;
+  return h(
+    "a",
+    { class: `kurs-karte kt-karte kf-${k.farbe}` + (klein ? " kt-karte-klein" : ""), href: `#/korrekturen/${l.id}` },
+    h("span", { class: "kurs-karte-name" }, l.titel),
+    h("span", { class: "kurs-karte-art" }, `${k.name} · geschrieben ${m.tagMonat(l.datum)}`),
+    h("span", { class: "kt-balken", "aria-hidden": "true" }, h("span", { class: "kt-balken-fuellung", style: `width:${f.gesamt ? Math.round(((f.korrigiert + f.nb) / f.gesamt) * 100) : 0}%` })),
+    h(
+      "span",
+      { class: "kurs-karte-fuss" },
+      h("span", {}, `${f.korrigiert}/${f.gesamt} korrigiert`),
+      h("span", {}, rueckgabeText(z, l).replace(" · überfällig", "")),
+      t && t.ueberfaellig ? h("span", { class: "ohne-platz-marke" }, "überfällig") : null,
+      nach ? h("span", { class: "ohne-platz-marke" }, `${nach} nachschreiben${l.korrektur.abgeschlossen === "nachschreiben" ? " offen" : ""}`) : null
+    )
+  );
+}
+
+// =====================================================================
+// Übersicht
+// =====================================================================
+function uebersicht(ziel, neuZeichnen) {
+  const sj = angezeigtesSchuljahr();
+  if (!sj) return ohneSchuljahr(ziel, "Korrekturen");
+  const z = tresor.daten();
+  const offen = korr.offeneKorrekturen(z, sj.id);
+  const fertig = korr.korrekturenIm(z, sj.id).filter((l) => l.korrektur.abgeschlossen === true);
+  const nach = korr.nachschreiber(z, sj.id);
+  anhaengen(
+    ziel,
+    h("div", { class: "seitenkopf" }, ueberschrift("Korrekturen", "Was noch auf dem Stapel liegt"), sj.archiviert ? null : knopfHaupt("Korrektur", () => korrekturAnlegenPopup({}), { symbolName: "hinzufuegen" })),
+    h("div", { class: "aktionen" }, chipAuswahl([["offen", `Offen (${offen.length})`], ["nachschreiben", `Nachschreiben (${nach.length})`]], wahl.reiter, (w) => ((wahl.reiter = w), neuZeichnen()), { beschriftung: "Ansicht", klasse: "chips-klein" }))
+  );
+  if (wahl.reiter === "nachschreiben") {
+    anhaengen(
+      ziel,
+      h(
+        "section",
+        { class: "karte" },
+        ueberschrift("Nur zur Übersicht", "Wer muss noch nachschreiben?", "h2"),
+        nach.length
+          ? h(
+              "ul",
+              { class: "liste" },
+              nach.map((x) =>
+                h(
+                  "li",
+                  {},
+                  h("span", {}, h("strong", {}, m.listenName(x.person)), h("br"), h("span", { class: "klein leise" }, `${x.kurs.name} · ${x.leistung.titel} (${m.tagMonat(x.leistung.datum)})`)),
+                  korr.istVerfolgt(x.leistung) ? textlink("Korrektur", () => (location.hash = `#/korrekturen/${x.leistung.id}`), { klasse: "textlink-leise" }) : textlink("Noten", () => (location.hash = `#/leistung/${x.leistung.id}`), { klasse: "textlink-leise" })
+                )
+              )
+            )
+          : h("p", { class: "liste-leer" }, "Niemand muss etwas nachschreiben.")
+      )
+    );
+    return;
+  }
+  anhaengen(
+    ziel,
+    offen.length
+      ? h("div", { class: "kurs-raster" }, offen.map((l) => korrekturKarte(z, l)))
+      : h("section", { class: "karte" }, h("p", {}, "Keine offenen Korrekturen."), h("p", { class: "klein leise" }, "Lege eine Korrektur über „Korrektur“ an – oder in der Notentabelle beim Spaltenkopf einer Klassenarbeit bzw. Klausur über „Als Korrektur verfolgen“.")),
+    h(
+      "details",
+      { class: "karte zuklapp" },
+      h("summary", {}, h("span", { class: "zuklapp-titel" }, h("span", { class: "kicker" }, `Schuljahr ${sj.name}`), h("span", { class: "titel-klein" }, `Abgeschlossen (${fertig.length})`)), symbol("unten")),
+      fertig.length ? h("div", { class: "kurs-raster" }, fertig.map((l) => korrekturKarte(z, l))) : h("p", { class: "liste-leer" }, "Noch keine abgeschlossenen Korrekturen.")
+    )
+  );
+}
+
+// =====================================================================
+// Korrektur anlegen
+// =====================================================================
+export function korrekturAnlegenPopup({ kursId = null, leistungId = null }) {
+  const z = tresor.daten();
+  const sj = angezeigtesSchuljahr() || m.aktivesSchuljahr(z);
+  const kurse = sj ? m.kurseSortiert(m.kurseImJahr(z, sj.id)).filter((k) => (Number((k.noten || {}).schriftlich) || 0) > 0) : [];
+  let kurs = kursId || (kurse[0] && kurse[0].id) || null;
+  let leistung = leistungId || null;
+  let neu = false;
+  const popup = oeffnePopup({ kicker: "Korrekturen", titel: "Neue Korrektur", breit: true });
+  const titel = eingabe("text", "", { placeholder: "z. B. Klassenarbeit 2", autocomplete: "off" });
+  const datum = eingabe("date", heuteIso());
+  const gewicht = eingabe("number", "1", { min: 0.5, max: 10, step: 0.5, inputmode: "decimal" });
+  const rueckgabe = eingabe("date", "");
+  let aufgabenAn = false;
+  const status = h("p", { class: "klein fehlertext", role: "status" });
+  const bereich = h("div", { class: "formular" });
+
+  function zeichne() {
+    const zd = tresor.daten();
+    const k = kurs && m.kurs(zd, kurs);
+    const sekII = k && m.istSekII(k);
+    const vorhandene = k ? (zd.leistungen || []).filter((l) => l.kurs === k.id && l.bereich === "schriftlich" && !korr.istVerfolgt(l)).sort((a, b) => (a.datum < b.datum ? 1 : -1)) : [];
+    if (!neu && leistung && !vorhandene.some((l) => l.id === leistung)) leistung = null;
+    if (!neu && !leistung && !vorhandene.length) neu = true;
+    ersetze(
+      bereich,
+      kurse.length
+        ? h("div", { class: "feld" }, h("span", { class: "feld-name" }, "Kurs"), h("div", { class: "chips chips-klein" }, kurse.map((x) => h("button", { type: "button", class: `kurs-chip kf-${x.farbe}`, "aria-pressed": String(x.id === kurs), onclick: () => ((kurs = x.id), (leistung = null), (neu = false), zeichne()) }, x.name))))
+        : hinweis("Kein Kurs mit schriftlichem Anteil. Lege in der Notenverwaltung unter „Gewichtung“ einen schriftlichen Anteil fest."),
+      k
+        ? h(
+            "div",
+            { class: "feld" },
+            h("span", { class: "feld-name" }, sekII ? "Klausur" : "Klassenarbeit"),
+            h(
+              "div",
+              { class: "chips chips-klein" },
+              vorhandene.map((l) => h("button", { type: "button", class: "chip", "aria-pressed": String(!neu && l.id === leistung), onclick: () => ((leistung = l.id), (neu = false), zeichne()) }, `${l.titel} (${m.tagMonat(l.datum)})`)),
+              h("button", { type: "button", class: "chip", "aria-pressed": String(neu), onclick: () => ((neu = true), (leistung = null), zeichne()) }, "＋ neu anlegen")
+            )
+          )
+        : null,
+      k && neu ? h("div", { class: "formular-zeile" }, feld("Titel", titel), feld("Geschrieben am", datum), feld("Gewicht", gewicht, "wie in der Notenverwaltung")) : null,
+      k ? feld("Rückgabe geplant am (optional)", rueckgabe) : null,
+      k ? schalter("Aufgabenpunkte verwenden", aufgabenAn, (an) => (aufgabenAn = an), { hilfe: "Punkte je Aufgabe, Note über einen Notenschlüssel. Lässt sich später ändern." }) : null
+    );
+  }
+  zeichne();
+  anhaengen(popup.koerper, bereich, status);
+  anhaengen(
+    popup.fuss,
+    knopfHaupt("Korrektur anlegen", async () => {
+      const zd = tresor.daten();
+      const k = kurs && m.kurs(zd, kurs);
+      if (!k) return (status.textContent = "Bitte einen Kurs wählen.");
+      if (!neu && !leistung) return (status.textContent = "Bitte eine Arbeit wählen oder neu anlegen.");
+      if (neu && !titel.value.trim()) return (status.textContent = "Bitte einen Titel eingeben.");
+      if (neu && !datum.value) return (status.textContent = "Bitte das Datum eingeben.");
+      const id = neu ? m.neueId() : leistung;
+      try {
+        await tresor.aendern((d) => {
+          m.pruefeBeschreibbar(d, k.schuljahr);
+          d.leistungen = d.leistungen || [];
+          if (neu) d.leistungen.push({ id, kurs: k.id, bereich: "schriftlich", titel: titel.value.trim(), datum: datum.value, gewicht: Number(gewicht.value) || 1, eintraege: {} });
+          const l = d.leistungen.find((x) => x.id === id);
+          if (l.korrektur) throw new Error("SCHON_VERFOLGT");
+          l.korrektur = korr.neueKorrektur(d, k, { rueckgabe: rueckgabe.value || null, aufgabenAn, angelegt: jetzt().toISOString() });
+        });
+      } catch (f) {
+        if (f && f.message === "SCHON_VERFOLGT") return (status.textContent = "Für diese Arbeit gibt es schon eine Korrektur.");
+        protokolliere("Korrektur anlegen", f);
+        return (status.textContent = "Das hat nicht geklappt.");
+      }
+      popup.schliessen();
+      location.hash = `#/korrekturen/${id}`;
+      if (aufgabenAn) setTimeout(() => aufgabenPopup(id, () => neuZeichnenAnOrt()), 300);
+    }),
+    textlink("Abbrechen", () => popup.schliessen(), { pfeil: false, klasse: "textlink-leise" })
+  );
+}
+
+// =====================================================================
+// Eine Korrektur
+// =====================================================================
+function korrekturSeite(ziel, id, neuZeichnen) {
+  const z0 = tresor.daten();
+  const l0 = (z0.leistungen || []).find((x) => x.id === id);
+  if (!l0 || !l0.korrektur)
+    return anhaengen(ziel, ueberschrift("Korrekturen", "Nicht gefunden"), h("div", { class: "karte" }, h("p", {}, "Diese Korrektur gibt es nicht (mehr)."), h("div", { class: "aktionen" }, textlink("Zur Übersicht", () => (location.hash = "#/korrekturen")))));
+  const k = m.kurs(z0, l0.kurs);
+  const sekII = m.istSekII(k);
+  const lesen = m.schuljahr(z0, k.schuljahr).archiviert;
+  if (wahl.leistung !== id) Object.assign(wahl, { leistung: id, person: null });
+  document.title = `${l0.titel} · Korrektur · Noten-App`;
+
+  const kopf = h("section", { class: `karte kurs-kopf kf-${k.farbe}` });
+  const hinweise = h("div", {});
+  const liste = h("div", { class: "karte kt-liste-karte" });
+  const eingabeBereich = h("div", { class: "karte kt-eingabe" });
+  const unten = h("div", {});
+  anhaengen(
+    ziel,
+    h("div", { class: "aktionen" }, textlink("Alle Korrekturen", () => (location.hash = "#/korrekturen"), { symbolName: "zurueck", pfeil: false, klasse: "textlink-leise" }), textlink(`Notentabelle ${k.name}`, () => (location.hash = `#/noten/${k.id}`), { pfeil: false, klasse: "textlink-leise" })),
+    kopf,
+    hinweise,
+    h("div", { class: "kt-raster" }, liste, eingabeBereich),
+    unten
+  );
+
+  const leistung = () => (tresor.daten().leistungen || []).find((x) => x.id === id);
+  const eintrag = (pid) => ((leistung() || {}).eintraege || {})[pid] || {};
+
+  /** Eine Änderung an der Leistung (eine Speicherung, mit Rückgängig). */
+  const speichern = (fn, text, danach = alles) =>
+    notenAendern((d) => {
+      m.pruefeBeschreibbar(d, k.schuljahr);
+      fn(d.leistungen.find((x) => x.id === id), d);
+    }, text, danach);
+
+  function alles() {
+    if (!leistung() || !leistung().korrektur) return neuZeichnen();
+    zeichneKopf();
+    zeichneListe();
+    zeichneEingabe();
+    zeichneUnten();
+  }
+
+  // ---------- Kopf ----------
+  function zeichneKopf() {
+    const z = tresor.daten();
+    const l = leistung();
+    const f = korr.fortschritt(z, l);
+    const t = korr.termin(z, l, heuteIso());
+    const anteil = f.gesamt ? Math.round(((f.korrigiert + f.nb) / f.gesamt) * 100) : 0;
+    ersetze(
+      kopf,
+      h(
+        "div",
+        { class: "kurs-kopf-oben" },
+        ueberschrift(`${k.name} · geschrieben ${m.datumDeutsch(l.datum)}${l.korrektur.abgeschlossen === true ? " · abgeschlossen" : ""}`, l.titel),
+        h("button", { type: "button", class: "symbolknopf", "aria-label": "Weitere Aktionen", onclick: (ev) => kopfMenue(ev.currentTarget) }, symbol("mehr"))
+      ),
+      h("p", { class: "kt-stand-text" }, `${f.korrigiert} von ${f.gesamt} korrigiert`, f.nachschreiben ? ` · ${f.nachschreiben} nachschreiben` : "", f.nb ? ` · ${f.nb} NB` : "", f.angefangen ? ` · ${f.angefangen} angefangen` : ""),
+      h("div", { class: "kt-balken", role: "progressbar", "aria-valuenow": String(anteil), "aria-valuemin": "0", "aria-valuemax": "100", "aria-label": "Fortschritt" }, h("span", { class: "kt-balken-fuellung", style: `width:${anteil}%` })),
+      h(
+        "p",
+        { class: "klein" },
+        rueckgabeText(z, l),
+        t && t.proTag && t.nochTage > 0 ? h("span", { class: "leise" }, ` · Noch ${t.offen} offen · ca. ${t.proTag} pro Tag bis zur Rückgabe`) : null,
+        lesen ? null : textlink(l.korrektur.rueckgabe ? "ändern" : "festlegen", () => rueckgabePopup(), { pfeil: false, klasse: "textlink-leise kt-inline" })
+      ),
+      t && t.ueberfaellig ? h("p", { class: "klein" }, h("span", { class: "ohne-platz-marke" }, "überfällig")) : null
+    );
+  }
+
+  function kopfMenue(anker) {
+    const l = leistung();
+    const k2 = l.korrektur;
+    aktionsMenue(anker, l.titel, [
+      lesen ? null : { text: k2.rueckgabe ? "Rückgabetermin ändern" : "Rückgabetermin festlegen", symbolName: "kalender", aktion: () => rueckgabePopup() },
+      lesen ? null : { text: k2.aufgabenAn ? "Aufgaben und Notenschlüssel" : "Aufgabenpunkte verwenden", symbolName: "liste", aktion: () => aufgabenPopup(id, alles) },
+      lesen || !k2.aufgabenAn ? null : { text: "Aufgabenpunkte ausschalten", symbolName: "schliessen", aktion: () => speichern((d) => (d.korrektur.aufgabenAn = false), "Aufgabenpunkte ausgeschaltet (Punkte bleiben gespeichert)") },
+      { text: "Ergebnisse als PDF", symbolName: "datei", aktion: () => ergebnisseDrucken(id) },
+      lesen ? null : k2.abgeschlossen ? { text: "Wieder öffnen", symbolName: "wiederherstellen", aktion: () => speichern((d) => (d.korrektur.abgeschlossen = false), "Korrektur wieder geöffnet") } : { text: "Korrektur abschließen", symbolName: "haken", aktion: () => abschliessen() },
+      lesen ? null : k2.abgeschlossen === "nachschreiben" ? { text: "Ganz abschließen (auch Nachschreiber)", symbolName: "haken", aktion: () => speichern((d) => (d.korrektur.abgeschlossen = true), "Korrektur abgeschlossen") } : null,
+      { text: "Zur Notentabelle", symbolName: "noten", aktion: () => (location.hash = `#/noten/${k.id}`) },
+      lesen ? null : { text: "Korrektur entfernen (Noten bleiben)", symbolName: "loeschen", warnung: true, aktion: () => korrekturEntfernen() },
+    ]);
+  }
+
+  function rueckgabePopup() {
+    const popup = oeffnePopup({ kicker: leistung().titel, titel: "Rückgabe geplant am" });
+    const d = eingabe("date", leistung().korrektur.rueckgabe || "");
+    popup.koerper.append(d);
+    anhaengen(
+      popup.fuss,
+      knopfHaupt("Speichern", () => (popup.schliessen(), speichern((x) => (x.korrektur.rueckgabe = d.value || null), d.value ? `Rückgabe: ${m.datumDeutsch(d.value)}` : "Rückgabetermin entfernt"))),
+      leistung().korrektur.rueckgabe ? textlink("Termin entfernen", () => (popup.schliessen(), speichern((x) => (x.korrektur.rueckgabe = null), "Rückgabetermin entfernt")), { pfeil: false, klasse: "textlink-leise" }) : null
+    );
+  }
+
+  function abschliessen() {
+    const z = tresor.daten();
+    const f = korr.fortschritt(z, leistung());
+    if (!f.nachschreiben) return speichern((d) => (d.korrektur.abgeschlossen = true), "Korrektur abgeschlossen", () => (location.hash = "#/korrekturen"));
+    const popup = oeffnePopup({ kicker: leistung().titel, titel: "Korrektur abschließen" });
+    popup.koerper.append(h("p", {}, `${f.nachschreiben === 1 ? "1 Person muss" : `${f.nachschreiben} Personen müssen`} noch nachschreiben.`), h("p", { class: "klein leise" }, "Die Korrektur bleibt dann mit dem Hinweis „nachschreiben offen“ in der Übersicht sichtbar, bis du sie ganz abschließt."));
+    anhaengen(
+      popup.fuss,
+      knopfHaupt("Abschließen, Nachschreiber offen lassen", () => (popup.schliessen(), speichern((d) => (d.korrektur.abgeschlossen = "nachschreiben"), "Abgeschlossen – nachschreiben offen"))),
+      textlink("Ganz abschließen", () => (popup.schliessen(), speichern((d) => (d.korrektur.abgeschlossen = true), "Korrektur abgeschlossen", () => (location.hash = "#/korrekturen"))), { pfeil: false }),
+      textlink("Abbrechen", () => popup.schliessen(), { pfeil: false, klasse: "textlink-leise" })
+    );
+  }
+
+  function korrekturEntfernen() {
+    const popup = oeffnePopup({ kicker: leistung().titel, titel: "Korrektur entfernen?" });
+    popup.koerper.append(h("p", {}, "Korrekturstände, Aufgabenpunkte, Notenschlüssel und Rückgabetermin werden entfernt. Die Leistung und alle Noten bleiben in der Notenverwaltung."), h("p", { class: "klein leise" }, "Vorher wird automatisch ein Sicherungspunkt angelegt."));
+    const kn = knopfHaupt("Korrektur entfernen", async () => {
+      kn.disabled = true;
+      try {
+        await tresor.sicherungspunktAnlegen("Vor dem Löschen einer Korrektur");
+        await tresor.aendern((d) => {
+          m.pruefeBeschreibbar(d, k.schuljahr);
+          const l = d.leistungen.find((x) => x.id === id);
+          delete l.korrektur;
+          for (const e of Object.values(l.eintraege || {})) {
+            if (!e.korrektur) continue;
+            // „nachgeschrieben“ bleibt als Vermerk erhalten, alles andere entfällt
+            if (e.korrektur.nachgeschrieben) e.korrektur = { nachgeschrieben: true };
+            else delete e.korrektur;
+          }
+        });
+      } catch (f) {
+        protokolliere("Korrektur entfernen", f);
+        kn.disabled = false;
+        return meldung("Das hat nicht geklappt.", { fehler: true });
+      }
+      popup.schliessen();
+      meldung("Korrektur entfernt – die Noten bleiben.");
+      location.hash = "#/korrekturen";
+    }, { symbolName: "loeschen" });
+    kn.classList.add("knopf-warnung");
+    anhaengen(popup.fuss, kn, textlink("Abbrechen", () => popup.schliessen(), { pfeil: false, klasse: "textlink-leise" }));
+  }
+
+  // ---------- Liste links ----------
+  function standZeichen(st, nachgeschrieben = false) {
+    const s = korr.STAENDE[st];
+    return h("span", { class: `kt-stand kt-${st}`, title: s.name + (nachgeschrieben ? " (nachgeschrieben)" : ""), "aria-label": s.name }, st === "offen" || st === "angefangen" ? h("span", { class: "kt-kreis" }) : s.zeichen);
+  }
+
+  function zeichneListe() {
+    const z = tresor.daten();
+    const l = leistung();
+    const personen = korr.reihenfolge(z, l, wahl.sortierung);
+    if (!wahl.person || !personen.some((p) => p.id === wahl.person)) wahl.person = (personen.find((p) => ["offen", "angefangen"].includes(korr.stand(eintrag(p.id)))) || personen[0] || {}).id || null;
+    const zeilen = personen.map((p) => {
+      const e = eintrag(p.id);
+      const st = korr.stand(e);
+      const nachgeschrieben = !!(e.korrektur && e.korrektur.nachgeschrieben && st === "korrigiert");
+      return h(
+        "li",
+        { class: "kt-zeile" + (p.id === wahl.person ? " gewaehlt" : ""), "data-person": p.id, "data-ablage": wahl.sortierung === "stapel" ? "zeile" : null },
+        wahl.sortierung === "stapel" && !lesen ? h("span", { class: "kt-griff", "data-ziehen": p.id, "aria-label": "Ziehen zum Verschieben", title: "Ziehen zum Verschieben" }, symbol("menue")) : null,
+        h(
+          "button",
+          {
+            type: "button",
+            class: "kt-stand-knopf",
+            disabled: lesen || !["offen", "angefangen"].includes(st),
+            "aria-label": `${p.vorname} ${p.nachname}: ${korr.STAENDE[st].name}${["offen", "angefangen"].includes(st) ? " – antippen zum Umschalten" : ""}`,
+            onclick: () => speichern((d) => n.eintragSetzen(d, p.id, { korrektur: { ...(e.korrektur || {}), angefangen: st === "offen" } }), `${p.vorname}: ${st === "offen" ? "angefangen" : "offen"}`),
+          },
+          standZeichen(st, nachgeschrieben)
+        ),
+        h(
+          "button",
+          { type: "button", class: "kt-name", onclick: () => ((wahl.person = p.id), zeichneListe(), zeichneEingabe(), eingabeBereich.scrollIntoView({ block: "nearest", behavior: "smooth" })) },
+          h("strong", {}, p.nachname),
+          `, ${p.vorname}`,
+          nachgeschrieben ? h("small", { class: "leise" }, " · nachgeschrieben") : null,
+          e.korrektur && e.korrektur.ueberschrieben ? h("small", { class: "leise", title: "Note überschrieben" }, " ✎") : null
+        ),
+        h("span", { class: "kt-note" }, st === "nb" ? "NB" : st === "nachschreiben" ? "nachschr." : notenText(sekII, e.note)),
+        lesen
+          ? null
+          : h(
+              "button",
+              {
+                type: "button",
+                class: "symbolknopf",
+                "aria-label": `Weitere Möglichkeiten: ${p.vorname} ${p.nachname}`,
+                onclick: (ev) =>
+                  aktionsMenue(ev.currentTarget, `${p.vorname} ${p.nachname}`, [
+                    { text: e.nb ? "NB zurücknehmen" : "NB – nicht bewertbar", symbolName: "schliessen", aktion: () => speichern((d) => n.eintragSetzen(d, p.id, { nb: !e.nb, note: null, nachschreiben: null }), `${p.vorname}: ${e.nb ? "NB zurückgenommen" : "NB"}`) },
+                    { text: e.nachschreiben ? "Nachschreiben zurücknehmen" : "fehlt – nachschreiben", symbolName: "uhr", aktion: () => speichern((d) => n.eintragSetzen(d, p.id, { nachschreiben: !e.nachschreiben, note: null, nb: null }), `${p.vorname}: ${e.nachschreiben ? "zurückgenommen" : "nachschreiben"}`) },
+                    { text: "Aus dieser Korrektur herausnehmen", symbolName: "person", aktion: () => speichern((d) => (d.korrektur.ausgenommen = [...new Set([...(d.korrektur.ausgenommen || []), p.id])]), `${p.vorname} herausgenommen`) },
+                  ]),
+              },
+              symbol("mehr")
+            )
+      );
+    });
+    const naechste = naechsteOffene();
+    ersetze(
+      liste,
+      h(
+        "div",
+        { class: "kt-liste-kopf" },
+        chipAuswahl([["alpha", "alphabetisch"], ["stapel", "Stapelreihenfolge"]], wahl.sortierung, (w) => ((wahl.sortierung = w), zeichneListe()), { beschriftung: "Reihenfolge", klasse: "chips-klein" }),
+        naechste ? textlink("Nächste offene", () => waehle(naechste.id), { klasse: "textlink-leise" }) : null
+      ),
+      wahl.sortierung === "stapel" && !lesen ? h("p", { class: "klein leise" }, "Am Griff ziehen, um die Reihenfolge an deinen Papierstapel anzupassen.") : null,
+      personen.length ? h("ul", { class: "kt-liste" }, zeilen) : h("p", { class: "liste-leer" }, "Niemand zu korrigieren.")
+    );
+    if (wahl.sortierung === "stapel" && !lesen) stapelZiehen(liste.querySelector(".kt-liste"));
+  }
+
+  function stapelZiehen(ul) {
+    if (!ul) return;
+    ziehenAktivieren(ul, {
+      greifbar: "[data-ziehen]",
+      beginnen: (el) => ({ pid: el.dataset.ziehen, zeile: el.closest("li") }),
+      bewegen: (daten, x, y, ziel) => {
+        for (const li of ul.querySelectorAll(".ablage-ueber")) li.classList.remove("ablage-ueber");
+        if (ziel && ziel !== daten.zeile) ziel.classList.add("ablage-ueber");
+      },
+      ablegen: (daten, x, y, ziel) => {
+        for (const li of ul.querySelectorAll(".ablage-ueber")) li.classList.remove("ablage-ueber");
+        if (!ziel || ziel === daten.zeile) return;
+        const ids = [...ul.querySelectorAll("li[data-person]")].map((li) => li.dataset.person);
+        const von = ids.indexOf(daten.pid);
+        const nach = ids.indexOf(ziel.dataset.person);
+        ids.splice(von, 1);
+        ids.splice(nach, 0, daten.pid);
+        speichern((d) => (d.korrektur.stapel = ids), "Stapelreihenfolge geändert");
+      },
+    });
+  }
+
+  function naechsteOffene() {
+    const z = tresor.daten();
+    const personen = korr.reihenfolge(z, leistung(), wahl.sortierung);
+    const i = personen.findIndex((p) => p.id === wahl.person);
+    const offen = (p) => ["offen", "angefangen"].includes(korr.stand(eintrag(p.id)));
+    return [...personen.slice(i + 1), ...personen.slice(0, Math.max(0, i))].find(offen) || null;
+  }
+
+  function naechstePerson() {
+    const personen = korr.reihenfolge(tresor.daten(), leistung(), wahl.sortierung);
+    const i = personen.findIndex((p) => p.id === wahl.person);
+    return personen[i + 1] || null;
+  }
+
+  function waehle(pid, { fokus = false } = {}) {
+    wahl.person = pid;
+    zeichneListe();
+    zeichneEingabe();
+    if (fokus) eingabeBereich.querySelector("input.kt-punkte")?.focus();
+  }
+
+  // ---------- Eingabe rechts ----------
+  function zeichneEingabe() {
+    const z = tresor.daten();
+    const l = leistung();
+    const p = wahl.person && m.person(z, wahl.person);
+    if (!p) return ersetze(eingabeBereich, h("p", { class: "liste-leer" }, "Links eine Person wählen."));
+    const e = eintrag(p.id);
+    const st = korr.stand(e);
+    const aufgaben = l.korrektur.aufgabenAn ? l.korrektur.aufgaben || [] : [];
+    const naechste = naechsteOffene();
+    const titel = h(
+      "div",
+      { class: "kt-eingabe-kopf" },
+      h("div", {}, h("span", { class: "kicker" }, korr.STAENDE[st].name + (e.korrektur && e.korrektur.nachgeschrieben && st === "korrigiert" ? " · nachgeschrieben" : "")), h("h2", { class: "kt-person" }, `${p.vorname} ${p.nachname}`)),
+      naechste ? knopfHaupt("Nächste offene", () => waehle(naechste.id, { fokus: true }), { symbolName: "pfeil" }) : null
+    );
+    const sonder = h(
+      "div",
+      { class: "chips chips-klein" },
+      h("button", { type: "button", class: "chip", disabled: lesen, "aria-pressed": String(!!e.nb), onclick: () => speichern((d) => n.eintragSetzen(d, p.id, { nb: !e.nb, note: null, nachschreiben: null }), `${p.vorname}: ${e.nb ? "NB zurückgenommen" : "NB"}`) }, "NB – nicht bewertbar"),
+      h("button", { type: "button", class: "chip", disabled: lesen, "aria-pressed": String(!!e.nachschreiben), onclick: () => speichern((d) => n.eintragSetzen(d, p.id, { nachschreiben: !e.nachschreiben, note: null, nb: null }), `${p.vorname}: ${e.nachschreiben ? "zurückgenommen" : "fehlt – nachschreiben"}`) }, "fehlt – nachschreiben")
+    );
+    const noteWahl = (beschriftung) =>
+      h(
+        "div",
+        { class: "feld" },
+        h("span", { class: "feld-name" }, beschriftung),
+        e.nb
+          ? h("p", { class: "klein leise" }, "Nicht bewertbar – keine Note.")
+          : notenAuswahl(sekII, e.note ?? null, (w) => speichern((d) => korr.noteSetzen(d, p.id, w), `${p.vorname}: ${w === null ? "Note entfernt" : notenText(sekII, w)}`), { gesperrt: lesen })
+      );
+
+    if (!aufgaben.length) {
+      ersetze(
+        eingabeBereich,
+        titel,
+        l.korrektur.aufgabenAn ? hinweis("Noch keine Aufgaben festgelegt. Über „…“ oben → „Aufgaben und Notenschlüssel“.", { art: "hinweis-butter" }) : null,
+        noteWahl(sekII ? "Punkte (0–15)" : "Note – erst die Ziffer, dann optional + oder −"),
+        sonder
+      );
+      return;
+    }
+
+    // Mit Aufgabenpunkten: ein großes Zahlenfeld je Aufgabe
+    const ergebnis = h("div", { class: "kt-ergebnis", "aria-live": "polite" });
+    const felder = aufgaben.map((a, i) => {
+      const wert = ((e.korrektur || {}).punkte || {})[a.id];
+      const input = h("input", { type: "text", inputmode: "decimal", enterkeyhint: "next", class: "kt-punkte", "aria-label": `Aufgabe ${a.name}, höchstens ${komma(a.max)} Punkte`, disabled: lesen || e.nb || e.nachschreiben, autocomplete: "off" });
+      input.value = wert === undefined ? "" : komma(wert, 2);
+      const sichern = () => {
+        const text = input.value.trim().replace(",", ".");
+        const alt = ((eintrag(p.id).korrektur || {}).punkte || {})[a.id];
+        const neu = text === "" ? null : Number(text);
+        if (neu !== null && (Number.isNaN(neu) || neu < 0 || neu > Number(a.max) || Math.round(neu * 2) !== neu * 2)) {
+          meldung(`Bitte 0 bis ${komma(a.max)} Punkte eingeben (halbe Punkte erlaubt).`, { fehler: true });
+          input.value = alt === undefined ? "" : komma(alt, 2);
+          return;
+        }
+        if ((alt === undefined && neu === null) || alt === neu) return;
+        speichern((d) => korr.punkteSetzen(d, p.id, a.id, neu, sekII), `${p.vorname}: ${a.name} ${neu === null ? "leer" : komma(neu, 2) + " P."}`, () => {
+          // Neu zeichnen, ohne den Fokus im gerade benutzten Feld zu verlieren
+          const fokus = [...eingabeBereich.querySelectorAll("input.kt-punkte")].indexOf(document.activeElement);
+          zeichneKopf();
+          zeichneListe();
+          zeichneEingabe();
+          zeichneUnten();
+          if (fokus >= 0) eingabeBereich.querySelectorAll("input.kt-punkte")[fokus]?.focus({ preventScroll: true });
+        });
+      };
+      input.addEventListener("change", sichern);
+      input.addEventListener("keydown", (ev) => {
+        if (ev.key !== "Enter") return;
+        ev.preventDefault();
+        input.blur();
+        const weiter = felder[i + 1];
+        if (weiter) weiter.querySelector("input").focus();
+        else {
+          const nachste = naechstePerson();
+          if (nachste) setTimeout(() => waehle(nachste.id, { fokus: true }), 50);
+        }
+      });
+      return h("label", { class: "kt-aufgabe" }, h("span", { class: "kt-aufgabe-name" }, a.name), input, h("span", { class: "kt-aufgabe-max leise" }, `/ ${komma(a.max)}`));
+    });
+
+    function zeigeErgebnis() {
+      const ek = eintrag(p.id);
+      const b = korr.berechnung(leistung().korrektur, sekII, ek.korrektur);
+      const ueb = ek.korrektur && ek.korrektur.ueberschrieben;
+      ersetze(
+        ergebnis,
+        h("p", { class: "kt-summe" }, `Summe ${komma(b.summe, 2)} von ${komma(b.max, 2)}`, b.prozent !== null ? ` · ${komma(b.prozent)} %` : "", b.note !== null ? h("strong", {}, ` · Note laut Schlüssel: ${notenText(sekII, b.note)}`) : h("span", { class: "leise" }, ` · noch ${b.max ? aufgaben.length - b.ausgefuellt : 0} Aufgabe(n) offen`)),
+        ueb ? h("p", { class: "klein" }, `✎ Überschrieben: ${notenText(sekII, ek.note)} (berechnet ${notenText(sekII, b.note) || "–"}) `, lesen ? null : textlink("Überschreibung entfernen", () => speichern((d) => korr.ueberschreibungEntfernen(d, p.id), `${p.vorname}: berechnete Note gilt`), { pfeil: false, klasse: "textlink-leise" })) : null
+      );
+    }
+    zeigeErgebnis();
+    ersetze(
+      eingabeBereich,
+      titel,
+      e.nb || e.nachschreiben ? h("p", { class: "klein leise" }, e.nb ? "Nicht bewertbar." : "Fehlt – nachschreiben. Nimm „nachschreiben“ zurück, um Punkte einzutragen; eine Note setzt „nachgeschrieben“.") : null,
+      h("div", { class: "kt-aufgaben" }, felder),
+      ergebnis,
+      h("details", { class: "kt-ueberschreiben" }, h("summary", {}, "Note überschreiben (z. B. Darstellungsleistung)"), noteWahl("Note von Hand – die berechnete bleibt sichtbar")),
+      sonder
+    );
+  }
+
+  // ---------- Unten: Hinweise, ausgenommene Personen, Ergebnis ----------
+  function zeichneUnten() {
+    const z = tresor.daten();
+    const l = leistung();
+    const t = korr.teilnehmer(z, l);
+    const f = korr.fortschritt(z, l);
+    ersetze(
+      hinweise,
+      t.belegungFehlt.length ? hinweis(`Belegung fehlt – bitte im Kurs festlegen: ${t.belegungFehlt.map((p) => m.anzeigeName(p)).join(", ")}. Sie werden erst mitgezählt, wenn die Belegung gesetzt ist.`, { art: "hinweis-butter" }) : null,
+      l.korrektur.abgeschlossen === "nachschreiben" ? hinweis(`Abgeschlossen – ${f.nachschreiben} nachschreiben offen.`, { art: "hinweis-butter" }) : null
+    );
+    const s = n.notenspiegel(z, l);
+    const drittel = korr.drittelUnterAusreichend(z, l);
+    ersetze(
+      unten,
+      h(
+        "section",
+        { class: "karte" },
+        ueberschrift(f.fertig ? "Alle korrigiert" : "Zwischenstand", "Notenspiegel", "h2"),
+        h("div", { class: "notenspiegel" }, s.reihen.map(([r, a]) => h("div", { class: "ns-spalte" }, h("span", { class: "ns-balken", style: `height:${s.anzahl ? Math.max(4, (a / s.anzahl) * 120) : 4}px` }), h("strong", {}, String(a)), h("small", {}, sekII ? r + " P." : r)))),
+        h("p", {}, s.durchschnitt === null ? "Noch keine Noten." : `Durchschnitt: ${sekII ? komma(s.durchschnitt) + " P." : komma(s.durchschnitt, 2)} · ${s.anzahl} Noten`),
+        drittel ? hinweis("Mehr als ein Drittel unter „ausreichend“ – bitte prüfen, ob die Schulleitung informiert bzw. um Genehmigung gebeten werden muss.", { art: "hinweis-butter" }) : null,
+        f.fertig && !l.korrektur.abgeschlossen && !lesen ? h("div", { class: "aktionen" }, knopfHaupt("Korrektur abschließen", () => abschliessen(), { symbolName: "haken" })) : null
+      ),
+      t.ausgenommen.length
+        ? h(
+            "section",
+            { class: "karte" },
+            ueberschrift("Nicht in dieser Korrektur", "Herausgenommen", "h2"),
+            h(
+              "ul",
+              { class: "liste" },
+              t.ausgenommen.map((p) => h("li", {}, h("span", {}, m.listenName(p)), lesen ? null : textlink("wieder aufnehmen", () => speichern((d) => (d.korrektur.ausgenommen = (d.korrektur.ausgenommen || []).filter((x) => x !== p.id)), `${p.vorname} wieder aufgenommen`), { pfeil: false, klasse: "textlink-leise" })))
+            )
+          )
+        : null,
+      sekII && t.muendlich.length ? h("p", { class: "klein leise" }, `Belegung „Mündlich“ (schreiben keine Klausur): ${t.muendlich.length}`) : null
+    );
+  }
+
+  alles();
+}
+
+// =====================================================================
+// Aufgaben und Notenschlüssel
+// =====================================================================
+export function aufgabenPopup(id, danach) {
+  const z = tresor.daten();
+  const l = z.leistungen.find((x) => x.id === id);
+  const k = m.kurs(z, l.kurs);
+  const sekII = m.istSekII(k);
+  const entwurf = structuredClone(l.korrektur);
+  entwurf.aufgaben = entwurf.aufgaben || [];
+  const popup = oeffnePopup({ kicker: l.titel, titel: "Aufgaben und Notenschlüssel", breit: true });
+  const bereich = h("div", { class: "formular" });
+  const zahl = (wert, setzen, attr = {}) => {
+    const el = h("input", { type: "text", inputmode: "decimal", class: "kt-zahl", ...attr });
+    el.value = wert === undefined || wert === null ? "" : komma(wert, 2);
+    el.addEventListener("change", () => {
+      const w = Number(el.value.replace(",", "."));
+      if (!Number.isNaN(w)) setzen(w);
+      zeichne();
+    });
+    return el;
+  };
+  function zeichne() {
+    const summe = korr.maxPunkte(entwurf);
+    const schl = [...entwurf.schluessel].sort((a, b) => b.ab - a.ab);
+    ersetze(
+      bereich,
+      h("h3", { class: "kt-unter" }, "Aufgaben"),
+      entwurf.aufgaben.length
+        ? h(
+            "div",
+            { class: "kt-aufgaben-bearbeiten" },
+            entwurf.aufgaben.map((a, i) =>
+              h(
+                "div",
+                { class: "kt-aufgabe-zeile" },
+                (() => {
+                  const name = h("input", { type: "text", maxlength: "20", "aria-label": "Name der Aufgabe", placeholder: `Aufgabe ${i + 1}` });
+                  name.value = a.name;
+                  name.addEventListener("input", () => (a.name = name.value));
+                  return name;
+                })(),
+                zahl(a.max, (w) => (a.max = Math.max(0.5, Math.round(w * 2) / 2)), { "aria-label": `Höchstpunkte ${a.name}` }),
+                h("span", { class: "leise" }, "P."),
+                h("button", { type: "button", class: "symbolknopf", "aria-label": `Aufgabe ${a.name} entfernen`, onclick: () => (entwurf.aufgaben.splice(i, 1), zeichne()) }, symbol("schliessen"))
+              )
+            )
+          )
+        : h("p", { class: "klein leise" }, "Noch keine Aufgaben."),
+      h(
+        "div",
+        { class: "aktionen" },
+        textlink("Aufgabe hinzufügen", () => (entwurf.aufgaben.push({ id: m.neueId(), name: String(entwurf.aufgaben.length + 1), max: 10 }), zeichne()), { symbolName: "hinzufuegen", pfeil: false }),
+        h("strong", {}, `Summe: ${komma(summe, 2)} Punkte`)
+      ),
+      h("h3", { class: "kt-unter" }, sekII ? "Notenschlüssel (Notenpunkte ab … %)" : "Notenschlüssel (Note ab … %)"),
+      h(
+        "div",
+        { class: "kt-schluessel" },
+        schl.map((s) =>
+          h(
+            "label",
+            { class: "kt-schluessel-zeile" },
+            h("span", { class: "kt-schluessel-note" }, sekII ? `${s.note} P.` : `Note ${s.note}`),
+            s.ab === 0 && s === schl[schl.length - 1] ? h("span", { class: "leise" }, "darunter") : [h("span", { class: "leise" }, "ab"), zahl(s.ab, (w) => (s.ab = Math.max(0, Math.min(100, w))), { "aria-label": `Prozent für ${s.note}` }), h("span", { class: "leise" }, "%")],
+            summe ? h("small", { class: "leise" }, ` ≙ ${komma((s.ab / 100) * summe, 1)} P.`) : null
+          )
+        )
+      ),
+      sekII ? null : schalter("Tendenzen (+ / −)", entwurf.tendenzen, (an) => ((entwurf.tendenzen = an), zeichne()), { hilfe: "Jede Notenspanne wird in drei gleich große Teile geteilt: +, glatt, −." }),
+      h(
+        "div",
+        { class: "aktionen" },
+        textlink("Vorschlag laden", () => ((entwurf.schluessel = structuredClone(sekII ? korr.SCHLUESSEL_SEK2 : korr.SCHLUESSEL_SEK1)), zeichne()), { pfeil: false, klasse: "textlink-leise" }),
+        textlink("Meine Vorlage laden", () => {
+          const v = korr.vorlageVon(tresor.daten(), sekII);
+          entwurf.schluessel = structuredClone(v.schluessel);
+          if (!sekII) entwurf.tendenzen = !!v.tendenzen;
+          zeichne();
+        }, { pfeil: false, klasse: "textlink-leise" }),
+        textlink(`Als meine Vorlage (${sekII ? "Sek II" : "Sek I"}) speichern`, async () => {
+          await tresor.aendern((d) => {
+            d.einstellungen.korrektur = { vorlageSekI: null, vorlageSekII: null, ...(d.einstellungen.korrektur || {}) };
+            d.einstellungen.korrektur[sekII ? "vorlageSekII" : "vorlageSekI"] = { schluessel: structuredClone(entwurf.schluessel), tendenzen: !!entwurf.tendenzen };
+          });
+          meldung("Als Vorlage gespeichert – gilt für neue Korrekturen.");
+        }, { pfeil: false, klasse: "textlink-leise" })
+      )
+    );
+  }
+  zeichne();
+  popup.koerper.append(bereich);
+
+  async function uebernehmen(neuRechnen) {
+    try {
+      if (neuRechnen) await tresor.sicherungspunktAnlegen("Vor dem Neuberechnen einer Korrektur");
+      await notenAendern((d) => {
+        m.pruefeBeschreibbar(d, k.schuljahr);
+        const x = d.leistungen.find((y) => y.id === id);
+        x.korrektur = { ...x.korrektur, aufgabenAn: true, aufgaben: entwurf.aufgaben.filter((a) => Number(a.max) > 0).map((a, i) => ({ ...a, name: a.name.trim() || String(i + 1) })), schluessel: entwurf.schluessel, tendenzen: !sekII && !!entwurf.tendenzen };
+        // Berechnete Noten aktualisieren; Noten ändern sich nur, wenn du „Neu berechnen“ bestätigt hast
+        // (ohne Rückfrage gibt es keine betroffene Note). Überschriebene Noten bleiben immer.
+        korr.neuBerechnen(x, sekII);
+      }, neuRechnen ? "Notenschlüssel geändert – Noten neu berechnet" : "Aufgaben und Notenschlüssel gespeichert", danach);
+    } catch (f) {
+      protokolliere("Notenschlüssel", f);
+      meldung("Das hat nicht geklappt.", { fehler: true });
+    }
+  }
+
+  anhaengen(
+    popup.fuss,
+    knopfHaupt("Speichern", () => {
+      const betroffen = korr.neuberechnungBetrifft(l, sekII, { ...l.korrektur, aufgaben: entwurf.aufgaben, schluessel: entwurf.schluessel, tendenzen: entwurf.tendenzen });
+      popup.schliessen();
+      if (!betroffen) return uebernehmen(false);
+      const frage = oeffnePopup({ kicker: l.titel, titel: "Noten neu berechnen?" });
+      frage.koerper.append(h("p", {}, `${betroffen === 1 ? "Bei 1 Person ändert" : `Bei ${betroffen} Personen ändert`} sich die Note laut neuem Schlüssel. Überschriebene Noten bleiben unverändert.`), h("p", { class: "klein leise" }, "Vorher wird automatisch ein Sicherungspunkt angelegt."));
+      anhaengen(
+        frage.fuss,
+        knopfHaupt("Neu berechnen", () => (frage.schliessen(), uebernehmen(true))),
+        textlink("Abbrechen (nichts ändern)", () => frage.schliessen(), { pfeil: false, klasse: "textlink-leise" })
+      );
+    }),
+    textlink("Abbrechen", () => popup.schliessen(), { pfeil: false, klasse: "textlink-leise" })
+  );
+}
+
+// =====================================================================
+// Ergebnisse als PDF (Druckansicht, DIN A4 hoch)
+// =====================================================================
+function ergebnisseDrucken(id) {
+  let mitNamen = true;
+  const popup = oeffnePopup({ kicker: "Export", titel: "Ergebnisse als PDF" });
+  anhaengen(
+    popup.koerper,
+    hinweis("Die PDF-Datei enthält Noten und ist nicht verschlüsselt. Speichere sie nur an einem sicheren Ort.", { art: "hinweis-warm" }),
+    chipAuswahl([[true, "mit Namen"], [false, "ohne Namen (nur Notenspiegel und Durchschnitt)"]], true, (w) => (mitNamen = w), { klasse: "chips-klein" }),
+    h("p", { class: "klein leise" }, "Im nächsten Schritt öffnet sich das Drucken-Fenster. Mac: unten links „PDF“ → „Als PDF sichern“. iPad: im Drucken-Fenster oben auf das Teilen-Symbol tippen → „In Dateien sichern“.")
+  );
+  anhaengen(
+    popup.fuss,
+    knopfHaupt("PDF erstellen", () => (popup.schliessen(), drucken(id, mitNamen)), { symbolName: "datei" }),
+    textlink("Abbrechen", () => popup.schliessen(), { pfeil: false, klasse: "textlink-leise" })
+  );
+}
+
+function drucken(id, mitNamen) {
+  const z = tresor.daten();
+  const l = z.leistungen.find((x) => x.id === id);
+  const k = m.kurs(z, l.kurs);
+  const sekII = m.istSekII(k);
+  const s = n.notenspiegel(z, l);
+  const aufgaben = l.korrektur.aufgabenAn ? l.korrektur.aufgaben || [] : [];
+  const personen = korr.teilnehmer(z, l).liste;
+  const ergebnisText = (e) => {
+    const st = korr.stand(e);
+    if (st === "nb") return "NB";
+    if (st === "nachschreiben") return "nachschreiben";
+    if (st === "korrigiert") return notenText(sekII, e.note) + (e.korrektur && e.korrektur.ueberschrieben ? " ✎" : "");
+    return "–";
+  };
+  const bereich = h(
+    "div",
+    { id: "druckbereich", class: "kt-druck" },
+    h("header", { class: "druck-kopf" }, h("div", { class: "titel" }, l.titel), h("div", { class: "druck-angaben" }, `${k.name} · geschrieben am ${m.datumDeutsch(l.datum)} · erstellt am ${datumKurz(jetzt())}`)),
+    h("h3", {}, "Notenspiegel"),
+    h("table", { class: "druck-tabelle schmal" }, h("thead", {}, h("tr", {}, s.reihen.map(([r]) => h("th", {}, sekII ? `${r} P.` : r)))), h("tbody", {}, h("tr", {}, s.reihen.map(([, a]) => h("td", {}, String(a)))))),
+    h("p", {}, s.durchschnitt === null ? "Noch keine Noten." : `Durchschnitt: ${sekII ? komma(s.durchschnitt) + " Punkte" : komma(s.durchschnitt, 2)} · ${s.anzahl} Noten`),
+    mitNamen
+      ? h(
+          "table",
+          { class: "druck-tabelle" },
+          h("thead", {}, h("tr", {}, h("th", {}, "Name"), aufgaben.map((a) => h("th", {}, `${a.name} (${komma(a.max)})`)), aufgaben.length ? h("th", {}, `Summe (${komma(korr.maxPunkte(l.korrektur))})`) : null, h("th", {}, sekII ? "Punkte" : "Note"))),
+          h(
+            "tbody",
+            {},
+            personen.map((p) => {
+              const e = (l.eintraege || {})[p.id] || {};
+              const pk = (e.korrektur && e.korrektur.punkte) || {};
+              const b = korr.berechnung(l.korrektur, sekII, e.korrektur);
+              return h("tr", {}, h("td", {}, `${p.nachname}, ${p.vorname}`), aufgaben.map((a) => h("td", {}, pk[a.id] === undefined ? "" : komma(pk[a.id], 2))), aufgaben.length ? h("td", {}, b.ausgefuellt ? komma(b.summe, 2) : "") : null, h("td", {}, ergebnisText(e)));
+            })
+          )
+        )
+      : null,
+    h("p", { class: "druck-fuss" }, mitNamen ? "✎ = von der Lehrkraft überschrieben · NB = nicht bewertbar" : "Ohne Namen – nur Notenspiegel und Durchschnitt.")
+  );
+  document.getElementById("druckbereich")?.remove();
+  document.body.append(bereich);
+  const hoch = h("link", { rel: "stylesheet", href: "css/druck-hoch.css", id: "druck-hoch" });
+  document.getElementById("druck-hoch")?.remove();
+  document.head.append(hoch);
+  document.documentElement.classList.add("druck-aktiv");
+  const aufraeumen = () => {
+    document.documentElement.classList.remove("druck-aktiv");
+    bereich.remove();
+    hoch.remove();
+    window.removeEventListener("afterprint", aufraeumen);
+  };
+  window.addEventListener("afterprint", aufraeumen);
+  let gedruckt = false;
+  const los = () => {
+    if (gedruckt) return;
+    gedruckt = true;
+    setTimeout(() => window.print(), 60);
+  };
+  hoch.addEventListener("load", los);
+  setTimeout(los, 600);
+}

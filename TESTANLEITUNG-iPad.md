@@ -183,6 +183,22 @@ Voraussetzung: iPadOS 18 oder neuer, Touch ID oder Face ID ist in den iPad-Einst
 - [ ] 106. Einstellungen → Beobachtungen: Bibliothek bearbeiten (hinzufügen, umbenennen mit Hinweis „Wird auch bei … früheren Beobachtungen geändert“, verschieben, ausblenden; verwendete Einträge haben kein „Löschen“), Schwelle, Name für den PDF-Kopf, Unterschriftszeilen, „Häufig“ automatisch oder fest.
 - [ ] 107. Noten eines Kurses vor und nach dem Erfassen von Beobachtungen vergleichen: unverändert.
 
+## X. Korrekturtracker (Version 0.7.0)
+
+- [ ] 108. Seitenleiste → Korrekturen → „Korrektur“: Kurs, vorhandene Arbeit wählen oder „＋ neu anlegen“, Rückgabe, Aufgabenpunkte ja/nein. Eine neu angelegte Arbeit steht sofort in der Notentabelle.
+- [ ] 109. Notentabelle → Spaltenkopf einer Klassenarbeit/Klausur → „Als Korrektur verfolgen“. Danach zeigt der Spaltenkopf ein kleines Korrektur-Symbol mit „14/27“.
+- [ ] 110. Sek-II-Kurs: In der Liste stehen nur LK1, LK2, AB3, AB4, Schriftlich. „Mündlich“ fehlt; ohne Belegung erscheint „Belegung fehlt – bitte im Kurs festlegen“.
+- [ ] 111. Kreis antippen: offen ↔ angefangen. Note eintragen → Haken. Note entfernen → halber Kreis. „…“ → NB, fehlt – nachschreiben, herausnehmen (unten „wieder aufnehmen“).
+- [ ] 112. Für einen Nachschreiber eine Note eintragen → korrigiert mit „nachgeschrieben“.
+- [ ] 113. Eine Note im Tracker eintragen → Notentabelle zeigt sie sofort. Eine Note in der Tabelle ändern → Tracker zeigt sie sofort.
+- [ ] 114. „Stapelreihenfolge“: am Griff ziehen. „Nächste offene“ springt zur nächsten offenen Person.
+- [ ] 115. Mit Aufgabenpunkten: Aufgaben und Notenschlüssel festlegen (Vorschlag, Tendenzen, „Als meine Vorlage speichern“). Große Zahlenfelder mit Ziffernblock, halbe Punkte mit Komma, „Weiter“ springt zur nächsten Aufgabe bzw. Person. Summe, Prozent, Note laut Schlüssel.
+- [ ] 116. „Note überschreiben“ → ✎, die berechnete bleibt sichtbar. Schlüssel ändern → Rückfrage „Noten neu berechnen?“; überschriebene Noten bleiben.
+- [ ] 117. Kopf: „14 von 27 korrigiert …“, Balken, Rückgabe „noch … Tage“, „ca. … pro Tag“ (Ferien zählen nicht). Nach der letzten Note: Notenspiegel, Durchschnitt, ggf. Drittel-Hinweis.
+- [ ] 118. „Korrektur abschließen“ mit offenem Nachschreiber: bleibt mit „nachschreiben offen“ sichtbar. „Wieder öffnen“ über „…“.
+- [ ] 119. Übersicht nach Rückgabetermin, „überfällig“ ohne rote Farbe, „Abgeschlossen“ zugeklappt, Reiter „Nachschreiben“. Startseite: Karte „Korrekturen“.
+- [ ] 120. „…“ → Ergebnisse als PDF, mit und ohne Namen (DIN A4 hoch).
+
 ## Nach dem Test
 
 Wenn du die Test-Einrichtung löschen und mit echten Daten neu beginnen willst: App-Symbol lange drücken → „App entfernen“. Dabei werden alle Daten **dieser** App gelöscht. Den Passkey „Noten-App“ kannst du unter Einstellungen → Passwörter löschen.

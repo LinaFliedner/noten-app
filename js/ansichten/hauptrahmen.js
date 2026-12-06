@@ -19,6 +19,7 @@ import { zeigeVerlauf } from "./verlauf.js";
 import { zeigeNoten, zeigeSchnelleingabe } from "./noten.js";
 import { zeigeBeobachtungen } from "./beobachtungen.js";
 import { zeigeFeedback } from "./feedback.js";
+import { zeigeKorrekturen } from "./korrekturen.js";
 import { editorOffen, editorAbmelden, darfVerlassen } from "../funktionen/entwurf.js";
 import { registriereZeichnen } from "../kern/seite.js";
 import { schuljahrKasten, archivBand, beiSchuljahrWechsel } from "./schuljahrwahl.js";
@@ -32,7 +33,7 @@ export const BEREICHE = [
   { id: "schnellbewertung", name: "Schnellbewertung", ansicht: zeigeSchnellbewertung },
   { id: "noten", name: "Noten", ansicht: zeigeNoten },
   { id: "beobachtungen", name: "Beobachtungen", ansicht: zeigeBeobachtungen },
-  { id: "korrekturen", name: "Korrekturen" },
+  { id: "korrekturen", name: "Korrekturen", ansicht: zeigeKorrekturen },
   { id: "einstellungen", name: "Einstellungen", ansicht: zeigeEinstellungen },
 ];
 // Seiten ohne eigenen Eintrag in der Seitenleiste

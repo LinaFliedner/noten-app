@@ -1438,3 +1438,57 @@ html.zieht, html.zieht * { cursor: grabbing !important; user-select: none; -webk
 .bo-tabelle .bo-kopf { hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; }
 .bo-zahl { align-items: baseline; }
 .bo-zeichen.bo-entwicklung { font-size: 0.85em; transform: none; }
+
+/* ===================== Korrekturtracker (Auftrag 7) ===================== */
+.kt-balken { display: block; height: 6px; border-radius: 3px; background: rgba(0, 0, 0, 0.08); overflow: hidden; margin: var(--a2) 0; }
+.kt-balken-fuellung { display: block; height: 100%; background: currentColor; opacity: 0.55; border-radius: 3px; }
+.kt-karte .kt-balken { width: 100%; }
+.kt-stand-text { font-weight: 600; margin: var(--a2) 0 0; }
+.kt-inline { margin-left: var(--a2); }
+.kt-start { display: flex; flex-direction: column; gap: var(--a2); }
+.kt-karte-klein { min-height: 0; padding: var(--a3); }
+.kt-karte-klein .kurs-karte-name { font-size: 16px; }
+/* Liste links, Eingabe rechts (iPad quer); hochkant untereinander */
+.kt-raster { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: var(--a4); align-items: start; }
+@media (max-width: 900px), (orientation: portrait) { .kt-raster { grid-template-columns: 1fr; } }
+.kt-eingabe { position: sticky; top: var(--a3); }
+.kt-liste-kopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--a2); margin-bottom: var(--a2); }
+.kt-liste { list-style: none; margin: 0; padding: 0; }
+.kt-zeile { display: flex; align-items: center; gap: var(--a2); min-height: 48px; border-bottom: 1px dashed var(--kante); }
+.kt-zeile.gewaehlt { background: var(--butter); border-radius: var(--radius-klein); }
+.kt-zeile.ablage-ueber { box-shadow: inset 0 3px 0 var(--text); }
+.kt-zeile.wird-gezogen { opacity: 0.4; }
+.kt-griff { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 44px; color: var(--text-sehr-leise); cursor: grab; touch-action: none; }
+.kt-griff .symbol { width: 18px; height: 18px; }
+.kt-stand-knopf { width: 44px; height: 44px; border: none; background: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text); padding: 0; }
+.kt-stand-knopf:disabled { cursor: default; color: var(--text); opacity: 1; }
+.kt-stand { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; font-size: 13px; font-weight: 700; }
+.kt-kreis { width: 18px; height: 18px; border: 2px solid var(--text); border-radius: 50%; display: inline-block; box-sizing: border-box; }
+.kt-angefangen .kt-kreis { background: linear-gradient(90deg, var(--text) 50%, transparent 50%); }
+.kt-korrigiert { font-size: 17px; }
+.kt-nachschreiben { font-size: 18px; font-weight: 400; }
+.kt-nb { font-size: 11px; border: 1.5px solid var(--text); border-radius: 4px; padding: 0 3px; height: 18px; }
+.kt-name { flex: 1; text-align: left; border: none; background: none; font: inherit; color: inherit; min-height: 44px; cursor: pointer; padding: 0; }
+.kt-note { min-width: 64px; text-align: right; font-weight: 600; white-space: nowrap; }
+.kt-eingabe-kopf { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--a3); margin-bottom: var(--a3); }
+.kt-person { margin: 2px 0 0; font-size: 22px; }
+.kt-aufgaben { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: var(--a3); margin-bottom: var(--a3); }
+.kt-aufgabe { display: flex; flex-direction: column; gap: 4px; }
+.kt-aufgabe-name { font-weight: 600; font-size: var(--groesse-klein); }
+.kt-aufgabe .kt-punkte { font-size: 26px; height: 56px; text-align: center; border-radius: var(--radius-klein); }
+.kt-aufgabe-max { font-size: var(--groesse-klein); }
+.kt-summe { font-size: 16px; margin: 0 0 var(--a2); }
+.kt-ueberschreiben { margin: var(--a3) 0; }
+.kt-ueberschreiben summary { cursor: pointer; min-height: 40px; line-height: 40px; color: var(--text-leise); font-weight: 600; }
+.kt-unter { margin: var(--a3) 0 var(--a2); font-size: 15px; }
+.kt-aufgabe-zeile { display: flex; align-items: center; gap: var(--a2); margin-bottom: var(--a2); }
+.kt-aufgabe-zeile input[type="text"]:first-child { flex: 1; min-width: 80px; }
+.kt-zahl { width: 84px; text-align: center; }
+.kt-schluessel { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--a1) var(--a4); }
+.kt-schluessel-zeile { display: flex; align-items: center; gap: var(--a2); min-height: 44px; }
+.kt-schluessel-note { min-width: 64px; font-weight: 600; }
+.nt-korrektur { display: inline-flex; align-items: center; gap: 2px; margin-top: 2px; }
+.nt-korrektur .symbol { width: 12px; height: 12px; }
+.kt-aufgabe-zeile input.kt-zahl, .kt-schluessel input.kt-zahl { width: 84px; flex: none; }
+.kt-schluessel-zeile small { white-space: nowrap; }
+.kt-schluessel-zeile { flex-wrap: nowrap; }

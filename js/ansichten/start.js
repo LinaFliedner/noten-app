@@ -12,6 +12,8 @@ import * as tresor from "../speicher/tresor.js";
 import * as m from "../speicher/modell.js";
 import { stundenAm } from "../speicher/unterricht.js";
 import { wochensicherungFaellig, wochensicherungText } from "../funktionen/wochensicherung.js";
+import * as korr from "../speicher/korrekturen.js";
+import { korrekturKarte } from "./korrekturen.js";
 
 export async function zeigeStart(ziel) {
   const heute = jetzt();
@@ -32,6 +34,7 @@ export async function zeigeStart(ziel) {
       { class: "raster" },
       heuteKarte,
       offenKarte(),
+      korrekturenKarte(),
       h(
         "section",
         { class: "karte" + (faellig ? " karte-pastell-butter" : "") },
@@ -137,6 +140,22 @@ function zeichneHeute(karte) {
     }
   }
   ersetze(karte, kopf, inhalt);
+}
+
+/** Karte „Korrekturen“: bis zu 3 dringendste offene Korrekturen – nur, wenn etwas offen ist. */
+function korrekturenKarte() {
+  const z = tresor.daten();
+  const sj = m.aktivesSchuljahr(z);
+  if (!sj) return null;
+  const offen = korr.offeneKorrekturen(z, sj.id);
+  if (!offen.length) return null;
+  return h(
+    "section",
+    { class: "karte" },
+    ueberschrift("Korrekturen", "Auf dem Stapel", "h2"),
+    h("div", { class: "kt-start" }, offen.slice(0, 3).map((l) => korrekturKarte(z, l, { klein: true }))),
+    offen.length > 3 ? h("div", { class: "aktionen" }, textlink(`Alle ${offen.length} Korrekturen`, () => (location.hash = "#/korrekturen"))) : null
+  );
 }
 
 /** Karte „Noch nicht bewertet“ – nur, wenn etwas offen ist. Öffnet das Erinnerungs-Pop-up. */

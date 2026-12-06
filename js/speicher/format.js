@@ -80,13 +80,20 @@
 // einstellungen.beobachtungen { schwelle: 1 | 2 | 3, lehrkraftName, unterschrift: "aus" | "lehrkraft" | "beide",
 //                               haeufig: "auto" | [Kurzbeobachtungs-ids] }
 //
+// Ab Version 8 (Korrekturtracker – keine Kopie, sondern ein Zusatzfach an der schriftlichen Leistung):
+// leistungen[].korrektur   { angelegt, rueckgabe, abgeschlossen, aufgabenAn, aufgaben[{ id, name, max }],
+//                            schluessel[{ note, ab }], tendenzen, stapel[Person-ids], ausgenommen[Person-ids] }
+// leistungen[].eintraege[pid].korrektur  { angefangen, punkte{ <Aufgabe-id>: Zahl }, berechnet, ueberschrieben, nachgeschrieben }
+//                            Die Note bleibt allein in eintraege[pid].note; NB und nachschreiben wie in Version 5.
+// einstellungen.korrektur  { vorlageSekI: { schluessel, tendenzen } | null, vorlageSekII: { schluessel } | null }
+//
 // Eine einzelne Unterrichtsstunde wird eindeutig benannt durch Kurs + Datum + Stunde
 // (siehe stundenKennung() in unterricht.js) – für Auftrag 4.
 // ---------------------------------------------------------------------------
 
 import { STANDARD_EINSTELLUNGEN, startBibliothek } from "./beobachtungsstart.js";
 
-export const FORMAT_VERSION = 7;
+export const FORMAT_VERSION = 8;
 export const STANDARD_SMILEY_PUNKTE = { "1": 14, "2": 11, "3": 8, "4": 5, "5": 2 };
 
 export class FormatFehler extends Error {
@@ -110,6 +117,7 @@ export function neuerZustand(zeitpunkt) {
       leistungDarstellung: "smileys",
       noten: { halbe: "zugunsten", smileyPunkte: { ...STANDARD_SMILEY_PUNKTE } },
       beobachtungen: { ...STANDARD_EINSTELLUNGEN },
+      korrektur: { vorlageSekI: null, vorlageSekII: null },
     },
     beobachtungsBibliothek: startBibliothek(),
     aktivesSchuljahr: null,
@@ -208,6 +216,12 @@ const UMWANDLUNGEN = {
     einstellungen: { ...(z.einstellungen || {}), beobachtungen: { ...STANDARD_EINSTELLUNGEN, ...((z.einstellungen || {}).beobachtungen || {}) } },
     beobachtungsBibliothek: z.beobachtungsBibliothek || startBibliothek(),
   }),
+  // Version 7 → 8: Korrekturtracker. Nur leere Vorlagen für den Notenschlüssel; Leistungen und Noten bleiben unverändert.
+  7: (z) => ({
+    ...z,
+    formatVersion: 8,
+    einstellungen: { ...(z.einstellungen || {}), korrektur: { vorlageSekI: null, vorlageSekII: null, ...((z.einstellungen || {}).korrektur || {}) } },
+  }),
 };
 
 /** Standard-Notenvorlage eines Kurses (Abschnitt 2 von Auftrag 5). */
@@ -246,6 +260,7 @@ export function zusammenfassung(zustand) {
     ["Räume", String((zustand.raeume || []).filter((r) => !r.geloescht).length)],
     ["Sitzpläne", String((zustand.sitzplaene || []).length)],
     ["Einzelleistungen", String((zustand.leistungen || []).length)],
+    ["Korrekturen", String((zustand.leistungen || []).filter((l) => l.korrektur).length)],
     ["Beobachtungen", String(Object.values(zustand.unterricht || {}).reduce((n, jahr) => n + Object.values(jahr).reduce((a, e) => a + Object.values(e.beobachtungen || {}).reduce((c, l) => c + l.length, 0), 0), 0))],
     ["Bewertete Stunden", String(Object.values(zustand.unterricht || {}).reduce((n, jahr) => n + Object.values(jahr).filter((e) => e.eintraege && Object.keys(e.eintraege).length).length, 0))],
     ["Datenformat", `Version ${zustand.formatVersion}`],
