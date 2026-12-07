@@ -78,7 +78,7 @@ const vorschlaege = Object.fromEntries(datei1.kurse.map((k) => {
   return [k.id, v];
 }));
 gleich("Vorschläge nach Name, Fach und Stufe", vorschlaege, { "kurs-tw-8a-en": "k8", "kurs-tw-6c-ma": "k6", "kurs-tw-q1-de": null, "kurs-tw-9b-en": "k9", "kurs-tw-ag": null });
-gleich("Ähnlichste Kursfarbe (#AFC9E0 → Himmel/Blau)", ["himmel", "blau"].includes(tw.aehnlichsteFarbe("#AFC9E0")), true);
+gleich("Kursfarbe: gleicher Wert = gleicher Token, sonst ähnlichster (#AFC9E0 → Blau)", [tw.aehnlichsteFarbe("#b0cdf2"), ["course-05", "course-14", "course-15"].includes(tw.aehnlichsteFarbe("#AFC9E0"))], ["course-05", true]);
 const zuordnung = {
   "kurs-tw-8a-en": { aktion: "verknuepfen", kurs: "k8" },
   "kurs-tw-6c-ma": { aktion: "verknuepfen", kurs: "k6" },

@@ -16,6 +16,7 @@
 // ===================================================================
 import * as m from "./modell.js";
 import * as b from "./bewertung.js";
+import { jetzt } from "../kern/zeit.js";
 
 export const ZEITRAEUME = [
   ["q1", "Q1"],
@@ -300,6 +301,12 @@ export function eintragSetzen(leistung, pid, aenderung) {
       delete neu.korrektur.angefangen;
     }
   }
+  // Zeitpunkt der ersten Note bzw. NB/nachschreiben (Reihenfolge der Sterne in der Sternen-Karte, Auftrag 13).
+  // Bleibt beim Ändern der Note erhalten; ohne Note/NB/nachschreiben entfällt er.
+  const markiert = (x) => (x.note !== undefined && x.note !== null && x.note !== "") || !!x.nb || !!x.nachschreiben;
+  if (markiert(neu)) {
+    if (!markiert(alt) || !alt.benotet) neu.benotet = alt.benotet && markiert(alt) ? alt.benotet : jetzt().toISOString();
+  } else delete neu.benotet;
   if (neu.korrektur && !Object.keys(neu.korrektur).some((k) => neu.korrektur[k] !== undefined && neu.korrektur[k] !== false && !(typeof neu.korrektur[k] === "object" && neu.korrektur[k] && !Object.keys(neu.korrektur[k]).length))) delete neu.korrektur;
   if (Object.keys(neu).length) leistung.eintraege[pid] = neu;
   else delete leistung.eintraege[pid];

@@ -335,20 +335,20 @@ export function vorschlag(z, sj, twKurs, schonVergeben = new Set()) {
   return punkte >= 5 ? bester.id : null;
 }
 
-// Kursfarben der Noten-App (Kante) zum Vergleich mit dem Farbcode aus Teacher Workspace
-const FARBWERTE = { salbei: "#c6ddc8", minze: "#b8e2d2", petrol: "#b5dbe0", himmel: "#c5dbee", blau: "#c6d0ee", lavendel: "#d8cdef", flieder: "#e8c9e3", rose: "#efc4cc", koralle: "#f5c3b5", pfirsich: "#f1cdb9", butter: "#eedf9f", sand: "#e0d5c2" };
-const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-/** Ähnlichste Kursfarbe der Noten-App zu einem Farbcode (#RRGGBB) oder null. */
+/** Token der Noten-App zu einem Farbcode (#RRGGBB): gleicher Wert = gleicher Token, sonst der ähnlichste. */
 export function aehnlichsteFarbe(hex) {
   if (!/^#[0-9a-f]{6}$/i.test(hex || "")) return null;
-  const [r, g, b] = rgb(hex);
+  const wert = hex.toLowerCase();
+  const gleich = Object.entries(m.KURSFARBEN_WERTE).find(([, w]) => w === wert);
+  if (gleich) return gleich[0];
+  const rgb = (x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16));
+  const [r, g, b] = rgb(wert);
   let beste = null;
   let abstand = Infinity;
-  for (const [name, wert] of Object.entries(FARBWERTE)) {
-    const [r2, g2, b2] = rgb(wert);
-    // Sättigung angleichen: Teacher-Workspace-Farben sind oft kräftiger als die zarten Kursfarben
+  for (const [token, w] of Object.entries(m.KURSFARBEN_WERTE)) {
+    const [r2, g2, b2] = rgb(w);
     const d = (r - r2) ** 2 * 0.3 + (g - g2) ** 2 * 0.59 + (b - b2) ** 2 * 0.11 + farbtonAbstand([r, g, b], [r2, g2, b2]) * 900;
-    if (d < abstand) (abstand = d), (beste = name);
+    if (d < abstand) (abstand = d), (beste = token);
   }
   return beste;
 }
@@ -486,7 +486,7 @@ export function anwenden(d, sjId, datei, { zuordnung = {}, anlegen = [], jetztIs
       Object.assign(tw.kurse[k.id], { ziel: zu.kurs, aus: false });
     } else if (zu.aktion === "neu") {
       const jg = jahrgangAus(k) || "5";
-      const neu = { id: neueId(), schuljahr: sjId, name: k.name, fach: k.fach, jahrgang: jg, kursart: m.stufe(jg) === "Sek II" ? "Grundkurs" : "Hauptfach", farbe: aehnlichsteFarbe(k.farbe) || "salbei", notiz: "", standardRaum: null, vorgaenger: null };
+      const neu = { id: neueId(), schuljahr: sjId, name: k.name, fach: k.fach, jahrgang: jg, kursart: m.stufe(jg) === "Sek II" ? "Grundkurs" : "Hauptfach", farbe: aehnlichsteFarbe(k.farbe) || m.STANDARD_FARBE, notiz: "", standardRaum: null, vorgaenger: null };
       if (standardNoten) neu.noten = standardNoten(neu);
       d.kurse.push(neu);
       Object.assign(tw.kurse[k.id], { ziel: neu.id, aus: false });

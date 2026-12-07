@@ -28,21 +28,23 @@ export const FOERDERSCHWERPUNKTE = [
   "Sehen",
 ];
 
-/** Kursfarben: Schlüssel → Name. Die Farbwerte stehen in der zentralen Stil-Datei (Klassen .kf-…). */
-export const KURSFARBEN = [
-  ["salbei", "Salbei"],
-  ["minze", "Minze"],
-  ["petrol", "Petrol"],
-  ["himmel", "Himmel"],
-  ["blau", "Taubenblau"],
-  ["lavendel", "Lavendel"],
-  ["flieder", "Flieder"],
-  ["rose", "Rosé"],
-  ["koralle", "Koralle"],
-  ["pfirsich", "Pfirsich"],
-  ["butter", "Butter"],
-  ["sand", "Sand"],
-];
+/**
+ * Kursfarben (Auftrag 13): genau die 23 Farben von Teacher Workspace. Am Kurs steht der Token (course-01 …).
+ * Die Farbwerte stehen zentral in der Stil-Datei (--course-01 …); diese Liste wiederholt sie nur, damit
+ * Farbcodes aus Teacher Workspace dem passenden Token zugeordnet werden können (gleicher Wert = gleicher Token).
+ */
+export const KURSFARBEN_WERTE = {
+  "course-01": "#ffe0a0", "course-02": "#f4ad91", "course-03": "#efbdc3", "course-04": "#c8b1ed", "course-05": "#b0cdf2", "course-06": "#b6d7b1",
+  "course-07": "#8fc6d5", "course-08": "#d9da8b", "course-09": "#ffe8a8", "course-10": "#f7c09d", "course-11": "#e2afb9", "course-12": "#c4abd1",
+  "course-13": "#c9b6e9", "course-14": "#b9daf2", "course-15": "#a7bfd4", "course-16": "#abd9d0", "course-17": "#a7caa4", "course-18": "#c6e39b",
+  "course-19": "#92bdaa", "course-20": "#dfcba1", "course-21": "#b8a795", "course-22": "#cec7b9", "course-23": "#bbc6cc",
+};
+export const KURSFARBEN = Object.keys(KURSFARBEN_WERTE).map((t, i) => [t, `Farbe ${i + 1}`]);
+export const STANDARD_FARBE = "course-06";
+/** Frühere Farbnamen (bis Datenformat 14) → ähnlichster Token. */
+export const ALTE_FARBEN = { salbei: "course-06", minze: "course-16", petrol: "course-07", himmel: "course-14", blau: "course-05", lavendel: "course-13", flieder: "course-12", rose: "course-03", koralle: "course-02", pfirsich: "course-10", butter: "course-09", sand: "course-22" };
+/** Gültiger Token für einen gespeicherten Wert (alte Namen werden umgedeutet). */
+export const farbToken = (f) => (KURSFARBEN_WERTE[f] ? f : ALTE_FARBEN[f] || STANDARD_FARBE);
 
 export const stufe = (jahrgang) => (["EF", "Q1", "Q2"].includes(jahrgang) ? "Sek II" : "Sek I");
 export const istSekII = (kurs) => stufe(kurs.jahrgang) === "Sek II";

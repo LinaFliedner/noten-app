@@ -169,7 +169,7 @@ function monat(z, bezug, heute, alleTermine) {
         h(
           "button",
           { type: "button", class: "kal-tagnr", "aria-label": `${datumLang(iso)} – Woche ansehen`, onclick: () => (location.hash = `#/kalender/woche/${iso}`) },
-          iso === heute ? h("mark", { class: "textmarker" }, String(d.getDate())) : String(d.getDate())
+          iso === heute ? h("mark", { class: "textmarker heute" }, String(d.getDate())) : String(d.getDate())
         ),
         freiName ? h("button", { type: "button", class: "kal-frei-name", onclick: (ev) => freiPopup(e.frei, iso, ev.currentTarget) }, freiName, e.frei.tw ? twZeichen("tw-mini") : null) : null,
         e.klassenarbeiten.map((ka) => kaZeile(z, ka)),
@@ -192,7 +192,7 @@ function woche(z, bezug, heute, alleTermine) {
   tage.forEach((iso, i) => {
     const spalte = i + 2;
     const e = eintraegeAm(z, iso, alleTermine);
-    zellen.push(h("span", { class: "sw-tag", style: `grid-row:1;grid-column:${spalte}` }, iso === heute ? h("mark", { class: "textmarker" }, WOCHENTAGE[i]) : WOCHENTAGE[i], h("small", {}, ` ${m.tagMonat(iso)}`)));
+    zellen.push(h("span", { class: "sw-tag", style: `grid-row:1;grid-column:${spalte}` }, iso === heute ? h("mark", { class: "textmarker heute" }, WOCHENTAGE[i]) : WOCHENTAGE[i], h("small", {}, ` ${m.tagMonat(iso)}`)));
     // Ganztägiges und Termine oben
     zellen.push(
       h(

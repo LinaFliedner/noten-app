@@ -122,12 +122,19 @@
 // einstellungen.listenVorlagen [{ id, titel, spalten: [Kurztitel] }]
 // (einstellungen.start.notenImTracker wird nicht mehr genutzt – das Auge ersetzt es.)
 //
+// Ab Version 15 (Farbkonzept aus Teacher Workspace, Sternen-Karte):
+// kurse[].farbe, klassen[].farbe   Token "course-01" … "course-23" (Farbwerte nur in der Stil-Datei)
+// leistungen[].eintraege[pid].benotet   Zeitpunkt der ersten Note/NB/nachschreiben (Reihenfolge der Sterne)
+// leistungen[].korrektur.belohnung      freier Text der Sternen-Karte
+// einstellungen.farbUmstellung          einmalige Liste der umgestellten Farben (wird nach dem Anzeigen entfernt)
+//
 // Eine einzelne Unterrichtsstunde wird eindeutig benannt durch Kurs + Datum + Stunde
 // (siehe stundenKennung() in unterricht.js) – für Auftrag 4.
 // ---------------------------------------------------------------------------
 
 import { STANDARD_EINSTELLUNGEN, startBibliothek, allgemeinErgaenzen } from "./beobachtungsstart.js";
 import { leererBereich } from "./tw.js";
+import { ALTE_FARBEN, KURSFARBEN_WERTE, STANDARD_FARBE } from "./modell.js";
 
 // Vorlagen für Abhaklisten (hier ohne weitere Abhängigkeiten, damit format.js schlank bleibt)
 const zufallsId = () => (globalThis.crypto && crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2));
@@ -137,7 +144,7 @@ export const standardVorlagen = () => [
   { id: zufallsId(), titel: "Hausaufgaben", spalten: ["HA 1"] },
 ];
 
-export const FORMAT_VERSION = 14;
+export const FORMAT_VERSION = 15;
 export const STANDARD_SMILEY_PUNKTE = { "1": 14, "2": 11, "3": 8, "4": 5, "5": 2 };
 
 export class FormatFehler extends Error {
@@ -305,6 +312,23 @@ const UMWANDLUNGEN = {
     listen: z.listen || [],
     einstellungen: { ...(z.einstellungen || {}), journal: { auge: false, offen: {}, ...((z.einstellungen || {}).journal || {}) }, listenVorlagen: (z.einstellungen || {}).listenVorlagen || standardVorlagen() },
   }),
+  // Version 14 → 15: Farbkonzept aus Teacher Workspace. Kurs- und Klassenfarben werden zu Tokens (course-01 …),
+  // jeweils die ähnlichste der 23 Farben. Die Zuordnung wird einmal angezeigt (einstellungen.farbUmstellung).
+  14: (z) => {
+    const token = (f) => (KURSFARBEN_WERTE[f] ? f : ALTE_FARBEN[f] || STANDARD_FARBE);
+    const umstellung = [];
+    const kurse = (z.kurse || []).map((k) => {
+      const neu = token(k.farbe);
+      if (k.farbe !== neu) umstellung.push({ art: "kurs", id: k.id, alt: k.farbe || "", neu });
+      return { ...k, farbe: neu };
+    });
+    const klassen = (z.klassen || []).map((k) => {
+      const neu = token(k.farbe);
+      if (k.farbe !== neu) umstellung.push({ art: "klasse", id: k.id, alt: k.farbe || "", neu });
+      return { ...k, farbe: neu };
+    });
+    return { ...z, formatVersion: 15, kurse, klassen, einstellungen: { ...(z.einstellungen || {}), farbUmstellung: umstellung.length ? umstellung : undefined } };
+  },
 };
 
 /** Standard-Notenvorlage eines Kurses (Abschnitt 2 von Auftrag 5). */

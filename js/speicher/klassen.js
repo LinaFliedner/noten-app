@@ -40,7 +40,7 @@ export function mitglieder(z, kl) {
 }
 
 /** Neue Klasse (noch nicht gespeichert). */
-export function neueKlasse({ schuljahr, bezeichnung, coLeitung = "", raum = null, farbe = "salbei", angelegt = "", start = "" }) {
+export function neueKlasse({ schuljahr, bezeichnung, coLeitung = "", raum = null, farbe = "course-06", angelegt = "", start = "" }) {
   return {
     id: m.neueId(),
     schuljahr,

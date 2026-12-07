@@ -77,7 +77,7 @@ function zustandKaestchen(zustand, fristVorbei, notiz) {
 /**
  * Bereich „Listen“. ort = { kurs } oder { klasse }. farbe = Kurs- bzw. Klassenfarbe.
  */
-export function listenBereich(ziel, { kurs = null, klasse = null, farbe = "salbei", lesen = false, neu }) {
+export function listenBereich(ziel, { kurs = null, klasse = null, farbe = "course-06", lesen = false, neu }) {
   const z = tresor.daten();
   const ort = kurs ? { kurs } : { klasse };
   const alle = li.listenVon(z, ort).sort((a, b) => (a.frist || "9999") .localeCompare(b.frist || "9999") || a.titel.localeCompare(b.titel, "de"));

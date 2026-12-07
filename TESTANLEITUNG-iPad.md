@@ -285,6 +285,17 @@ Beispieldateien (erfunden) liegen im Projekt unter `testdaten/`. Zum Testen auf 
 - [ ] 185. Liste ganz abgehakt → rutscht in „Erledigt“. Klassenleitung → „Listen“ genauso für die ganze Klasse. Einstellungen → Sicherheit und Sicherung → „Vorlagen“ bearbeiten.
 - [ ] 186. Startseite unten: „Ausflug Zoo · 4 noch offen · Frist …“ (ohne Namen), wenn die Frist in höchstens 3 Tagen ist oder vorbei. „…“ → „Als PDF / drucken“ → Hinweis „nicht verschlüsselt“.
 
+## AE. Farbkonzept, schlanker Kopf, Sternen-Karte (Version 0.15.0)
+
+- [ ] 187. Nach dem Update: Erinnerung „Neue Kursfarben wie in Teacher Workspace“ mit der Liste „alt → Farbe …“ → „Verstanden“. Die App ist heller und kühler (Farben wie Teacher Workspace).
+- [ ] 188. Kurs → ✎ → Kursfarbe: 23 runde Farbfelder. Farbe wechseln → Seitenleiste, Kopf, Stundenplan und Sternen-Karte passen sich an.
+- [ ] 189. Kursseite: schmaler weißer Kopf mit Farbstreifen links, Name und Kicker in einer Zeile, darunter Zeiten · Anzahl · Raum (Zeiten antippen → Stundenplan; „Raum festlegen“ bzw. Raum antippen → Standardraum). Rechts „Schnellbewertung“ und ✎. Nach unten scrollen → schmale Leiste bleibt oben. Gleich auf der Klassenseite.
+- [ ] 190. Startseite: Sternen-Karten (quer 3, hochkant 2 nebeneinander), Schlaufen-Bordüre in Kursfarbe, Überschrift mittig, Rückgabe- und Belohnungszeile unten auf einer Höhe.
+- [ ] 191. Offenen Stern antippen → „Wer ist fertig?“ → Name → Note → der nächste Stern füllt sich mit Note und Name; die Note steht sofort in Notentabelle und Korrekturliste.
+- [ ] 192. Gefüllten Stern antippen → Note ändern / Andere Person / Zurücknehmen. Im Pop-up „nachschreiben“ bzw. „NB“ → gestrichelter Stern.
+- [ ] 193. Korrektur mit Aufgabenpunkten: im Pop-up Punktefelder mit berechneter Note.
+- [ ] 194. Belohnungszeile antippen → Text eintragen. Alle Sterne gefüllt → „geschafft!“ und die Belohnung mit Textmarker. Auge blendet die Noten in den Sternen aus.
+
 ## Nach dem Test
 
 Wenn du die Test-Einrichtung löschen und mit echten Daten neu beginnen willst: App-Symbol lange drücken → „App entfernen“. Dabei werden alle Daten **dieser** App gelöscht. Den Passkey „Noten-App“ kannst du unter Einstellungen → Passwörter löschen.

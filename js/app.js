@@ -33,6 +33,29 @@ registriereErinnerung({
   ],
 });
 
+// Einmalig nach dem Update auf Datenformat 15: welche Kurs- und Klassenfarben umgestellt wurden
+const ALTE_NAMEN = { salbei: "Salbei", minze: "Minze", petrol: "Petrol", himmel: "Himmel", blau: "Taubenblau", lavendel: "Lavendel", flieder: "Flieder", rose: "Rosé", koralle: "Koralle", pfirsich: "Pfirsich", butter: "Butter", sand: "Sand" };
+registriereErinnerung({
+  id: "farbumstellung",
+  istFaellig: async () => !!(tresor.daten().einstellungen.farbUmstellung || []).length,
+  inhalt: ({ erledigt }) => {
+    const z = tresor.daten();
+    const liste = z.einstellungen.farbUmstellung || [];
+    const name = (x) => (x.art === "kurs" ? (z.kurse.find((k) => k.id === x.id) || {}).name : `Klasse ${((z.klassen || []).find((k) => k.id === x.id) || {}).bezeichnung || ""}`);
+    const nummer = (t) => Number(String(t).slice(-2));
+    const fertig = async () => {
+      await tresor.aendern((d) => void delete d.einstellungen.farbUmstellung);
+      erledigt();
+    };
+    return [
+      h("p", { class: "erinnerung-titel" }, "Neue Kursfarben wie in Teacher Workspace"),
+      h("p", { class: "leise" }, "Jeder Kurs hat automatisch die ähnlichste der 23 Farben bekommen. Du kannst sie beim Kurs (✎) jederzeit ändern."),
+      h("ul", { class: "liste" }, liste.filter((x) => name(x)).map((x) => h("li", {}, h("span", {}, h("span", { class: `kurs-punkt kf-${x.neu}`, "aria-hidden": "true" }), name(x)), h("span", { class: "wert" }, `${ALTE_NAMEN[x.alt] || x.alt || "–"} → Farbe ${nummer(x.neu)}`)))),
+      h("div", { class: "aktionen" }, h("button", { type: "button", class: "knopf-haupt", onclick: fertig }, "Verstanden")),
+    ];
+  },
+});
+
 function sperrbildschirm() {
   zeigeSperre(wurzel, { nachEntsperren: () => nachEntsperren() });
 }

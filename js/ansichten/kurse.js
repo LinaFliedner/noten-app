@@ -13,6 +13,7 @@ import { schuelerHinzufuegenPopup } from "../funktionen/kurszuordnung.js";
 import { kursLoeschenPopup } from "../funktionen/loeschen.js";
 import { zeigeNoten } from "./noten.js";
 import { listenBereich } from "./abhaklisten.js";
+import { schlankerKopf } from "../funktionen/kopfleiste.js";
 import { zeigeBeobachtungen } from "./beobachtungen.js";
 import { kursKorrekturen } from "./korrekturen.js";
 import { neuZeichnenAnOrt } from "../kern/seite.js";
@@ -145,28 +146,24 @@ function kursSeite(ziel, id, neuZeichnen, reiter = "schueler") {
   const zeiten = unterrichtszeiten(z, k, heuteIso());
   document.title = `${k.name} · Noten-App`;
 
-  anhaengen(ziel, 
-    h(
-      "section",
-      { class: `karte kurs-kopf kf-${k.farbe}` },
-      h(
-        "div",
-        { class: "kurs-kopf-oben" },
-        ueberschrift(`${k.kursart} · Jahrgang ${k.jahrgang} · ${m.stufe(k.jahrgang)}`, k.name),
-        lesen ? null : h("button", { type: "button", class: "symbolknopf", "aria-label": "Kurs bearbeiten", onclick: () => kursFormular({ sj, kurs: k, danach: neuZeichnen }) }, symbol("bearbeiten"))
-      ),
-      h(
-        "p",
-        { class: "kurs-zeiten" },
-        symbol("stundenplan"),
-        h("span", {}, zeiten || "Noch keine Unterrichtszeiten."),
-        lesen ? null : textlink("im Stundenplan ändern", () => (location.hash = "#/stundenplan"), { klasse: "textlink-leise" })
-      ),
-      raumZeile(k, lesen),
-      h("div", { class: "aktionen kurs-wege" }, lesen ? null : knopfHaupt("Schnellbewertung", () => schnellbewertungOeffnen(k), { symbolName: "schnellbewertung" })),
-      k.fach ? h("p", { class: "klein" }, `Fach: ${k.fach}`) : null,
-      k.notiz ? h("p", { class: "kurs-notiz" }, k.notiz) : null
-    )
+  // Schlanker Kopf (Auftrag 13): Name + Kicker, darunter Zeiten · Anzahl · Raum; rechts ⚡ und ✎
+  const raum = k.standardRaum && raumVon(z, k.standardRaum);
+  const anzahl = m.mitgliedschaften(z, k.id).length;
+  anhaengen(
+    ziel,
+    schlankerKopf({
+      farbe: k.farbe,
+      titel: k.name,
+      kicker: `${k.kursart} · ${m.stufe(k.jahrgang)}`,
+      teile: [
+        { text: zeiten || "keine Unterrichtszeiten", onclick: () => (location.hash = "#/stundenplan") },
+        `${anzahl} Schüler`,
+        raum && !raum.geloescht ? (lesen ? `Raum ${raum.name}` : { text: `Raum ${raum.name}`, onclick: (el) => standardRaumPopup(k, el) }) : lesen ? null : { text: "Raum festlegen", leer: true, onclick: (el) => standardRaumPopup(k, el) },
+      ],
+      knopf: lesen ? null : { text: "Schnellbewertung", symbolName: "schnellbewertung", onclick: () => schnellbewertungOeffnen(k) },
+      bearbeiten: lesen ? null : () => kursFormular({ sj, kurs: k, danach: neuZeichnen }),
+      bearbeitenText: "Kurs bearbeiten",
+    })
   );
 
   // Reiter: Schüler · Noten (Tracker | Tabelle) · Beobachtungen · Korrekturen · Listen · Sitzplan (bestehende Ansichten, eingebettet)
@@ -300,19 +297,6 @@ function schnellbewertungOeffnen(k) {
 }
 
 /** „Raum: 204 · ändern“ im Kurskopf (Standardraum). */
-function raumZeile(k, lesen) {
-  const z = tresor.daten();
-  const r = k.standardRaum && raumVon(z, k.standardRaum);
-  const name = r && !r.geloescht ? r.name : null;
-  return h(
-    "p",
-    { class: "kurs-zeiten" },
-    symbol("sitzplaene"),
-    h("span", {}, name ? `Raum ${name}` : "Noch kein Standardraum"),
-    lesen ? null : textlink(name ? "ändern" : "festlegen", (e) => standardRaumPopup(k, e.currentTarget), { klasse: "textlink-leise" })
-  );
-}
-
 function standardRaumPopup(k, anker) {
   const raeume = aktiveRaeume(tresor.daten());
   const popup = oeffnePopup({ kicker: k.name, titel: "Standardraum", anker });

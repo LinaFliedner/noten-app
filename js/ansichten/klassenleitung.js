@@ -15,6 +15,7 @@ import * as m from "../speicher/modell.js";
 import * as n from "../speicher/noten.js";
 import * as kl from "../speicher/klassen.js";
 import { listenBereich } from "./abhaklisten.js";
+import { schlankerKopf } from "../funktionen/kopfleiste.js";
 import { aktiveRaeume, raum as raumVon } from "../speicher/raeume.js";
 import { anzeigeNamen } from "../speicher/sitzplan.js";
 import { angezeigtesSchuljahr } from "./schuljahrwahl.js";
@@ -183,17 +184,15 @@ function klassenSeite(ziel, klId, reiter, gId, neuZeichnen) {
 
   anhaengen(
     ziel,
-    h(
-      "section",
-      { class: `karte kurs-kopf kf-${k.farbe}` },
-      h(
-        "div",
-        { class: "kurs-kopf-oben" },
-        ueberschrift("Klassenleitung", k.bezeichnung),
-        lesen ? null : h("button", { type: "button", class: "symbolknopf", "aria-label": "Klasse bearbeiten", onclick: () => klassePopup(sj, k, neu) }, symbol("bearbeiten"))
-      ),
-      h("p", { class: "kurs-zeiten" }, `${mitglieder.length} Schülerinnen und Schüler`, r ? ` · Raum ${r.name}` : "", k.coLeitung ? ` · Co-Klassenleitung: ${k.coLeitung}` : "", lesen ? " · archiviert – nur lesen" : "")
-    ),
+    // Derselbe schlanke Kopf wie auf der Kursseite (Klassenfarbe statt Kursfarbe)
+    schlankerKopf({
+      farbe: k.farbe,
+      titel: `Klasse ${k.bezeichnung}`,
+      kicker: "Klassenleitung",
+      teile: [`${mitglieder.length} Schüler`, r ? `Raum ${r.name}` : null, k.coLeitung ? `Co-Klassenleitung: ${k.coLeitung}` : null, lesen ? "archiviert – nur lesen" : null],
+      bearbeiten: lesen ? null : () => klassePopup(sj, k, neu),
+      bearbeitenText: "Klasse bearbeiten",
+    }),
     wiedervorlagenBox(z, k, lesen, neu),
     h("nav", { class: "kurs-reiter", "aria-label": "Bereiche der Klasse" }, REITER.map(([rr, text]) => h("a", { href: `#/klassenleitung/${k.id}${rr === "liste" ? "" : "/" + rr}`, class: "kurs-reiter-tab", "aria-current": rr === reiter ? "page" : null }, text)))
   );

@@ -78,7 +78,7 @@ function zeichneWoche(karte) {
   // Kopf: Tagesnamen (heute mit Textmarker)
   zellen.push(h("span", { class: "sw-ecke", style: "grid-row:1;grid-column:1" }));
   tage.forEach((iso, i) =>
-    zellen.push(h("span", { class: "sw-tag", style: `grid-row:1;grid-column:${i + 2}` }, iso === heuteIso ? h("mark", { class: "textmarker" }, WOCHENTAGE[i]) : WOCHENTAGE[i], h("small", {}, ` ${m.tagMonat(iso)}`)))
+    zellen.push(h("span", { class: "sw-tag", style: `grid-row:1;grid-column:${i + 2}` }, iso === heuteIso ? h("mark", { class: "textmarker heute" }, WOCHENTAGE[i]) : WOCHENTAGE[i], h("small", {}, ` ${m.tagMonat(iso)}`)))
   );
   zeilen.forEach((nr, k) => zellen.push(h("span", { class: "sw-nr", style: `grid-row:${k + 2};grid-column:1` }, `${nr}.`)));
   tage.forEach((iso, i) => {
@@ -259,10 +259,11 @@ function zeichneTracker(bereich) {
   const sj = m.aktivesSchuljahr(z);
   const offen = sj ? korr.offeneKorrekturen(z, sj.id) : [];
   if (!offen.length) return ersetze(bereich);
+  // Sternen-Karten (Auftrag 13): höchstens 6, im Raster mit höchstens 3 nebeneinander, früheste Rückgabe zuerst
   ersetze(
     bereich,
-    offen.slice(0, 3).map((l) => korrekturTracker(z, l, { neu: () => zeichneTracker(bereich) })),
-    offen.length > 3 ? h("div", { class: "aktionen" }, textlink(`Alle Korrekturen (${offen.length})`, () => (location.hash = "#/korrekturen"))) : null
+    h("div", { class: "stk-raster" }, offen.slice(0, 6).map((l) => korrekturTracker(z, l, { neu: () => zeichneTracker(bereich) }))),
+    offen.length > 6 ? h("div", { class: "aktionen" }, textlink(`Alle Korrekturen (${offen.length})`, () => (location.hash = "#/korrekturen"))) : null
   );
 }
 

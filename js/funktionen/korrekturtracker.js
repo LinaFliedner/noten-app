@@ -1,30 +1,47 @@
-// Korrekturtracker im Bullet-Journal-Stil (Auftrag 12) – Karte auf der Startseite und Kopf der Korrekturansicht.
-// Dieselben Daten wie Korrektur und Notentabelle (keine Kopie): Stände aus korrekturen.js, Noten aus der Leistung.
-import { h, anhaengen, textlink } from "../kern/dom.js";
+// ===================================================================
+// Korrekturtracker als Sternen-Karte (Auftrag 13) – Startseite und Kopf der Korrekturansicht.
+// Wie eine Stempelkarte: ein Stern pro Arbeit. Die Sterne gehören keiner festen Person, sie füllen sich
+// der Reihe nach – in der Reihenfolge, in der Noten (bzw. NB/nachschreiben) eingetragen wurden (eintraege[pid].benotet).
+// KEINE Kopie: Alles wird aus der schriftlichen Leistung abgelesen; gespeichert wird mit denselben Funktionen
+// wie in Notentabelle und Korrekturliste (korr.noteSetzen, korr.punkteSetzen, noten.eintragSetzen).
+// ===================================================================
+import { h, anhaengen, ersetze, textlink, knopfHaupt, eingabe } from "../kern/dom.js";
 import { symbol } from "../kern/symbole.js";
-import { oeffnePopup, aktionsMenue } from "../kern/popup.js";
-import { jetzt } from "../kern/zeit.js";
-import * as tresor from "../speicher/tresor.js";
+import { oeffnePopup } from "../kern/popup.js";
 import * as m from "../speicher/modell.js";
 import * as n from "../speicher/noten.js";
 import * as korr from "../speicher/korrekturen.js";
 import { anzeigeNamen } from "../speicher/sitzplan.js";
 import { notenAuswahl, notenAendern } from "./notenauswahl.js";
-import { journalKopf, kaestchen, augeZu, langDruck } from "./journal.js";
+import { journalKopf, augeZu } from "./journal.js";
+import * as tresor from "../speicher/tresor.js";
 
 const WT = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 const komma = (x, s = 1) => x.toFixed(s).replace(".", ",");
+const hatNote = (e) => !!e && e.note !== undefined && e.note !== null && e.note !== "";
 
-/** Kästchen-Darstellung eines Korrekturstands. */
-export function korrekturKaestchen(st, e, sekII, verdeckt) {
-  if (st === "angefangen") return kaestchen({ zustand: "schraeg" });
-  if (st === "korrigiert") return kaestchen({ zustand: "haken", note: verdeckt ? null : sekII ? String(e.note) : String(e.note) });
-  if (st === "nachschreiben") return kaestchen({ zustand: "gestrichelt", inhalt: symbol("wiederherstellen") });
-  if (st === "nb") return kaestchen({ zustand: "gestrichelt", inhalt: "NB" });
-  return kaestchen({ zustand: "leer" });
+// Achtzackiger, leicht unregelmäßiger Stern (wirkt handgezeichnet)
+const STERN = (() => {
+  const zacken = 8;
+  const pkt = [];
+  const wackel = [1, 0.96, 1.03, 0.98, 1.01, 0.97, 1.02, 0.99];
+  for (let i = 0; i < zacken * 2; i++) {
+    const w = (Math.PI * i) / zacken - Math.PI / 2;
+    const r = i % 2 ? 9.2 : 19 * wackel[(i / 2) | 0];
+    pkt.push(`${(21 + r * Math.cos(w)).toFixed(1)},${(21.5 + r * Math.sin(w)).toFixed(1)}`);
+  }
+  return `M${pkt.join("L")}Z`;
+})();
+function sternBild(art) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 42 42");
+  svg.setAttribute("class", `stern-bild stern-${art}`);
+  svg.setAttribute("aria-hidden", "true");
+  svg.innerHTML = `<path d="${STERN}"/>`;
+  return svg;
 }
 
-/** Strichliste: 5er-Bündel (vier Striche, einer quer) und Rest. */
+/** Strichliste: 5er-Bündel und Rest. */
 function striche(anzahl) {
   const teile = [];
   for (let i = 0; i < Math.floor(anzahl / 5); i++) teile.push(h("span", { class: "kt-j-fuenf" }, "||||"));
@@ -32,127 +49,226 @@ function striche(anzahl) {
   return teile;
 }
 
+/** Reihenfolge der Sterne: belegte (Note, NB, nachschreiben) nach Zeitpunkt, dann die offenen. */
+export function sternReihe(z, l) {
+  const personen = korr.reihenfolge(z, l, "stapel");
+  const stapel = new Map(personen.map((p, i) => [p.id, i]));
+  const ein = (pid) => (l.eintraege || {})[pid] || {};
+  const belegt = personen.filter((p) => { const e = ein(p.id); return hatNote(e) || e.nb || e.nachschreiben; });
+  belegt.sort((a, b) => {
+    const za = ein(a.id).benotet || "";
+    const zb = ein(b.id).benotet || "";
+    if (za !== zb) return !za ? -1 : !zb ? 1 : za < zb ? -1 : 1; // ohne Zeitpunkt (früher eingetragen) zuerst
+    return stapel.get(a.id) - stapel.get(b.id);
+  });
+  return { belegt, offen: personen.length - belegt.length, personen };
+}
+
 /**
- * Journal-Karte einer Korrektur. neu = neu zeichnen nach einer Änderung.
- * Optionen: menue (Knopf „…“ rechts), zusatz (z. B. „Rückgabe ändern“), mitLink (Link „Zur Korrektur“).
+ * Sternen-Karte einer Korrektur. neu = neu zeichnen nach einer Änderung.
+ * Optionen: menue (Knopf „…“), zusatz (Zeile unter der Karte), mitLink (Link „Zur Korrektur“).
  */
 export function korrekturTracker(z, l, { neu, menue = null, zusatz = null, mitLink = true, ebene = "h2" } = {}) {
   const k = m.kurs(z, l.kurs);
   const sekII = m.istSekII(k);
   const lesen = m.schuljahr(z, k.schuljahr).archiviert;
-  const f = korr.fortschritt(z, l);
-  const personen = korr.reihenfolge(z, l, "stapel");
-  const namen = anzeigeNamen(personen);
   const verdeckt = augeZu();
-  const t = korr.termin(z, l, m.isoDatum(jetzt()));
+  const { belegt, offen, personen } = sternReihe(z, l);
+  const namen = anzeigeNamen(personen);
+  const ein = (pid) => (l.eintraege || {})[pid] || {};
+  const f = korr.fortschritt(z, l);
+  const geschafft = personen.length > 0 && belegt.every((p) => hatNote(ein(p.id)) || ein(p.id).nb) && offen === 0;
   const spiegel = n.notenspiegel(z, l);
+  const r = l.korrektur.rueckgabe;
   const speichern = (fn, text) =>
     notenAendern((d) => {
       m.pruefeBeschreibbar(d, k.schuljahr);
       fn(d.leistungen.find((x) => x.id === l.id));
     }, text, neu);
 
-  const feld = (p) => {
-    const e = (l.eintraege || {})[p.id] || {};
-    const st = korr.stand(e);
-    const knopf = h(
-      "button",
-      { type: "button", class: `kt-j-feld st-${st}`, disabled: lesen, "aria-label": `${namen.get(p.id)}: ${korr.STAENDE[st].name}` },
-      korrekturKaestchen(st, e, sekII, verdeckt),
-      h("span", { class: "kt-j-name" }, namen.get(p.id))
-    );
-    // Tipp: offen → angefangen; angefangen/korrigiert → Note eintragen; sonst Menü. Langer Druck: Menü.
-    langDruck(knopf, () => menueFuer(knopf, p, e, st));
-    knopf.addEventListener("click", () => {
-      if (st === "offen") return speichern((ld) => n.eintragSetzen(ld, p.id, { korrektur: { ...(e.korrektur || {}), angefangen: true } }), `${namen.get(p.id)}: angefangen`);
-      if (st === "angefangen" || st === "korrigiert") return notePopup(knopf, p, e);
-      menueFuer(knopf, p, e, st);
-    });
-    return knopf;
-  };
+  // ---------- Sterne ----------
+  const sterne = [
+    ...belegt.map((p) => {
+      const e = ein(p.id);
+      const art = hatNote(e) ? "voll" : "gestrichelt";
+      return h(
+        "button",
+        { type: "button", class: `stern stern-${art}`, disabled: lesen, "aria-label": `${namen.get(p.id)}: ${hatNote(e) ? (verdeckt ? "korrigiert" : `Note ${e.note}`) : e.nb ? "NB" : "nachschreiben"}`, onclick: (ev) => gefuellterStern(ev.currentTarget, p) },
+        h("span", { class: "stern-form" }, sternBild(art), hatNote(e) && !verdeckt ? h("span", { class: "stern-note" }, String(e.note)) : e.nb ? h("span", { class: "stern-note stern-nb" }, "NB") : null),
+        h("span", { class: "stern-name" }, namen.get(p.id), e.nachschreiben ? " ↺" : "")
+      );
+    }),
+    ...Array.from({ length: offen }, (_, i) =>
+      h("button", { type: "button", class: "stern stern-offen", disabled: lesen, "aria-label": `Offener Stern ${i + 1}: Wer ist fertig?`, onclick: (ev) => werIstFertig(ev.currentTarget) }, h("span", { class: "stern-form" }, sternBild("offen")), h("span", { class: "stern-name" }, " "))
+    ),
+  ];
 
-  function notePopup(anker, p, e) {
-    const popup = oeffnePopup({ kicker: l.titel, titel: namen.get(p.id), anker });
-    anhaengen(
+  // ---------- Pop-up: offener Stern → Person → Note ----------
+  function werIstFertig(anker, { tauschVon = null } = {}) {
+    const zd = tresor.daten();
+    const ld = zd.leistungen.find((x) => x.id === l.id);
+    const ohneNote = korr.reihenfolge(zd, ld, "alpha").filter((p) => !hatNote((ld.eintraege || {})[p.id]) && p.id !== tauschVon);
+    const popup = oeffnePopup({ kicker: `${k.name} · ${l.titel}`, titel: tauschVon ? "Andere Person" : "Wer ist fertig?", anker });
+    const suche = ohneNote.length > 20 ? h("input", { type: "search", placeholder: "Name suchen", "aria-label": "Name suchen" }) : null;
+    const chips = h("div", { class: "chips stern-namen" });
+    const zeichneChips = () =>
+      ersetze(
+        chips,
+        ohneNote
+          .filter((p) => !suche || `${p.vorname} ${p.nachname}`.toLowerCase().includes(suche.value.trim().toLowerCase()))
+          .map((p) => h("button", { type: "button", class: `chip kurs-chip kf-${k.farbe}`, onclick: () => notenSchritt(popup, p, { tauschVon }) }, namen.get(p.id) || p.vorname))
+      );
+    if (suche) suche.addEventListener("input", zeichneChips);
+    zeichneChips();
+    anhaengen(popup.koerper, ohneNote.length ? [suche, chips] : h("p", {}, "Alle haben schon eine Note."));
+  }
+
+  function notenSchritt(popup, p, { tauschVon = null } = {}) {
+    const name = namen.get(p.id) || p.vorname;
+    popup.setzeTitel(`${k.name} · ${l.titel}`, name);
+    const text = (w) => `${name}: ${w === null ? "Note entfernt" : `Note ${w}`}`;
+    const nachTausch = (ld) => {
+      if (tauschVon) {
+        // Verwechselt: Note und Zeitpunkt der anderen Person übernehmen, dort entfernen
+        const alt = (ld.eintraege || {})[tauschVon] || {};
+        const zeit = alt.benotet;
+        n.eintragSetzen(ld, tauschVon, { note: null, nb: null, nachschreiben: null });
+        const weg = ld.eintraege[tauschVon];
+        if (weg && weg.korrektur) n.eintragSetzen(ld, tauschVon, { korrektur: { ...weg.korrektur, angefangen: false } });
+        const x = ld.eintraege[p.id];
+        if (x && zeit) x.benotet = zeit;
+      }
+    };
+    if (l.korrektur.aufgabenAn && (l.korrektur.aufgaben || []).length) {
+      // Aufgabenpunkte: Felder je Aufgabe, berechnete Note
+      const e0 = ein(p.id);
+      const punkte = { ...((e0.korrektur || {}).punkte || {}) };
+      const anzeige = h("p", { class: "stern-berechnet" });
+      const zeige = () => {
+        const b = korr.berechnung(l.korrektur, sekII, { punkte });
+        anzeige.textContent = b.vollstaendig ? `${komma(b.summe, 1).replace(",0", "")} / ${b.max} Punkte · Note ${b.note}` : `${b.ausgefuellt} von ${(l.korrektur.aufgaben || []).length} Aufgaben eingetragen`;
+      };
+      const felder = (l.korrektur.aufgaben || []).map((a) => {
+        const f2 = eingabe("number", punkte[a.id] ?? "", { min: 0, max: a.max, step: 0.5, inputmode: "decimal", "aria-label": `${a.name} (max. ${a.max})` });
+        f2.addEventListener("input", () => ((punkte[a.id] = f2.value === "" ? undefined : Number(f2.value)), zeige()));
+        return h("label", { class: "stern-punkt-feld" }, h("span", {}, a.name, h("small", { class: "leise" }, ` / ${a.max}`)), f2);
+      });
+      zeige();
+      ersetze(popup.koerper, h("div", { class: "stern-punkte" }, felder), anzeige);
+      ersetze(
+        popup.fuss,
+        knopfHaupt("Speichern", () => {
+          popup.schliessen();
+          speichern((ld) => {
+            for (const a of l.korrektur.aufgaben || []) korr.punkteSetzen(ld, p.id, a.id, punkte[a.id] ?? null, sekII);
+            nachTausch(ld);
+          }, `${name}: Punkte gespeichert`);
+        }),
+        klein(popup, p, name)
+      );
+      return;
+    }
+    ersetze(
       popup.koerper,
-      l.korrektur.aufgabenAn ? h("p", { class: "klein leise" }, "Diese Korrektur nutzt Aufgabenpunkte. ", textlink("Punkte eintragen", () => (popup.schliessen(), (location.hash = `#/korrekturen/${l.id}`)), { pfeil: false })) : null,
-      notenAuswahl(sekII, e.note ?? null, (w) => {
+      notenAuswahl(sekII, ein(p.id).note ?? null, (w) => {
         popup.schliessen();
-        speichern((ld) => korr.noteSetzen(ld, p.id, w), `${namen.get(p.id)}: ${w === null ? "Note entfernt" : "Note eingetragen"}`);
+        speichern((ld) => {
+          korr.noteSetzen(ld, p.id, w);
+          nachTausch(ld);
+        }, text(w));
       })
     );
+    ersetze(popup.fuss, klein(popup, p, name));
   }
 
-  function menueFuer(anker, p, e, st) {
-    if (lesen) return;
-    aktionsMenue(anker, namen.get(p.id), [
-      { text: e.nachschreiben ? "Nachschreiben zurücknehmen" : "fehlt – nachschreiben", symbolName: "uhr", aktion: () => speichern((ld) => n.eintragSetzen(ld, p.id, { nachschreiben: !e.nachschreiben, note: null, nb: null }), `${namen.get(p.id)}: ${e.nachschreiben ? "zurückgenommen" : "nachschreiben"}`) },
-      { text: e.nb ? "NB zurücknehmen" : "NB – nicht bewertbar", symbolName: "schliessen", aktion: () => speichern((ld) => n.eintragSetzen(ld, p.id, { nb: !e.nb, note: null, nachschreiben: null }), `${namen.get(p.id)}: ${e.nb ? "NB zurückgenommen" : "NB"}`) },
-      st !== "offen"
-        ? {
-            text: st === "korrigiert" ? "Note entfernen, zurück auf offen" : "Zurück auf offen",
-            symbolName: "wiederherstellen",
-            aktion: () =>
-              speichern((ld) => {
-                n.eintragSetzen(ld, p.id, { note: null, nb: null, nachschreiben: null });
-                const x = ld.eintraege[p.id];
-                if (x && x.korrektur) n.eintragSetzen(ld, p.id, { korrektur: { ...x.korrektur, angefangen: false } });
-              }, `${namen.get(p.id)}: offen`),
-          }
-        : null,
-    ]);
+  /** Kleine Zusatzwege im Pop-up: nachschreiben / NB (füllt einen Stern gestrichelt). */
+  function klein(popup, p, name) {
+    return h(
+      "div",
+      { class: "aktionen" },
+      textlink("nachschreiben", () => (popup.schliessen(), speichern((ld) => n.eintragSetzen(ld, p.id, { nachschreiben: true, note: null, nb: null }), `${name}: nachschreiben`)), { pfeil: false, klasse: "textlink-leise" }),
+      textlink("NB", () => (popup.schliessen(), speichern((ld) => n.eintragSetzen(ld, p.id, { nb: true, note: null, nachschreiben: null }), `${name}: NB`)), { pfeil: false, klasse: "textlink-leise" })
+    );
   }
 
-  // Kopf: Kicker „KORREKTUR · RÜCKGABE FR 18.12.“, Titel „8A Englisch – KA 2“, Chip „noch 6 Tage“, Auge
-  const r = l.korrektur.rueckgabe;
-  const kicker = `Korrektur${r ? ` · Rückgabe ${WT[m.ausIso(r).getDay()]} ${m.tagMonat(r)}` : ""}`;
-  const chip = !t
-    ? null
-    : t.ueberfaellig
-      ? h("span", { class: "kt-j-chip" }, "überfällig")
-      : t.heute
-        ? h("span", { class: "kt-j-chip" }, "heute")
-        : t.nochTage > 0
-          ? h("span", { class: "kt-j-chip" }, `noch ${t.nochTage} ${t.nochTage === 1 ? "Tag" : "Tage"}`)
-          : null;
-  const kurzTitel = `${k.name} – ${l.titel}`;
-  const ds = spiegel.durchschnitt;
-
-  return h(
-    "section",
-    { class: `karte journal kt-j kf-${k.farbe}` },
-    journalKopf({ kicker, titel: kurzTitel, markiert: l.titel, farbe: k.farbe, auge: true, beiAuge: neu, washi: true, ebene, rechts: [chip, menue] }),
-    h(
-      "div",
-      { class: "kt-j-stand" },
-      h("span", { class: "kt-j-punkte", "aria-hidden": "true" }, personen.map((p) => h("span", { class: "kt-j-punkt" + (korr.stand((l.eintraege || {})[p.id]) === "korrigiert" ? " voll" : "") }))),
-      h("strong", {}, `${f.korrigiert} / ${f.gesamt}`),
-      !verdeckt && ds !== null ? h("span", { class: "kt-j-schnitt" }, `Ø ${sekII ? `${komma(ds, 1)} P.` : komma(ds, 1)}`) : null,
-      zusatz
-    ),
-    h("div", { class: "kt-j-raster" }, personen.map(feld)),
-    h(
-      "div",
-      { class: "kt-j-unten" },
-      verdeckt
-        ? h("span", { class: "klein leise" }, "Noten ausgeblendet")
-        : h(
-            "div",
-            { class: "kt-j-spiegel", "aria-label": "Notenspiegel" },
-            spiegel.reihen.map(([note, anzahl]) => h("span", { class: "kt-j-reihe" }, h("strong", {}, note), " ", anzahl ? striche(anzahl) : h("span", { class: "leise" }, "–")))
-          ),
+  // ---------- Pop-up: gefüllter Stern ----------
+  function gefuellterStern(anker, p) {
+    const e = ein(p.id);
+    const name = namen.get(p.id) || p.vorname;
+    const popup = oeffnePopup({ kicker: `${k.name} · ${l.titel}`, titel: name, anker });
+    anhaengen(
+      popup.koerper,
+      h("p", {}, hatNote(e) ? `Note ${e.note}` : e.nb ? "NB – nicht bewertbar" : "fehlt – schreibt nach"),
       h(
         "div",
-        { class: "kt-j-legende" },
-        [
-          ["leer", "offen"],
-          ["schraeg", "angefangen"],
-          ["haken", "korrigiert"],
-          ["nach", "nachschreiben"],
-          ["nb", "NB"],
-        ].map(([z2, text]) => h("span", {}, z2 === "nach" ? kaestchen({ zustand: "gestrichelt", inhalt: symbol("wiederherstellen"), klasse: "mini" }) : z2 === "nb" ? kaestchen({ zustand: "gestrichelt", inhalt: "NB", klasse: "mini" }) : kaestchen({ zustand: z2, klasse: "mini" }), " ", text))
+        { class: "menue-liste" },
+        h("button", { type: "button", class: "menue-eintrag", onclick: () => notenSchritt(popup, p) }, symbol("bearbeiten"), h("span", {}, hatNote(e) ? "Note ändern" : "Note eintragen")),
+        hatNote(e) ? h("button", { type: "button", class: "menue-eintrag", onclick: () => (popup.schliessen(), werIstFertig(anker, { tauschVon: p.id })) }, symbol("tauschen"), h("span", {}, "Andere Person (verwechselt)")) : null,
+        h(
+          "button",
+          { type: "button", class: "menue-eintrag warnung", onclick: () => (popup.schliessen(), speichern((ld) => n.eintragSetzen(ld, p.id, { note: null, nb: null, nachschreiben: null }), `${name}: zurückgenommen`)) },
+          symbol("wiederherstellen"),
+          h("span", {}, "Zurücknehmen (Stern wieder offen)")
+        )
+      )
+    );
+  }
+
+  // ---------- Belohnung ----------
+  function belohnungPopup(anker) {
+    const popup = oeffnePopup({ kicker: l.titel, titel: "Belohnung", anker });
+    const feld = h("input", { type: "text", maxlength: "40", placeholder: "z. B. Eis am Rhein", "aria-label": "Belohnung" });
+    feld.value = l.korrektur.belohnung || "";
+    anhaengen(popup.koerper, feld);
+    anhaengen(popup.fuss, knopfHaupt("Speichern", () => (popup.schliessen(), speichern((ld) => void (ld.korrektur.belohnung = feld.value.trim() || undefined), "Belohnung gespeichert"))));
+    feld.focus({ preventScroll: true });
+  }
+
+  const schreibzeile = (wort, inhalt, onclick = null) =>
+    h(
+      "div",
+      { class: "stk-zeile" },
+      h("span", { class: "stk-wort" }, wort),
+      onclick && !lesen ? h("button", { type: "button", class: "stk-linie", onclick: (ev) => onclick(ev.currentTarget), "aria-label": `${wort} eintragen` }, inhalt) : h("span", { class: "stk-linie" }, inhalt)
+    );
+
+  const ds = spiegel.durchschnitt;
+  return h(
+    "div",
+    { class: "stk-block" },
+    h(
+      "section",
+      { class: `stk-karte kf-${k.farbe}` },
+      h("div", { class: "stk-rechts" }, menue, journalAuge(neu)),
+      h(
+        "header",
+        { class: "stk-kopf" },
+        h("div", { class: "stk-kicker" }, `${k.name} · ${f.korrigiert}/${f.gesamt}`),
+        h(ebene, { class: "stk-titel" }, l.titel),
+        geschafft ? h("div", { class: "stk-geschafft" }, "geschafft!") : null
+      ),
+      h("div", { class: "stk-sterne" }, sterne),
+      h(
+        "div",
+        { class: "stk-zeilen" },
+        schreibzeile("Rückgabe", r ? `${WT[m.ausIso(r).getDay()]}, ${m.tagMonat(r)}` : ""),
+        schreibzeile("Belohnung", geschafft && l.korrektur.belohnung ? h("mark", { class: "textmarker" }, l.korrektur.belohnung) : l.korrektur.belohnung || "", belohnungPopup)
       )
     ),
-    mitLink ? h("div", { class: "aktionen" }, textlink("Zur Korrektur", () => (location.hash = `#/korrekturen/${l.id}`)), h("span", { class: "klein leise" }, "Tippen: offen → angefangen → Note · lange drücken: nachschreiben, NB, zurück")) : null
+    h(
+      "div",
+      { class: "stk-unter" },
+      !verdeckt && ds !== null ? h("span", { class: "kt-j-schnitt" }, `Ø ${sekII ? `${komma(ds, 1)} P.` : komma(ds, 1)}`) : null,
+      !verdeckt ? h("span", { class: "kt-j-spiegel", "aria-label": "Notenspiegel" }, spiegel.reihen.filter(([, a]) => a).map(([note, anzahl]) => h("span", { class: "kt-j-reihe" }, h("strong", {}, note), " ", striche(anzahl)))) : null,
+      zusatz,
+      mitLink ? textlink("Zur Korrektur", () => (location.hash = `#/korrekturen/${l.id}`), { klasse: "textlink-leise" }) : null
+    )
   );
 }
+
+/** Auge im Kartenkopf (dasselbe gemerkte Auge wie im Noten-Tracker). */
+function journalAuge(neu) {
+  const kopf = journalKopf({ auge: true, beiAuge: neu });
+  return kopf.querySelector(".jr-auge");
+}
+

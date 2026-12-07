@@ -47,8 +47,11 @@ gleich("Kurs löschen entfernt seine Listen", z3.listen.length, 0);
 gleich("Listen beeinflussen keine Note", JSON.stringify(n.berechneKurs(z, "k", "h1").personen.get("a")) === JSON.stringify(n.berechneKurs({ ...z, listen: [] }, "k", "h1").personen.get("a")), true);
 
 // ---------- Datenformat ----------
+const v14 = f.aufAktuellenStand({ formatVersion: 14, einstellungen: {}, kurse: [{ id: "k1", farbe: "salbei" }, { id: "k2", farbe: "butter" }, { id: "k3", farbe: "course-04" }], klassen: [{ id: "c1", farbe: "rose" }], beobachtungsBibliothek: { kategorien: [], eintraege: [] } });
+gleich("Version 14 → 15: Farben werden Tokens", [v14.kurse.map((k) => k.farbe), v14.klassen[0].farbe], [["course-06", "course-09", "course-04"], "course-03"]);
+gleich("… Zuordnung wird einmal angezeigt", v14.einstellungen.farbUmstellung.map((x) => `${x.alt}→${x.neu}`), ["salbei→course-06", "butter→course-09", "rose→course-03"]);
 const v13 = f.aufAktuellenStand({ formatVersion: 13, einstellungen: { start: { notenImTracker: false } }, kurse: [], beobachtungsBibliothek: { kategorien: [], eintraege: [] } });
-gleich("Version 13 → 14: leere Listen, Vorlagen, Journal-Zustand", [v13.formatVersion, v13.listen, v13.einstellungen.journal, v13.einstellungen.listenVorlagen.length], [14, [], { auge: false, offen: {} }, 3]);
+gleich("Version 13 → aktuell: leere Listen, Vorlagen, Journal-Zustand", [v13.formatVersion, v13.listen, v13.einstellungen.journal, v13.einstellungen.listenVorlagen.length], [f.FORMAT_VERSION, [], { auge: false, offen: {} }, 3]);
 gleich("Sicherung aus Version 1 läuft durch", f.aufAktuellenStand({ formatVersion: 1, einstellungen: {} }).formatVersion, f.FORMAT_VERSION);
 gleich("Sicherungsvorschau zählt Abhaklisten", f.zusammenfassung(z).find(([k]) => k === "Abhaklisten")[1], "1");
 

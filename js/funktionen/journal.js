@@ -84,7 +84,7 @@ export function kaestchen({ zustand = "leer", note = null, inhalt = null, ecke =
  * Kopf im Journal-Stil. titel: Text; markiert: Wort im Titel, das den Textmarker bekommt.
  * auge: true → Auge-Knopf (blendet Ziffern und Farben aus). farbe: Kursfarbe für Wimpelkette/Washi-Tape.
  */
-export function journalKopf({ kicker = "", titel = "", markiert = "", farbe = "salbei", auge = false, beiAuge = null, rechts = null, washi = false, ebene = "h2" } = {}) {
+export function journalKopf({ kicker = "", titel = "", markiert = "", farbe = "course-06", auge = false, beiAuge = null, rechts = null, washi = false, ebene = "h2" } = {}) {
   let titelEl;
   const i = markiert ? titel.lastIndexOf(markiert) : -1;
   if (i >= 0) titelEl = h(ebene, { class: "titel" }, titel.slice(0, i), h("mark", { class: "textmarker" }, markiert), titel.slice(i + markiert.length));
