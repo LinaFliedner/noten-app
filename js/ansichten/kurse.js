@@ -12,7 +12,7 @@ import { angezeigtesSchuljahr, nurLesen } from "./schuljahrwahl.js";
 import { schuelerHinzufuegenPopup } from "../funktionen/kurszuordnung.js";
 import { kursLoeschenPopup } from "../funktionen/loeschen.js";
 import { zeigeNoten } from "./noten.js";
-import { zeigeVerlauf } from "./verlauf.js";
+import { listenBereich } from "./abhaklisten.js";
 import { zeigeBeobachtungen } from "./beobachtungen.js";
 import { kursKorrekturen } from "./korrekturen.js";
 import { neuZeichnenAnOrt } from "../kern/seite.js";
@@ -120,13 +120,18 @@ export function zeigeKurse(ziel, { neuZeichnen, param, params }) {
 export const REITER = [
   ["schueler", "Schüler"],
   ["noten", "Noten"],
-  ["mitarbeit", "Mitarbeit"],
   ["beobachtungen", "Beobachtungen"],
   ["korrekturen", "Korrekturen"],
+  ["listen", "Listen"],
   ["sitzplan", "Sitzplan"],
 ];
 
 function kursSeite(ziel, id, neuZeichnen, reiter = "schueler") {
+  // „Mitarbeit“ ist im Noten-Tracker aufgegangen (Auftrag 12): alte Adressen führen dorthin
+  if (reiter === "mitarbeit") {
+    history.replaceState(null, "", `#/kurse/${id}/noten`);
+    reiter = "noten";
+  }
   if (!REITER.some(([r]) => r === reiter)) reiter = "schueler";
   const z = tresor.daten();
   const k = m.kurs(z, id);
@@ -164,7 +169,7 @@ function kursSeite(ziel, id, neuZeichnen, reiter = "schueler") {
     )
   );
 
-  // Reiter: Schüler · Noten · Mitarbeit · Beobachtungen · Korrekturen · Sitzplan (bestehende Ansichten, eingebettet)
+  // Reiter: Schüler · Noten (Tracker | Tabelle) · Beobachtungen · Korrekturen · Listen · Sitzplan (bestehende Ansichten, eingebettet)
   anhaengen(
     ziel,
     h(
@@ -177,7 +182,7 @@ function kursSeite(ziel, id, neuZeichnen, reiter = "schueler") {
   ziel.append(inhalt);
   const o = { param: k.id, params: [k.id], neuZeichnen, eingebettet: true };
   if (reiter === "noten") return zeigeNoten(inhalt, o);
-  if (reiter === "mitarbeit") return zeigeVerlauf(inhalt, o);
+  if (reiter === "listen") return listenBereich(inhalt, { kurs: k.id, farbe: k.farbe, lesen, neu: neuZeichnen });
   if (reiter === "beobachtungen") return zeigeBeobachtungen(inhalt, o);
   if (reiter === "korrekturen") return kursKorrekturen(inhalt, k, neuZeichnen);
   // Sitzplan: ausschließlich über die zentrale Funktion

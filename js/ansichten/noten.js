@@ -18,8 +18,9 @@ import { angezeigtesSchuljahr } from "./schuljahrwahl.js";
 import { ohneSchuljahr } from "./kurse.js";
 import { notenAuswahl, notenAendern } from "../funktionen/notenauswahl.js";
 import { druckeNoten } from "../funktionen/notendruck.js";
+import { notenTracker } from "./notentracker.js";
 
-const auswahl = { zeitraum: null, sortierung: "alpha" };
+const auswahl = { zeitraum: null, sortierung: "alpha", ansicht: "tracker", trackerSortierung: "alpha" };
 tresor.beiSperre(() => (auswahl.zeitraum = null));
 const heuteIso = () => m.isoDatum(jetzt());
 const VORSCHLAEGE = ["Tests", "Vokabeltests", "Präsentationen", "Projekte", "Hefter / Mappe"];
@@ -102,10 +103,15 @@ function notenSeite(ziel, kursId, { eingebettet = false } = {}) {
       h(
         "div",
         { class: "noten-leiste" },
+        // Auftrag 12: Tracker (Standard) oder die bestehende Tabelle
+        chipAuswahl([["tracker", "Tracker"], ["tabelle", "Tabelle"]], auswahl.ansicht, (w) => ((auswahl.ansicht = w), zeichne()), { beschriftung: "Ansicht", klasse: "chips-klein" }),
         chipAuswahl(n.ZEITRAEUME, zr, (w) => ((auswahl.zeitraum = w), zeichne()), { beschriftung: "Zeitraum", klasse: "chips-klein" }),
-        h("span", { class: "klein leise" }, `${m.datumDeutsch(e.von)} – ${m.datumDeutsch(e.bis)}` + (zr === "h2" && k.noten && k.noten.jahr === "jahr" ? " · ganzes Schuljahr" : ""))
+        h("span", { class: "klein leise" }, `${m.datumDeutsch(e.von)} – ${m.datumDeutsch(e.bis)}` + (zr === "h2" && k.noten && k.noten.jahr === "jahr" ? " · ganzes Schuljahr" : "")),
+        auswahl.ansicht === "tracker" && sitzplanFuer(k.id).status === "ok"
+          ? chipAuswahl([["alpha", "A–Z"], ["sitzplan", "Nach Sitzplan"]], auswahl.trackerSortierung, (w) => ((auswahl.trackerSortierung = w), zeichne()), { beschriftung: "Reihenfolge", klasse: "chips-klein" })
+          : null
       ),
-      notenTabelle(e, lesen, zeichne)
+      auswahl.ansicht === "tracker" ? notenTracker(e, lesen, zeichne, { notePopup, detailPopup, leistungPopup }, { sortierung: auswahl.trackerSortierung }) : notenTabelle(e, lesen, zeichne)
     );
   }
   zeichne();
@@ -217,7 +223,7 @@ function ergebnisZelle(e, p, teilId, t, zusatz, zeichne, lesen, stark = false) {
 }
 
 // ---------- Einzelne Note ändern (Tabelle) ----------
-function notePopup(k, l, p, anker, zeichne) {
+export function notePopup(k, l, p, anker, zeichne) {
   const sekII = m.istSekII(k);
   const popup = oeffnePopup({ kicker: l.titel, titel: `${p.vorname} ${p.nachname}`, anker });
   const ein = () => ((m.kurs(tresor.daten(), k.id) && (tresor.daten().leistungen.find((x) => x.id === l.id) || {}).eintraege) || {})[p.id] || {};

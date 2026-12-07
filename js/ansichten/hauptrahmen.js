@@ -53,7 +53,7 @@ export const BEREICHE = [
 const WEITERE = [
   { id: "sitzplan", name: "Sitzplan", ansicht: zeigeSitzplanEditor, nav: "sitzplaene" },
   { id: "raum", name: "Raum", ansicht: zeigeRaumEditor, nav: "sitzplaene" },
-  { id: "verlauf", name: "Verlauf", ansicht: (z, o) => umleiten(`#/kurse/${o.param}/mitarbeit`, () => zeigeVerlauf(z, o)) },
+  { id: "verlauf", name: "Verlauf", ansicht: (z, o) => umleiten(`#/kurse/${o.param}/noten`, () => zeigeVerlauf(z, o)) },
   { id: "noten", name: "Noten", ansicht: (z, o) => (o.param ? umleiten(`#/kurse/${o.param}/noten`, () => zeigeNoten(z, o)) : umleiten("#/start")) },
   { id: "leistung", name: "Leistung", ansicht: zeigeSchnelleingabe, nav: "kurs" },
   { id: "beobachtungen", name: "Beobachtungen", ansicht: (z, o) => (o.param && o.param !== "bibliothek" ? umleiten(`#/kurse/${o.param}/beobachtungen`, () => zeigeBeobachtungen(z, o)) : o.param ? zeigeBeobachtungen(z, o) : umleiten("#/einstellungen/beobachtungen")), nav: "einstellungen/beobachtungen" },

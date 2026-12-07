@@ -1,7 +1,7 @@
 // Offline-Helfer (Service Worker) der Noten-App.
 // Er speichert die Programmdateien auf dem Gerät, damit die App ohne Netz startet.
 // Er gilt nur für den Pfad /noten-app/ und fasst nur eigene Caches (Präfix „noten-app-“) an.
-// App-Version: 0.13.2
+// App-Version: 0.14.0
 // (Die Zeile oben wird von werkzeuge/version-erhoehen.sh mitgeändert, damit Browser das Update sicher bemerken.)
 
 importScripts("./js/version.js");
@@ -51,6 +51,7 @@ const DATEIEN = [
   "./js/speicher/tw.js",
   "./js/speicher/aufgaben.js",
   "./js/speicher/stempel.js",
+  "./js/speicher/listen.js",
   "./js/speicher/nachbarn.js",
   "./js/speicher/sitzhistorie.js",
   "./js/speicher/sitzregeln.js",
@@ -67,6 +68,8 @@ const DATEIEN = [
   "./js/funktionen/vorschlag.js",
   "./js/funktionen/druckhoch.js",
   "./js/funktionen/twzeichen.js",
+  "./js/funktionen/journal.js",
+  "./js/funktionen/korrekturtracker.js",
   "./js/funktionen/wochenraster.js",
   "./js/funktionen/vorschlag-worker.js",
   "./js/funktionen/leistungsanzeige.js",
@@ -100,6 +103,8 @@ const DATEIEN = [
   "./js/ansichten/klassenleitung.js",
   "./js/ansichten/teacherworkspace.js",
   "./js/ansichten/kalender.js",
+  "./js/ansichten/notentracker.js",
+  "./js/ansichten/abhaklisten.js",
   "./js/ansichten/noten.js",
   "./js/ansichten/schueler.js",
   "./js/ansichten/schuljahr.js",

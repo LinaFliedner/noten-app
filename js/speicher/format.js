@@ -115,6 +115,13 @@
 // beobachtungsBibliothek  + Kategorie { id: "allgemein", fest } mit den festen Einträgen
 //                           "bemerkung-positiv" (staerke) und "bemerkung-negativ" (entwicklung) für die Stempelleiste.
 //
+// Ab Version 14 (Bullet-Journal-Ansichten, Abhaklisten – nie Teil der Notenberechnung):
+// listen[]                  { id, kurs | null, klasse | null, titel, frist, angelegt, spalten[{ id, titel, frist }],
+//                             eintraege: { <Spalten-id>: { <Person-id>: { zustand, notiz } } } }  (nur Abweichungen von „offen“)
+// einstellungen.journal     { auge: true = Ziffern/Farben ausgeblendet, offen: { <Kurs-id>: [Bereich-ids aufgeklappt] } }
+// einstellungen.listenVorlagen [{ id, titel, spalten: [Kurztitel] }]
+// (einstellungen.start.notenImTracker wird nicht mehr genutzt – das Auge ersetzt es.)
+//
 // Eine einzelne Unterrichtsstunde wird eindeutig benannt durch Kurs + Datum + Stunde
 // (siehe stundenKennung() in unterricht.js) – für Auftrag 4.
 // ---------------------------------------------------------------------------
@@ -122,7 +129,15 @@
 import { STANDARD_EINSTELLUNGEN, startBibliothek, allgemeinErgaenzen } from "./beobachtungsstart.js";
 import { leererBereich } from "./tw.js";
 
-export const FORMAT_VERSION = 13;
+// Vorlagen für Abhaklisten (hier ohne weitere Abhängigkeiten, damit format.js schlank bleibt)
+const zufallsId = () => (globalThis.crypto && crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2));
+export const standardVorlagen = () => [
+  { id: zufallsId(), titel: "Einverständnis + Geld", spalten: ["Einverständnis", "Geld"] },
+  { id: zufallsId(), titel: "Mappe abgegeben", spalten: ["Mappe"] },
+  { id: zufallsId(), titel: "Hausaufgaben", spalten: ["HA 1"] },
+];
+
+export const FORMAT_VERSION = 14;
 export const STANDARD_SMILEY_PUNKTE = { "1": 14, "2": 11, "3": 8, "4": 5, "5": 2 };
 
 export class FormatFehler extends Error {
@@ -149,7 +164,10 @@ export function neuerZustand(zeitpunkt) {
       korrektur: { vorlageSekI: null, vorlageSekII: null },
       sitzplan: { abwechslung: 2 },
       start: { notenImTracker: false },
+      journal: { auge: false, offen: {} },
+      listenVorlagen: standardVorlagen(),
     },
+    listen: [],
     sitzregeln: [],
     sitzwuensche: {},
     sitzpaare: {},
@@ -279,6 +297,14 @@ const UMWANDLUNGEN = {
   // Version 12 → 13: zwei feste Bemerkungen (＋ / △) für die Stempelleiste in der Kategorie „Allgemein“.
   // Alle anderen Kurzbeobachtungen, Beobachtungen und Daten bleiben unverändert.
   12: (z) => ({ ...z, formatVersion: 13, beobachtungsBibliothek: allgemeinErgaenzen(z.beobachtungsBibliothek || startBibliothek()) }),
+  // Version 13 → 14: Bullet-Journal-Ansichten. Leere Abhaklisten, Vorlagen, Merk-Zustand für Auge und Aufklappen.
+  // Noten, Bewertungen und Korrekturen bleiben unverändert (der Tracker liest sie nur).
+  13: (z) => ({
+    ...z,
+    formatVersion: 14,
+    listen: z.listen || [],
+    einstellungen: { ...(z.einstellungen || {}), journal: { auge: false, offen: {}, ...((z.einstellungen || {}).journal || {}) }, listenVorlagen: (z.einstellungen || {}).listenVorlagen || standardVorlagen() },
+  }),
 };
 
 /** Standard-Notenvorlage eines Kurses (Abschnitt 2 von Auftrag 5). */
@@ -324,6 +350,7 @@ export function zusammenfassung(zustand) {
       const verkn = Object.values(tw.kurse || {}).filter((k) => k.ziel).length;
       return tw.letzteUebernahme ? `${verkn} verknüpfte Kurse · zuletzt übernommen am ${String(tw.letzteUebernahme.zeit).slice(8, 10)}.${String(tw.letzteUebernahme.zeit).slice(5, 7)}.` : "noch nichts übernommen";
     })()],
+    ["Abhaklisten", String((zustand.listen || []).length)],
     ["Korrekturen", String((zustand.leistungen || []).filter((l) => l.korrektur).length)],
     ["Beobachtungen", String(Object.values(zustand.unterricht || {}).reduce((n, jahr) => n + Object.values(jahr).reduce((a, e) => a + Object.values(e.beobachtungen || {}).reduce((c, l) => c + l.length, 0), 0), 0))],
     ["Bewertete Stunden", String(Object.values(zustand.unterricht || {}).reduce((n, jahr) => n + Object.values(jahr).filter((e) => e.eintraege && Object.keys(e.eintraege).length).length, 0))],

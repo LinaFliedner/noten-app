@@ -218,14 +218,14 @@ Voraussetzung: iPadOS 18 oder neuer, Touch ID oder Face ID ist in den iPad-Einst
 
 - [ ] 133. Seitenleiste: Gruppen „Unterricht · Werkzeuge · Einstellungen“ in der Kicker-Schrift. Alle Kurse direkt mit Punkt in Kursfarbe; der Kurs der laufenden Stunde ist mit „· jetzt“ markiert. Bei wenig Höhe klappen Werkzeuge und Einstellungen zu (Überschrift antippen öffnet sie).
 - [ ] 134. Notenrechner und Arbeitszeiterfassung zeigen „folgt bald“ (Kalender und Klassenleitung gibt es inzwischen).
-- [ ] 135. Kurs antippen → Kursseite mit den Reitern Schüler · Noten · Mitarbeit · Beobachtungen · Korrekturen · Sitzplan. Alles wie bisher bedienbar (Notentabelle, Verlauf, Beobachtungsübersicht, Korrekturen, Sitzplan mit Regeln und Historie).
+- [ ] 135. Kurs antippen → Kursseite mit den Reitern Schüler · Noten · Beobachtungen · Korrekturen · Listen · Sitzplan (ab 0.14.0). Alles wie bisher bedienbar (Notentabelle, Verlauf, Beobachtungsübersicht, Korrekturen, Sitzplan mit Regeln und Historie).
 - [ ] 136. Name antippen → Schülerseite: Kurs-Chips, Zeitraum, vier Karten (Gesamtnote mit Balken, Mitarbeit als Smiley-Zeitleiste, Klassenarbeiten mit Notenspiegel ohne Namen, Beobachtungen). Gesamtnote antippen → Berechnung.
 - [ ] 137. Unten abgesetzt und zugeklappt: Beobachtungen im Detail, Kurse und frühere Sitznachbarn, Kontakt, Unterstützung und Organisation, Notizen, Grunddaten.
 - [ ] 138. „Gesprächsansicht“ einschalten: Band oben, nichts bearbeitbar, interne Bereiche fehlen, in der Berechnung keine Gründe für Überschreibungen. Seite verlassen und zurück → wieder aus.
 - [ ] 139. Startseite: Wochenstundenplan (heute mit Textmarker, laufende Stunde umrandet, Ausfall durchgestrichen, Ferien grau), ‹ › und „Heute“. Feld antippen: heute/vergangen → Schnellbewertung, Zukunft → Kursseite.
 - [ ] 140. „Heute“: Jetzt-Karte, bewertete Stunden ✓ und blass unten, „noch nicht bewertet“, × für Ausfall, bei Ausfall „…“ → Doch nicht ausgefallen. iPad hochkant: „Heute“ steht oben.
 - [ ] 141. Korrekturtracker: ein Feld pro Person (○ offen, ⦸ angefangen, ⊗ korrigiert, ⟲ nachschreiben, NB). Tippen: offen → angefangen → Note eintragen. Lange drücken: nachschreiben, NB, zurück. Änderungen stehen sofort in Korrektur und Notentabelle.
-- [ ] 142. Noten im Tracker sind aus; Einstellungen → Sicherheit und Sicherung → „Noten im Korrekturtracker auf der Startseite anzeigen“.
+- [ ] 142. (ab 0.14.0) Noten im Tracker sind sichtbar; das Auge blendet sie aus.
 
 ## AA. Klassenleitung (Version 0.10.0)
 
@@ -270,6 +270,20 @@ Beispieldateien (erfunden) liegen im Projekt unter `testdaten/`. Zum Testen auf 
 - [ ] 173. Kein Stempel aktiv (aktiven Stempel noch einmal antippen) → Tippen öffnet wie gewohnt das Pop-up. Listenansicht: mit Stempel ganze Zeile antippen.
 - [ ] 174. Stunde wechseln (‹ ›), Seite verlassen oder automatische Sperre → kein Stempel mehr aktiv. „Mehrere auswählen“ gibt es nicht mehr.
 - [ ] 175. Liegen zwei Stunden zur selben Zeit (z. B. eine früher bewertete Stunde und eine aus dem neuen Stundenplan), stehen sie in der Woche der Startseite und im Kalender nebeneinander; beide lassen sich antippen.
+
+## AD. Bullet-Journal-Ansichten (Version 0.14.0)
+
+- [ ] 176. Startseite → Korrekturtracker: Washi-Tape, Kicker „KORREKTUR · RÜCKGABE …“, Titel mit Textmarker, „noch … Tage“. Kästchen: leer, Schrägstrich, Häkchen mit Note unten rechts, gestrichelt mit Pfeil (nachschreiben), gestrichelt „NB“. Punktereihe, „14 / 27“, „Ø …“, Strichliste.
+- [ ] 177. Tippen: offen → angefangen → Note eintragen; lange drücken: nachschreiben, NB, zurück. Dieselbe Änderung steht sofort in Korrektur und Notentabelle.
+- [ ] 178. Auge oben rechts → Noten, Ø und Strichliste verschwinden; noch einmal → wieder da. Bleibt nach dem Neustart gemerkt.
+- [ ] 179. Korrekturansicht: oben derselbe Tracker; „…“ und „Rückgabe ändern“ funktionieren.
+- [ ] 180. Kurs → „Noten“: Tracker (Standard) | Tabelle. Tracker: je Bereich eine Spalte „Note“, Schriftlich einzeln, Ø als Ring (gestrichelt = vorläufig, ✎ = überschrieben). Punkte in den Smiley-Farben.
+- [ ] 181. „▸ Mündliche Mitarbeit“ → eine Spalte pro Stunde (M D M D F + Datum), ausgefallene Stunden schraffiert, × = fehlt, Σ = Anzahl je Smiley. Namensspalte bleibt beim seitlichen Wischen stehen. Zustand bleibt gemerkt.
+- [ ] 182. Punkt einer Stunde antippen → Pop-up wie in der Schnellbewertung; Punkt einer Leistung → Noteneingabe; Bereichs- oder Ø-Punkt → Berechnung; Spaltenkopf → Stunde bzw. Leistung; Name → Schülerseite.
+- [ ] 183. Den Reiter „Mitarbeit“ gibt es nicht mehr; ein alter Link dorthin öffnet „Noten“.
+- [ ] 184. Kurs → „Listen“ → „Liste“ → Vorlage „Einverständnis + Geld“, Titel, Frist. Kästchen tippen: offen → ✓ → ✓ mit Uhr → – → offen; nach der Frist zuerst „verspätet“. Lange drücken: Zustand und Notiz. Spaltenkopf → „Alle übrigen als abgegeben markieren“. Unten „22 / 27“.
+- [ ] 185. Liste ganz abgehakt → rutscht in „Erledigt“. Klassenleitung → „Listen“ genauso für die ganze Klasse. Einstellungen → Sicherheit und Sicherung → „Vorlagen“ bearbeiten.
+- [ ] 186. Startseite unten: „Ausflug Zoo · 4 noch offen · Frist …“ (ohne Namen), wenn die Frist in höchstens 3 Tagen ist oder vorbei. „…“ → „Als PDF / drucken“ → Hinweis „nicht verschlüsselt“.
 
 ## Nach dem Test
 

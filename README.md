@@ -20,13 +20,13 @@ Wichtig: Die App auf dem Home-Bildschirm hat einen eigenen, dauerhaften Speicher
 ## Aufbau der App (ab 0.9.0)
 
 Seitenleiste in drei Gruppen:
-- **Unterricht:** Startseite (Wochenstundenplan, „Heute“, Korrekturtracker, Geburtstage und Wiedervorlagen), Kalender (Monat/Woche, nur Anzeige), Klassenleitung (meine Klassen einzeln), alle Kurse direkt (Kursseite mit den Reitern Schüler · Noten · Mitarbeit · Beobachtungen · Korrekturen · Sitzplan), „＋ Kurs“, Schnellbewertung.
+- **Unterricht:** Startseite (Wochenstundenplan, „Heute“, Korrekturtracker, Geburtstage und Wiedervorlagen), Kalender (Monat/Woche, nur Anzeige), Klassenleitung (meine Klassen einzeln), alle Kurse direkt (Kursseite mit den Reitern Schüler · Noten (Tracker | Tabelle) · Beobachtungen · Korrekturen · Listen · Sitzplan), „＋ Kurs“, Schnellbewertung.
 - **Werkzeuge:** Notenrechner (folgt), Sitzplangenerator (Sitzpläne, Räume, Vorschlag, Regeln, Historie), Arbeitszeiterfassung (folgt).
 - **Einstellungen:** Schülerverwaltung, Schuljahre und Ferien, Stundenplan, Beobachtungen, Schnellbewertung, Teacher Workspace, Sicherheit und Sicherung.
 
 Die Schülerseite ist eine Notengespräch-Seite (Gesamtnote mit Teilnoten, Smiley-Zeitleiste, Klassenarbeiten mit Notenspiegel ohne Namen, Beobachtungen) mit „Gesprächsansicht“ (nur ansehen, interne Bereiche ausgeblendet, beim Verlassen wieder aus).
 
-## Was die App kann (Stand 0.13.1)
+## Was die App kann (Stand 0.14.0)
 
 - **Schuljahre** mit zwei Halbjahren, Ferien und freien Tagen. Genau ein Schuljahr ist aktiv; frühere Schuljahre bleiben im Archiv lesbar.
 - **Kurse** (Sek I und Sek II) mit Kursart, Kursfarbe und – in Sek II – Belegung (LK1, LK2, AB3, AB4, Schriftlich, Mündlich).
@@ -45,9 +45,14 @@ Die Schülerseite ist eine Notengespräch-Seite (Gesamtnote mit Teilnoten, Smile
 - **Übernahme aus Teacher Workspace**: Stundenraster, Stundenpläne (mit „gültig ab“), Ferien und freie Tage, Termine, Ausfälle und Klassenarbeitstermine – nur per Datei oder Zwischenablage im Austauschformat „tw-noten-austausch“ Version 1, keine Verbindung über das Internet. Prüfen → Kurse zuordnen (dauerhaft, mit Vorschlägen) → Vorschau mit Zählern → Sicherungspunkt → Übernahme. Übernommene Daten liegen getrennt (`z.tw`, mit Teacher-Workspace-IDs); dieselbe Datei zweimal ändert nichts. Schüler, Noten, Bewertungen, Beobachtungen, Sitzpläne und Korrekturen werden nie verändert. Die zentrale Stundenabfrage berücksichtigt alles; „Ist die Stunde ausgefallen?“ steht an einer Stelle (`istAusgefallen`). Zentral: `js/speicher/tw.js`.
 - **Stempelleiste** in der Schnellbewertung („Stempel zuerst“): fünf Smileys, fehlt, Material fehlt, Bemerkung positiv (＋) und negativ (△) – Antippen öffnet die Auswahl nur der Stärken bzw. Entwicklungsbereiche (oder „ohne Text“), die gewählte steht am Stempel –, Radierer, Rückgängig; Zähler je Stempel; kein Erklär-Band. Langes Drücken auf einen Smiley-Stempel: „Allen ohne Smiley geben“; auf einen Tisch: ganzer Tisch. ＋/△ sind feste Einträge der Kategorie „Allgemein“ (umbenennen/ausblenden möglich, nicht löschbar; im Feedbackbogen zunächst abgewählt). Pop-up, Liste und Leiste nutzen dieselbe Logik: `js/speicher/stempel.js`. Rechts (quer, Mac) bzw. unten (hochkant).
 - **Seitenleiste**: „Kurse“ als Klappmenü (Zustand auf dem Gerät gemerkt), zugeklappt mit „· jetzt …“.
+- **Bullet-Journal-Ansichten** (eine gemeinsame Darstellung: `js/funktionen/journal.js` – Raster, Punkt in Smiley-Farben, Kästchen, Kopf mit Textmarker und Wimpelkette, Auge):
+  - **Korrekturtracker** (Startseite und Kopf der Korrekturansicht, `js/funktionen/korrekturtracker.js`): Kästchen mit Häkchen und Note, Punktereihe, Ø, Strichliste.
+  - **Noten-Tracker** (Reiter „Noten“, Standard; daneben die unveränderte Tabelle, `js/ansichten/notentracker.js`): Bereiche einklappbar (eine Note bzw. Einzelstunden/-leistungen), Schriftlich, Ø als Ring. Ersetzt den Reiter „Mitarbeit“.
+  - **Abhaklisten** (Reiter „Listen“ in Kurs und Klassenleitung, `js/speicher/listen.js`, `js/ansichten/abhaklisten.js`): Spalten mit Fristen, offen · abgegeben · verspätet · entfällt, Notizen, „alle übrigen“, Vorlagen, Startseiten-Zeile, PDF. Nie Teil der Noten.
+  - Das **Auge** blendet Noten und Farben aus (gemerkt).
 - **Kalender**: Monat (Standard) und Woche, nur lesen – Ferien, Termine, Klassenarbeiten (★), Ausfälle (×, Woche), Korrektur-Rückgaben.
 - **Aufgaben an Teacher Workspace**: Korrekturen mit Rückgabetermin und Wiedervorlagen (ohne Namen) als Datei oder über die Zwischenablage; keine eigene To-do-Liste. Zentral: `js/speicher/aufgaben.js`.
-- Automatische Tests: `node werkzeuge/tests/noten-test.mjs`, `beobachtungen-test.mjs`, `korrektur-test.mjs`, `sitzplan-test.mjs`, `klassen-test.mjs`, `tw-test.mjs` und `stempel-test.mjs` (alle in `werkzeuge/tests/`). Erfundene Beispieldateien für die Übernahme liegen in `testdaten/`.
+- Automatische Tests: `node werkzeuge/tests/noten-test.mjs`, `beobachtungen-test.mjs`, `korrektur-test.mjs`, `sitzplan-test.mjs`, `klassen-test.mjs`, `tw-test.mjs`, `stempel-test.mjs` und `listen-test.mjs` (alle in `werkzeuge/tests/`). Erfundene Beispieldateien für die Übernahme liegen in `testdaten/`.
 
 ## Sicherheit in Kürze
 

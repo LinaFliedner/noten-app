@@ -419,7 +419,7 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
   function kopfMenue(anker) {
     const e = eintrag();
     aktionsMenue(anker, "Diese Stunde", [
-      { text: "Verlauf des Kurses", symbolName: "verlauf", aktion: () => (location.hash = `#/verlauf/${kurs.id}`) },
+      { text: "Noten-Tracker des Kurses", symbolName: "verlauf", aktion: () => (location.hash = `#/kurse/${kurs.id}/noten`) },
       lesen ? null : kannRueckgaengig() ? { text: "Letzte Änderung rückgängig", symbolName: "wiederherstellen", aktion: () => rueckgaengig(zeichne) } : null,
       lesen || stunde.ausfallTw ? null : e && e.ausgefallen ? { text: "Doch nicht ausgefallen", symbolName: "haken", aktion: () => aendern(stunde, (x) => ((x.ausgefallen = false), x), "Stunde nicht ausgefallen", zeichne) } : { text: "Stunde fiel aus", symbolName: "schliessen", aktion: () => ausfallen() },
       lesen || !b.hatEintraege(e) ? null : { text: "Alle Bewertungen dieser Stunde zurücksetzen", symbolName: "loeschen", warnung: true, aktion: () => zuruecksetzen() },

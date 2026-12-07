@@ -292,6 +292,8 @@ export function kursLoeschen(z, kursId) {
   for (const sj of z.schuljahre)
     for (const plan of sj.stundenplaene)
       for (const [feld, wert] of Object.entries(plan.felder)) if (wert && wert.kurs === kursId) delete plan.felder[feld];
+  // Abhaklisten des Kurses entfernen
+  z.listen = (z.listen || []).filter((l) => l.kurs !== kursId);
   // Verknüpfung mit Teacher Workspace lösen (der Teacher-Workspace-Kurs gilt dann wieder als „nicht zugeordnet“)
   for (const v of Object.values((z.tw && z.tw.kurse) || {})) if (v.ziel === kursId) v.ziel = null;
 }
@@ -299,6 +301,8 @@ export function kursLoeschen(z, kursId) {
 /** Person vollständig löschen – aus allen Schuljahren. */
 export function personLoeschen(z, personId) {
   z.personen = z.personen.filter((p) => p.id !== personId);
+  // Abhaklisten: Einträge der Person entfernen
+  for (const l of z.listen || []) for (const sid of Object.keys(l.eintraege || {})) if (l.eintraege[sid][personId]) delete l.eintraege[sid][personId];
   z.zugehoerigkeiten = z.zugehoerigkeiten.filter((zu) => zu.person !== personId);
   // Auch aus allen Unterrichtseinträgen entfernen (Schuljahr und Eintrag als neue Objekte ersetzen)
   const unterricht = { ...(z.unterricht || {}) };

@@ -14,6 +14,7 @@ import * as tresor from "../speicher/tresor.js";
 import * as m from "../speicher/modell.js";
 import * as n from "../speicher/noten.js";
 import * as kl from "../speicher/klassen.js";
+import { listenBereich } from "./abhaklisten.js";
 import { aktiveRaeume, raum as raumVon } from "../speicher/raeume.js";
 import { anzeigeNamen } from "../speicher/sitzplan.js";
 import { angezeigtesSchuljahr } from "./schuljahrwahl.js";
@@ -27,6 +28,7 @@ const REITER = [
   ["gespraeche", "Gespräche"],
   ["noten", "Noten"],
   ["dienste", "Dienste"],
+  ["listen", "Listen"],
 ];
 const wahl = { nachGeburtstag: false, zeitraum: null, gPerson: "", gZeitraum: "alle" };
 tresor.beiSperre(() => Object.assign(wahl, { nachGeburtstag: false, zeitraum: null, gPerson: "", gZeitraum: "alle" }));
@@ -139,6 +141,7 @@ function klasseEntfernen(k) {
     popup.koerper,
     h("p", {}, "Die Klasse verschwindet aus deiner Klassenleitung. Die Schülerinnen und Schüler und ihre Klassenangabe bleiben unverändert."),
     gs ? hinweis(`${gs} ${gs === 1 ? "Gesprächsnotiz wird" : "Gesprächsnotizen werden"} mitgelöscht.`, { art: "hinweis-warm" }) : null,
+    (z.listen || []).some((l) => l.klasse === k.id) ? hinweis(`Die Abhaklisten der Klasse (${(z.listen || []).filter((l) => l.klasse === k.id).length}) werden mitgelöscht.`, { art: "hinweis-warm" }) : null,
     h("p", { class: "klein leise" }, "Vorher wird automatisch ein Sicherungspunkt angelegt.")
   );
   const knopf = knopfHaupt("Entfernen", async () => {
@@ -151,6 +154,7 @@ function klasseEntfernen(k) {
     popup.schliessen();
     speichern((d) => {
       d.klassen = (d.klassen || []).filter((x) => x.id !== k.id);
+      d.listen = (d.listen || []).filter((l) => l.klasse !== k.id);
       d.gespraeche = (d.gespraeche || []).filter((g) => g.klasse !== k.id);
     }, "Klasse entfernt", () => (location.hash = "#/klassenleitung"));
   }, { symbolName: "loeschen" });
@@ -199,6 +203,7 @@ function klassenSeite(ziel, klId, reiter, gId, neuZeichnen) {
   if (reiter === "gespraeche") gespraeche(inhalt, z, k, mitglieder, lesen, neu, gId);
   if (reiter === "noten") notenUeberblick(inhalt, z, k, mitglieder, neu);
   if (reiter === "dienste") dienste(inhalt, z, k, mitglieder, lesen, neu);
+  if (reiter === "listen") listenBereich(inhalt, { klasse: k.id, farbe: k.farbe, lesen, neu });
 }
 
 function wiedervorlagenBox(z, k, lesen, neu) {

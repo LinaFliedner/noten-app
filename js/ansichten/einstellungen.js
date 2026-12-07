@@ -1,6 +1,7 @@
 // Einstellungen: Sicherheit, Sicherung, Speicherstatus, App-Version.
 import { h, ersetze, ueberschrift, knopfHaupt, textlink, hinweis, schalter, anhaengen, chipAuswahl, eingabe } from "../kern/dom.js";
 import { oeffnePopup, meldung } from "../kern/popup.js";
+import { symbol } from "../kern/symbole.js";
 import { codefeld } from "./codefeld.js";
 import * as tresor from "../speicher/tresor.js";
 import { FORMAT_VERSION } from "../speicher/format.js";
@@ -50,6 +51,33 @@ function erinnerungKarte(neuZeichnen) {
           chipAuswahl([[3, "3 Tage"], [7, "7 Tage"], [14, "14 Tage"]], e.tage, (tage) => speichern({ tage }), { beschriftung: "Zeitraum der Erinnerung", klasse: "chips-klein" })
         )
       : null
+  );
+}
+
+/** Vorlagen für Abhaklisten (Auftrag 12): Titel und Spalten, mit Komma getrennt. */
+function vorlagenKarte(neuZeichnen) {
+  const vorlagen = tresor.daten().einstellungen.listenVorlagen || [];
+  const speichern = (fn) => tresor.aendern((d) => void (d.einstellungen.listenVorlagen = fn(structuredClone(d.einstellungen.listenVorlagen || [])))).then(neuZeichnen);
+  return h(
+    "section",
+    { class: "karte" },
+    ueberschrift("Abhaklisten", "Vorlagen", "h2"),
+    h("p", { class: "klein leise" }, "Beim Anlegen einer Liste wählbar. Spalten mit Komma trennen."),
+    h(
+      "ul",
+      { class: "liste" },
+      vorlagen.map((v) => {
+        const titel = h("input", { type: "text", maxlength: "50", "aria-label": "Titel der Vorlage" });
+        titel.value = v.titel;
+        const spalten = h("input", { type: "text", maxlength: "120", "aria-label": "Spalten der Vorlage" });
+        spalten.value = (v.spalten || []).join(", ");
+        const merken = () => speichern((liste) => liste.map((x) => (x.id === v.id ? { ...x, titel: titel.value.trim() || x.titel, spalten: spalten.value.split(",").map((t) => t.trim()).filter(Boolean) } : x)));
+        titel.addEventListener("change", merken);
+        spalten.addEventListener("change", merken);
+        return h("li", { class: "vorlage-zeile" }, h("div", { class: "vorlage-felder" }, titel, spalten), h("button", { type: "button", class: "symbolknopf", "aria-label": `Vorlage ${v.titel} löschen`, onclick: () => speichern((liste) => liste.filter((x) => x.id !== v.id)) }, symbol("loeschen")));
+      })
+    ),
+    h("div", { class: "aktionen" }, textlink("Vorlage", () => speichern((liste) => [...liste, { id: crypto.randomUUID(), titel: "Neue Vorlage", spalten: ["Spalte 1"] }]), { symbolName: "hinzufuegen", pfeil: false }))
   );
 }
 
@@ -261,9 +289,9 @@ export async function zeigeEinstellungen(ziel, { neuZeichnen, param }) {
     schalter("Hinweis-Punkt in Listen", tresor.daten().einstellungen.hinweisPunkt, async (an) => {
       await tresor.aendern((z) => void (z.einstellungen.hinweisPunkt = an));
     }, { hilfe: "Zeigt einen kleinen neutralen Punkt neben Namen mit sensiblen Angaben – ohne zu verraten, welche." }),
-    schalter("Noten im Korrekturtracker auf der Startseite anzeigen", !!((tresor.daten().einstellungen.start || {}).notenImTracker), async (an) => {
-      await tresor.aendern((z) => void (z.einstellungen.start = { ...(z.einstellungen.start || {}), notenImTracker: an }));
-    }, { hilfe: "Standard: aus – damit am Beamer keine Noten sichtbar sind." }),
+    schalter("Noten und Farben in Korrektur- und Noten-Tracker ausblenden (Auge)", !!((tresor.daten().einstellungen.journal || {}).auge), async (an) => {
+      await tresor.aendern((z) => void (z.einstellungen.journal = { offen: {}, ...(z.einstellungen.journal || {}), auge: an }));
+    }, { hilfe: "Dasselbe wie das Auge oben rechts im Tracker – z. B. vor dem Zeigen am Beamer einschalten." }),
     h("p", { class: "klein leise" }, "Blickrichtung im Sitzplan (Voreinstellung für alle Sitzplanansichten)"),
     chipAuswahl(
       [
@@ -355,7 +383,7 @@ export async function zeigeEinstellungen(ziel, { neuZeichnen, param }) {
       : h("p", { class: "klein leise" }, "Hinweis: Auf dem Mac läuft die App in Safari. Die Daten hier sind getrennt von denen auf dem iPad gespeichert.")
   );
 
-  anhaengen(ziel, h("div", { class: "raster" }, sicherheit, sicherung), h("div", { class: "raster" }, sicherungspunkte, speicher), h("div", { class: "raster" }, datenschutz, notenKarte(neuZeichnen)));
+  anhaengen(ziel, h("div", { class: "raster" }, sicherheit, sicherung), h("div", { class: "raster" }, sicherungspunkte, speicher), h("div", { class: "raster" }, datenschutz, notenKarte(neuZeichnen)), h("div", { class: "raster" }, vorlagenKarte(neuZeichnen)));
 
   // ---------- Abläufe in Pop-ups ----------
   function codeAendern() {

@@ -8,6 +8,7 @@ import { h, ersetze, anhaengen, ueberschrift, knopfHaupt, textlink, hinweis, fel
 import { symbol } from "../kern/symbole.js";
 import { oeffnePopup, meldung, aktionsMenue } from "../kern/popup.js";
 import { aufgabenUebergeben } from "./teacherworkspace.js";
+import { korrekturTracker } from "../funktionen/korrekturtracker.js";
 import { jetzt, datumKurz } from "../kern/zeit.js";
 import { protokolliere } from "../kern/geraet.js";
 import { ziehenAktivieren } from "../kern/ziehen.js";
@@ -246,7 +247,7 @@ function korrekturSeite(ziel, id, neuZeichnen) {
   if (wahl.leistung !== id) Object.assign(wahl, { leistung: id, person: null });
   document.title = `${l0.titel} · Korrektur · Noten-App`;
 
-  const kopf = h("section", { class: `karte kurs-kopf kf-${k.farbe}` });
+  let kopf = h("section", { class: `karte kurs-kopf kf-${k.farbe}` });
   const hinweise = h("div", {});
   const liste = h("div", { class: "karte kt-liste-karte" });
   const eingabeBereich = h("div", { class: "karte kt-eingabe" });
@@ -282,28 +283,23 @@ function korrekturSeite(ziel, id, neuZeichnen) {
   function zeichneKopf() {
     const z = tresor.daten();
     const l = leistung();
-    const f = korr.fortschritt(z, l);
     const t = korr.termin(z, l, heuteIso());
-    const anteil = f.gesamt ? Math.round(((f.korrigiert + f.nb) / f.gesamt) * 100) : 0;
-    ersetze(
-      kopf,
-      h(
-        "div",
-        { class: "kurs-kopf-oben" },
-        ueberschrift(`${k.name} · geschrieben ${m.datumDeutsch(l.datum)}${l.korrektur.abgeschlossen === true ? " · abgeschlossen" : ""}`, l.titel),
-        h("button", { type: "button", class: "symbolknopf", "aria-label": "Weitere Aktionen", onclick: (ev) => kopfMenue(ev.currentTarget) }, symbol("mehr"))
+    // Bullet-Journal-Kopf (Auftrag 12): derselbe Korrekturtracker wie auf der Startseite
+    const karte = korrekturTracker(z, l, {
+      neu: alles,
+      ebene: "h1",
+      mitLink: false,
+      menue: h("button", { type: "button", class: "symbolknopf", "aria-label": "Weitere Aktionen", onclick: (ev) => kopfMenue(ev.currentTarget) }, symbol("mehr")),
+      zusatz: h(
+        "span",
+        { class: "klein kt-j-zusatz" },
+        `geschrieben ${m.datumDeutsch(l.datum)}${l.korrektur.abgeschlossen === true ? " · abgeschlossen" : ""}`,
+        t && t.proTag && t.nochTage > 0 ? ` · ca. ${t.proTag} pro Tag bis zur Rückgabe` : "",
+        lesen ? null : [" · ", textlink(l.korrektur.rueckgabe ? "Rückgabe ändern" : "Rückgabe festlegen", () => rueckgabePopup(), { pfeil: false, klasse: "textlink-leise kt-inline" })]
       ),
-      h("p", { class: "kt-stand-text" }, `${f.korrigiert} von ${f.gesamt} korrigiert`, f.nachschreiben ? ` · ${f.nachschreiben} nachschreiben` : "", f.nb ? ` · ${f.nb} NB` : "", f.angefangen ? ` · ${f.angefangen} angefangen` : ""),
-      h("div", { class: "kt-balken", role: "progressbar", "aria-valuenow": String(anteil), "aria-valuemin": "0", "aria-valuemax": "100", "aria-label": "Fortschritt" }, h("span", { class: "kt-balken-fuellung", style: `width:${anteil}%` })),
-      h(
-        "p",
-        { class: "klein" },
-        rueckgabeText(z, l),
-        t && t.proTag && t.nochTage > 0 ? h("span", { class: "leise" }, ` · Noch ${t.offen} offen · ca. ${t.proTag} pro Tag bis zur Rückgabe`) : null,
-        lesen ? null : textlink(l.korrektur.rueckgabe ? "ändern" : "festlegen", () => rueckgabePopup(), { pfeil: false, klasse: "textlink-leise kt-inline" })
-      ),
-      t && t.ueberfaellig ? h("p", { class: "klein" }, h("span", { class: "ohne-platz-marke" }, "überfällig")) : null
-    );
+    });
+    kopf.replaceWith(karte);
+    kopf = karte;
   }
 
   function kopfMenue(anker) {

@@ -51,6 +51,8 @@
   --smiley-schwach: #f9dcc8;
   --smiley-sehr-schwach: #f2d3d0;
   --smiley-ungenuegend: #e9c3c3;
+  /* Punktfarben = Farben der fünf Smiley-Bilder (Journal-Ansichten) */
+  --jp-1: #8cdc8c; --jp-2: #b4d454; --jp-3: #fce424; --jp-4: #f4ac3c; --jp-5: #fc8c6c;
   --rose: #f9e4e7;          --rose-dunkel: #8f3445;     --rose-kante: #efc4cc;
 
   /* Die eine helle Hauptaktion pro Bereich */
@@ -1825,3 +1827,120 @@ button.ablage.tw-zwischenablage { font: inherit; cursor: pointer; width: 100%; }
 .sw-spuren { display: grid; grid-template-rows: subgrid; column-gap: 3px; min-width: 0; }
 .sw-spuren > .sw-stunde { min-width: 0; padding-left: 2px; padding-right: 2px; }
 .sw-spuren > .sw-stunde { font-size: 11px; }
+
+/* =====================================================================
+   Bullet-Journal-Bausteine (Auftrag 12): Raster, Punkte, Kästchen, Kopf, Fuß
+   ===================================================================== */
+.journal { position: relative; background-color: var(--karte); background-image: radial-gradient(var(--punkt) 1px, transparent 1.3px); background-size: 18px 18px; }
+.jr-kopf { position: relative; display: flex; align-items: flex-start; justify-content: space-between; gap: var(--a3); }
+.jr-kopf-text { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.jr-kopf .titel mark.textmarker { padding: 0 4px; }
+.jr-kopf-rechts { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.jr-kopf-knoepfe { display: flex; align-items: center; gap: var(--a2); }
+.jr-washi { position: absolute; top: -10px; left: 18px; width: 86px; height: 20px; background: var(--kf-kante); opacity: 0.85; transform: rotate(-4deg); border-left: 2px dotted rgba(255,255,255,0.7); border-right: 2px dotted rgba(255,255,255,0.7); }
+.jr-wimpel { display: flex; gap: 0; height: 18px; border-top: 1.5px solid var(--text); padding: 0 2px; }
+.jr-wimpel > span { width: 14px; height: 15px; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.jr-wimpel-0 { background: var(--kf-text); opacity: 0.55; }
+.jr-wimpel-1 { background: var(--kf-kante); }
+.jr-wimpel-2 { background: var(--textmarker); }
+.jr-auge { position: relative; }
+.jr-auge.zu { color: var(--text-sehr-leise); }
+.jr-auge-strich { position: absolute; left: 10px; right: 10px; top: 50%; height: 2px; background: currentColor; transform: rotate(-35deg); }
+.jr-fuss { display: flex; justify-content: flex-end; align-items: baseline; gap: 8px; font-family: var(--schrift-kicker); text-transform: uppercase; letter-spacing: 0.1em; font-size: 1.25rem; color: var(--text); margin-top: var(--a3); }
+.jr-fuss-wort { font-family: var(--schrift-titel); text-transform: none; letter-spacing: 0; padding: 0 6px; font-size: 1.1rem; }
+@media (max-width: 700px) { .jr-wimpel { display: none; } }
+
+/* Raster wie mit Fineliner gezogen */
+.jr-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; margin-top: var(--a3); }
+.jr-tabelle { border-collapse: collapse; background: transparent; font-size: 12px; }
+.jr-tabelle th, .jr-tabelle td { border: 1px solid #2d2b28; padding: 0; text-align: center; vertical-align: middle; }
+.jr-tabelle .jr-trenn { border-left: 3.5px double #2d2b28; }
+.jr-tabelle td.jr-zelle { width: 32px; min-width: 32px; height: 32px; position: relative; background: rgba(255,255,255,0.55); }
+.jr-tabelle td.jr-schmal, .jr-tabelle th.jr-schmal { width: 14px; min-width: 14px; }
+.jr-schraffiert { background: repeating-linear-gradient(135deg, transparent 0 4px, rgba(45,43,40,0.28) 4px 5px) !important; }
+.jr-name { position: sticky; left: 0; z-index: 2; background: var(--karte); text-align: left !important; padding: 0 8px !important; white-space: nowrap; font-weight: 500; font-size: 13px; min-width: 120px; max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+.jr-ecke { z-index: 3; }
+.jr-name-knopf { border: none; background: none; font: inherit; color: inherit; cursor: pointer; padding: 6px 0; min-height: 32px; text-align: left; }
+.jr-gruppe { font-family: var(--schrift-kicker); text-transform: uppercase; letter-spacing: 0.06em; font-size: 13px; font-weight: 400; color: var(--terrakotta); padding: 2px 6px !important; white-space: nowrap; background: var(--karte); }
+.jr-klapp { border: none; background: none; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; min-height: 30px; padding: 0 4px; }
+.jr-pfeil { font-family: var(--schrift-text); font-size: 11px; }
+.jr-spalte { font-weight: 600; font-size: 11px; line-height: 1.1; padding: 2px 1px !important; background: var(--karte); min-width: 32px; }
+.jr-spalte small { display: block; font-weight: 400; color: var(--text-leise); font-size: 10px; }
+.jr-kopf-knopf { border: none; background: none; font: inherit; color: inherit; cursor: pointer; width: 100%; min-height: 32px; padding: 0; }
+.jr-feld { position: absolute; inset: -6px; width: calc(100% + 12px); height: calc(100% + 12px); border: none; background: none; padding: 0; margin: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 1; }
+.jr-feld:focus-visible { outline: 2px solid var(--himmel-dunkel); outline-offset: -6px; }
+.jr-summe td, .jr-summe th { font-size: 11px; color: var(--text-leise); height: 26px; border-top: 2px solid #2d2b28; }
+.jr-zelle > .jp-punkt, .jr-zelle > .jk-kaestchen { margin: auto; }
+
+/* Punkt in Smiley-Farbe */
+.jp-punkt { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; box-sizing: border-box; font-size: 10.5px; font-weight: 700; color: #2d2b28; line-height: 1; flex: none; position: relative; }
+.jp-voll.jp-s1 { background: var(--jp-1); } .jp-voll.jp-s2 { background: var(--jp-2); } .jp-voll.jp-s3 { background: var(--jp-3); } .jp-voll.jp-s4 { background: var(--jp-4); } .jp-voll.jp-s5 { background: var(--jp-5); }
+.jp-voll.jp-neutral { background: #d6d2ca; }
+.jp-ring, .jp-gestrichelt { background: var(--karte); border: 3px solid #d6d2ca; width: 28px; height: 28px; }
+.jp-gestrichelt { border-style: dashed; border-width: 2px; }
+.jp-ring.jp-s1, .jp-gestrichelt.jp-s1 { border-color: var(--jp-1); } .jp-ring.jp-s2, .jp-gestrichelt.jp-s2 { border-color: var(--jp-2); } .jp-ring.jp-s3, .jp-gestrichelt.jp-s3 { border-color: var(--jp-3); } .jp-ring.jp-s4, .jp-gestrichelt.jp-s4 { border-color: var(--jp-4); } .jp-ring.jp-s5, .jp-gestrichelt.jp-s5 { border-color: var(--jp-5); }
+.jp-leer.jp-gestrichelt { border-color: #b9b3a8; }
+.jp-zusatz { position: absolute; right: -6px; top: -6px; font-size: 10px; font-weight: 400; }
+.jp-fehlt { color: var(--text-sehr-leise); font-size: 15px; font-weight: 400; }
+
+/* Kästchen */
+.jk-kaestchen { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border: 1.5px solid #2d2b28; border-radius: 2px; background: var(--karte); box-sizing: border-box; flex: none; }
+.jk-schraeg { background: linear-gradient(to top right, transparent calc(50% - 1px), #2d2b28 calc(50% - 1px), #2d2b28 calc(50% + 1px), transparent calc(50% + 1px)), var(--karte); }
+.jk-haken { background: var(--kf-flaeche, var(--salbei)); }
+.jk-hakenbild { width: 17px; height: 17px; fill: none; stroke: #2d2b28; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
+.jk-uhr { background: #fff6c2; }
+.jk-uhrzeichen { position: absolute; right: -6px; top: -7px; width: 13px; height: 13px; background: var(--karte); border-radius: 50%; display: flex; }
+.jk-uhrzeichen .symbol { width: 13px; height: 13px; }
+.jk-strichbild { display: block; width: 14px; height: 2px; background: #2d2b28; }
+.jk-gestrichelt { border-style: dashed; }
+.jk-inhalt { font-size: 10px; font-weight: 700; }
+.jk-inhalt .symbol { width: 14px; height: 14px; }
+.jk-note { position: absolute; right: -10px; bottom: -10px; font-family: var(--schrift-titel); font-size: 13px; line-height: 1; background: var(--karte); padding: 2px 2px 0; border-radius: 4px; color: #2d2b28; }
+.jk-ecke { position: absolute; right: 2px; top: 2px; width: 5px; height: 5px; border-radius: 50%; background: #2d2b28; }
+
+/* Korrekturtracker im Journal-Stil */
+.kt-j { overflow: visible; }
+.kt-j .jr-kopf { padding-top: 6px; }
+.kt-j-chip { display: inline-flex; align-items: center; min-height: 28px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--kf-kante); background: var(--kf-flaeche); color: var(--kf-text); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.kt-j-stand { display: flex; align-items: center; flex-wrap: wrap; gap: 6px var(--a3); margin: var(--a2) 0; }
+.kt-j-punkte { display: inline-flex; flex-wrap: wrap; gap: 3px; max-width: 100%; }
+.kt-j-punkt { width: 9px; height: 9px; border-radius: 50%; border: 1.3px solid #2d2b28; box-sizing: border-box; }
+.kt-j-punkt.voll { background: #2d2b28; }
+.kt-j-schnitt { font-family: var(--schrift-titel); font-size: 15px; }
+.kt-j-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 6px 4px; margin: var(--a3) 0; }
+.kt-j-feld { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 58px; padding: 6px 0 2px; border: none; background: none; font: inherit; color: inherit; cursor: pointer; border-radius: 8px; }
+.kt-j-feld:hover { background: rgba(0, 0, 0, 0.03); }
+.kt-j-feld .jk-kaestchen { width: 30px; height: 30px; }
+.kt-j-name { font-size: 11px; line-height: 1.1; max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-leise); }
+.kt-j-unten { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: var(--a2) var(--a4); border-top: 1px dashed var(--kante-stark); padding-top: var(--a2); }
+.kt-j-spiegel { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; }
+.kt-j-reihe { white-space: nowrap; }
+.kt-j-fuenf { position: relative; letter-spacing: 1px; margin-right: 5px; font-weight: 700; }
+.kt-j-fuenf::after { content: ""; position: absolute; left: -2px; right: -2px; top: 50%; height: 1.5px; background: #2d2b28; transform: rotate(-20deg); }
+.kt-j-rest { letter-spacing: 1px; font-weight: 700; }
+.kt-j-legende { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 11px; color: var(--text-leise); align-items: center; }
+.kt-j-legende > span { display: inline-flex; align-items: center; gap: 3px; }
+.jk-kaestchen.mini { width: 16px; height: 16px; border-width: 1.2px; }
+.jk-kaestchen.mini .jk-hakenbild { width: 11px; height: 11px; }
+.jk-kaestchen.mini .jk-inhalt { font-size: 7px; }
+.jk-kaestchen.mini .jk-inhalt .symbol { width: 10px; height: 10px; }
+.kt-j-zusatz { color: var(--text-leise); }
+
+/* Noten-Tracker und Abhaklisten */
+.jr-tabelle td.jr-breit, .jr-tabelle th.jr-breit { min-width: 92px; width: 92px; }
+.jr-summe-text { font-size: 10px; line-height: 1.15; color: var(--text-leise); display: block; padding: 2px; white-space: normal; }
+.jp-nb { font-size: 10px; font-weight: 700; }
+.nt-tracker-hilfe { margin-top: var(--a2); }
+.jl-karte .jr-tabelle td.jr-zelle { width: 52px; min-width: 52px; }
+.jl-karte .jr-tabelle th.jr-spalte { min-width: 52px; max-width: 90px; padding: 2px 4px !important; }
+.jl-notiz { position: absolute; left: 1px; bottom: -3px; font-size: 18px; line-height: 1; color: var(--terrakotta); }
+.vorlage-zeile { align-items: flex-start; }
+.vorlage-felder { display: grid; gap: 4px; flex: 1; }
+.druck-abhakliste table { border-collapse: collapse; width: 100%; margin-top: 10px; }
+.druck-abhakliste th, .druck-abhakliste td { border: 1px solid #222; padding: 4px 6px; text-align: left; font-size: 11pt; }
+.druck-abhakliste td { min-width: 60px; }
+/* Gruppenüberschrift bleibt beim seitlichen Scrollen sichtbar (neben der Namensspalte) */
+.jr-gruppe > .jr-klapp, .jr-gruppe > span { position: sticky; left: 130px; }
+.jr-summe-text { display: flex; flex-wrap: wrap; gap: 2px 5px; justify-content: center; align-items: center; }
+.jr-sum-teil { display: inline-flex; align-items: center; gap: 1px; font-size: 10.5px; color: #2d2b28; }
+.jp-punkt.jp-mini { width: 9px; height: 9px; }
