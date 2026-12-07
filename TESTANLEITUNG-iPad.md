@@ -296,6 +296,20 @@ Beispieldateien (erfunden) liegen im Projekt unter `testdaten/`. Zum Testen auf 
 - [ ] 193. Korrektur mit Aufgabenpunkten: im Pop-up Punktefelder mit berechneter Note.
 - [ ] 194. Belohnungszeile antippen → Text eintragen. Alle Sterne gefüllt → „geschafft!“ und die Belohnung mit Textmarker. Auge blendet die Noten in den Sternen aus.
 
+## AF. Kursseite neu, Listen, Auslosen (Version 0.16.0)
+
+- [ ] 195. Kursseite: Reiter Schüler*innen · Noten · Listen · Auslosen · Sitzplan · Einstellungen; ⚡ Schnellbewertung im Kopf; ✎ öffnet „Einstellungen“.
+- [ ] 196. Schüler*innen: E/G antippen (E → G → leer), Sek II Belegung, Symbole FB · DaZ · SB · NA (antippen zeigt die Bedeutung), Stern bei Geburtstag. Auge oben blendet die sensiblen Symbole aus.
+- [ ] 197. „Notengespräch“ öffnet die Schülerseite für diesen Kurs in der Gesprächsansicht. „Stammdaten“ öffnet Grunddaten, Kontakt, Unterstützung (mit Nachteilsausgleich) – dieselben Daten wie die Schülerverwaltung.
+- [ ] 198. Noten: oben die Sternen-Karten der offenen Korrekturen, „＋ Korrektur“, abgeschlossene zugeklappt; darunter Tracker mit Bereich „EVA / OLZ / Hausaufgaben“.
+- [ ] 199. Listen → „Liste“ → Art wählen (oder Vorlage). Abhaken: leer → ✓ → V → MV → leer. Sonstige Liste: Kategorien antippen ordnet zu (Mehrfachauswahl schaltbar). EVA/Hausaufgaben: leer → ✓ → ✓★ → N → U → – → leer; lange drücken: alle Status + Freitext.
+- [ ] 200. EVA-Liste mit ✓, N, – → im Noten-Tracker erscheint die Bereichsnote (100+45+0 → 48 % → 3,58). Gewicht des Bereichs in „Einstellungen → Gewichtung“ einstellen (bestehende Kurse: 0 %).
+- [ ] 201. Liste öffnen → „Sitzplan“: dieselben Einträge auf dem Sitzplan; Tippen ändert nur den Status, nie den Platz. Filter nach Quartal und Art, Suche, Reihenfolge durch Ziehen der Karten.
+- [ ] 202. Schülerseite → Beobachtungen: „Aus Listen (EVA, OLZ, Hausaufgaben)“ mit Zuverlässigkeit und Arbeitshaltung, getrennt von den echten Beobachtungen.
+- [ ] 203. Auslosen → Einzelperson: „Drehen“ bzw. Nabe „Spin!“, Ergebnis mit rosa Textmarker, „Schon dran gewesen“, „Alle wieder rein“, „Bewerten →“, Vollbild.
+- [ ] 204. Zufallsgruppen: Anzahl oder Größe, Sitzregeln beachten, „Neu mischen“, Namen auf andere Gruppe ziehen, „Als Liste speichern“. Gruppen planen: Name antippen, dann Gruppe antippen.
+- [ ] 205. Klassenleitung → „Listen“: dieselben Listen für die ganze Klasse (ohne Noten). Alte Abhaklisten sind als „Abhaken“ übernommen (verspätet → ✓ mit Freitext).
+
 ## Nach dem Test
 
 Wenn du die Test-Einrichtung löschen und mit echten Daten neu beginnen willst: App-Symbol lange drücken → „App entfernen“. Dabei werden alle Daten **dieser** App gelöscht. Den Passkey „Noten-App“ kannst du unter Einstellungen → Passwörter löschen.

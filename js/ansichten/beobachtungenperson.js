@@ -7,6 +7,7 @@ import { jetzt } from "../kern/zeit.js";
 import * as tresor from "../speicher/tresor.js";
 import * as m from "../speicher/modell.js";
 import * as bo from "../speicher/beobachtungen.js";
+import * as li from "../speicher/listen.js";
 import { aendern } from "../funktionen/bewerten.js";
 import { artZeichen } from "../funktionen/beobachten.js";
 import { zaehlText, beobachtungsListe } from "./beobachtungen.js";
@@ -45,6 +46,13 @@ export function beobachtungenInhalt(p, sj, { lesen = false } = {}) {
         kurse.length > 1 ? chipAuswahl([["", "Alle Kurse"], ...kurse.map((k) => [k.id, k.name])], wahl.kurs, (w) => ((wahl.kurs = w), zeichne()), { beschriftung: "Kurs", klasse: "chips-klein" }) : null
       ),
       h("p", { class: "klein leise" }, `${bo.zeitraumText(sj, heute, wahl.zeitraum)} · ${liste.length === 1 ? "1 Beobachtung" : `${liste.length} Beobachtungen`}`),
+      // Aus Listen (EVA, OLZ, Hausaufgaben): nur berechnet, nie als Beobachtung gespeichert – klar getrennt
+      (() => {
+        const lv = li.lernverhalten(z, p.id, { kurse: filterKurse, von: wahl.zeitraum === "alles" ? null : von, bis: wahl.zeitraum === "alles" ? null : bis });
+        if (!lv.anzahl) return null;
+        const zahl = (x) => (x > 0 ? `+${x}` : String(x));
+        return h("div", { class: "bo-aus-listen" }, h("p", { class: "bo-gruppe-titel" }, "Aus Listen (EVA, OLZ, Hausaufgaben)"), h("ul", { class: "liste" }, h("li", {}, h("span", {}, "Zuverlässigkeit"), h("span", { class: "wert" }, zahl(lv.zuverlaessigkeit))), h("li", {}, h("span", {}, "Arbeitshaltung"), h("span", { class: "wert" }, zahl(lv.arbeitshaltung)))), h("p", { class: "klein leise" }, `aus ${lv.anzahl} Listeneinträgen · berechnet, nicht als Beobachtung gespeichert`));
+      })(),
       liste.length
         ? [
             h("p", { class: "bo-gruppe-titel" }, "Je Kategorie"),

@@ -2105,3 +2105,83 @@ button.stk-linie { cursor: pointer; width: 100%; }
 .stk-raster .stk-block { display: grid; grid-row: span 2; grid-template-rows: subgrid; gap: 6px; }
 .stk-raster { row-gap: 6px; }
 .stk-raster > .stk-block { margin-bottom: var(--a3); }
+
+/* ---------- Kursseite: Schüler*innen (Auftrag 14) ---------- */
+.kursliste li { display: flex; align-items: center; gap: var(--a2); flex-wrap: wrap; }
+.kursliste .person-link { flex: 1 1 200px; min-width: 0; }
+.info-symbole { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.info-symbol {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 22px; padding: 0 5px;
+  border: 1.2px solid var(--ink); border-radius: 4px; background: var(--surface); color: var(--ink);
+  font: inherit; font-size: 11px; font-weight: 700; letter-spacing: 0.02em; cursor: pointer; position: relative;
+}
+.info-symbol::before { content: ""; position: absolute; inset: -11px -4px; }
+.info-symbol.niveau { border-radius: 50%; min-width: 24px; width: 24px; height: 24px; padding: 0; }
+.info-symbol.niveau.leer { border-style: dashed; color: var(--text-sehr-leise); font-weight: 400; font-size: 9px; }
+.info-stern { display: inline-flex; color: var(--ink); }
+.info-stern .symbol { width: 15px; height: 15px; }
+.zeilen-knoepfe { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; }
+.chip.chip-klein { min-height: 36px; padding: 0 10px; font-size: 13px; position: relative; }
+.chip.chip-klein::before { content: ""; position: absolute; inset: -4px 0; }
+.chip.chip-klein .symbol { width: 14px; height: 14px; }
+.kurs-korrektur-zeile { margin: calc(-1 * var(--a2)) 0 var(--a2); }
+.kt-fertig summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; color: var(--muted); }
+.stammdaten-popup .karte { box-shadow: none; border: 1px solid var(--border); }
+
+/* ---------- Listen (Auftrag 14) ---------- */
+.jl-filter { display: flex; flex-wrap: wrap; gap: var(--a2) var(--a3); align-items: center; margin-bottom: var(--a3); }
+.jl-filter input[type="search"] { max-width: 220px; }
+.jl-uebersicht { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--a3); }
+.jl-karte-klein {
+  display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: center; padding: var(--a3) var(--a4);
+  background: var(--surface); border: 1px solid var(--border); border-left: 5px solid var(--kf-kraeftig); border-radius: var(--radius);
+  color: var(--ink); text-decoration: none; box-shadow: var(--schatten); min-height: 72px;
+}
+.jl-karte-klein > :not(.jl-art) { grid-column: 2; }
+.jl-art { grid-row: span 3; color: var(--muted); }
+.jl-karte-titel { font-weight: 600; }
+.jl-karte-klein.wird-gezogen { opacity: 0.5; }
+.jl-leiste { display: flex; justify-content: space-between; align-items: center; gap: var(--a3); flex-wrap: wrap; margin-bottom: var(--a2); }
+.jl-titel-knopf { cursor: pointer; }
+.jl-kat { display: inline-block; width: 18px; height: 18px; border-radius: 50%; background: var(--kf-kraeftig); border: 1.5px solid var(--kf-rand); }
+.jl-platz-kats { display: flex; gap: 2px; justify-content: center; flex-wrap: wrap; }
+.jl-platz .jk-kaestchen { width: 22px; height: 22px; }
+.jl-sitz-leiste { display: flex; gap: var(--a3); flex-wrap: wrap; align-items: center; margin: var(--a3) 0; }
+.jl-sitz-leiste select { max-width: 260px; }
+.jl-stern { position: absolute; right: -5px; top: -7px; background: var(--surface); border-radius: 50%; display: flex; }
+.jl-stern .symbol { width: 12px; height: 12px; }
+.jk-zeichen .jk-inhalt { font-size: 11px; font-weight: 700; }
+.bo-aus-listen { border: 1px dashed var(--border); border-radius: var(--radius); padding: var(--a2) var(--a3); margin: var(--a2) 0; background: var(--warm); }
+
+/* ---------- Auslosen (Auftrag 14) ---------- */
+.al-modus { margin-bottom: var(--a3); }
+.al-karte { display: flex; flex-direction: column; gap: var(--a3); }
+.al-buehne { display: flex; flex-direction: column; align-items: center; gap: var(--a2); }
+.al-ueberschrift { font-family: var(--schrift-titel); font-weight: 400; font-size: 1.6rem; margin: 0; }
+.al-rad-rahmen { position: relative; width: min(calc(100vh - 330px), 100%, 520px); min-width: 260px; aspect-ratio: 1; }
+.al-rad { width: 100%; height: 100%; display: block; }
+.al-drehteil { transform-origin: 50% 50%; transform-box: fill-box; }
+.al-segment { fill: var(--kf-hell); stroke: var(--line); stroke-width: 1; }
+.al-name { font-family: var(--schrift-text); font-weight: 600; fill: var(--ink); pointer-events: none; }
+.al-zeiger { position: absolute; left: 50%; top: -6px; width: 28px; height: 38px; transform: translateX(-50%); z-index: 2; background: var(--label); border: 2px solid var(--ink); border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%; clip-path: polygon(0 0, 100% 0, 100% 55%, 50% 100%, 0 55%); }
+.al-nabe { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 22%; aspect-ratio: 1; border-radius: 50%; border: 2px solid var(--ink); background: var(--surface); font-family: var(--schrift-titel); font-size: clamp(12px, 2.2vw, 18px); cursor: pointer; z-index: 2; }
+.al-ergebnis { font-family: var(--schrift-titel); font-size: 1.6rem; min-height: 2.4rem; margin: 0; text-align: center; }
+.al-marker { --textmarker: var(--marker-rose); padding: 0 8px; }
+.al-steuerung { justify-content: center; }
+.al-schalter { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--a2); }
+.al-gruppen-eingabe { display: flex; flex-wrap: wrap; align-items: center; gap: var(--a2) var(--a4); }
+.al-gruppen-eingabe input[type="number"] { width: 80px; }
+.al-zettel-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: var(--a5) var(--a4); width: 100%; padding-top: var(--a3); }
+.al-zettel { position: relative; background: var(--kf-sehr-hell); border: 1px solid var(--kf-chip); padding: 18px 14px 14px; transform: rotate(var(--neigung, 0deg)); box-shadow: var(--schatten); min-height: 120px; }
+.al-zettel ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.al-zettel li { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-height: 30px; }
+.al-zettel li.gewaehlt { background: var(--marker-gelb); border-radius: 4px; }
+.al-zettel.ablage-aktiv { outline: 2px dashed var(--kf-rand); }
+.al-tape { position: absolute; top: -9px; left: 50%; width: 64px; height: 18px; transform: translateX(-50%) rotate(-3deg); background: color-mix(in srgb, var(--marker-gelb) 80%, transparent); border-left: 2px dotted var(--glas); border-right: 2px dotted var(--glas); }
+.al-zettel-titel { font-family: var(--schrift-titel); font-weight: 400; font-size: 1.05rem; margin: 0 0 6px; color: var(--kf-dunkel); }
+.al-zettel-knopf { border: none; background: none; cursor: pointer; padding: 0; min-height: 32px; text-align: left; }
+.al-name-knopf { border: none; background: none; font: inherit; cursor: pointer; padding: 4px 2px; text-align: left; flex: 1; }
+.al-ohne { background: var(--surface); border-style: dashed; --neigung: 0deg; }
+.al-vollbild { position: fixed; inset: 0; z-index: 200; background-color: var(--bg); display: flex; align-items: center; justify-content: center; padding: var(--a5); overflow: auto; }
+.al-vollbild .al-rad-rahmen { width: min(80vh, 90vw); }
+.al-vollbild-zu { position: absolute; right: var(--a4); top: var(--a4); }

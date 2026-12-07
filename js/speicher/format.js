@@ -128,6 +128,16 @@
 // leistungen[].korrektur.belohnung      freier Text der Sternen-Karte
 // einstellungen.farbUmstellung          einmalige Liste der umgestellten Farben (wird nach dem Anzeigen entfernt)
 //
+// Ab Version 16 (Kursseite neu, Listen, Auslosen):
+// listen[]        { id, kurs|klasse, art: abhaken|sonstige|eva|hausaufgaben, titel, datum, quartal, notiz, pos, angelegt,
+//                   spalten[{ id, titel, datum, gewicht }], kategorien[{ id, name, farbe }], mehrfach,
+//                   eintraege{ <Spalte>: { <Person>: { status, kategorien[], text } } } }   (leer = nicht gespeichert)
+// kurse[].noten.bereiche  + { id: "eva", art: "eva" } – Note aus den EVA/Hausaufgaben-Listen (listen.erfuellung)
+// zugehoerigkeiten[].niveau  "E" | "G" (Sek I, je Kurs)     personen[].nachteilsausgleich { an, notiz }
+// kurse[].ohneErinnerung     true = keine Erinnerung „Stunde bewerten“ für diesen Kurs
+// auslosen        { <Kurs-id>: { gezogen: [Person-ids] } }
+// einstellungen.kursseite  { sensibel: true }   (Auge im Reiter Schüler*innen)
+//
 // Eine einzelne Unterrichtsstunde wird eindeutig benannt durch Kurs + Datum + Stunde
 // (siehe stundenKennung() in unterricht.js) – für Auftrag 4.
 // ---------------------------------------------------------------------------
@@ -139,12 +149,35 @@ import { ALTE_FARBEN, KURSFARBEN_WERTE, STANDARD_FARBE } from "./modell.js";
 // Vorlagen für Abhaklisten (hier ohne weitere Abhängigkeiten, damit format.js schlank bleibt)
 const zufallsId = () => (globalThis.crypto && crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2));
 export const standardVorlagen = () => [
-  { id: zufallsId(), titel: "Einverständnis + Geld", spalten: ["Einverständnis", "Geld"] },
-  { id: zufallsId(), titel: "Mappe abgegeben", spalten: ["Mappe"] },
-  { id: zufallsId(), titel: "Hausaufgaben", spalten: ["HA 1"] },
+  { id: zufallsId(), art: "abhaken", titel: "Einverständnis + Geld", spalten: ["Einverständnis", "Geld"] },
+  { id: zufallsId(), art: "abhaken", titel: "Mappe abgegeben", spalten: ["Mappe"] },
+  { id: zufallsId(), art: "hausaufgaben", titel: "Hausaufgaben", spalten: ["HA 1"] },
+  { id: zufallsId(), art: "eva", titel: "EVA", spalten: ["EVA 1"] },
+  { id: zufallsId(), art: "sonstige", titel: "Gruppen", spalten: [], kategorien: ["Gruppe 1", "Gruppe 2", "Gruppe 3"] },
 ];
+/** Abhakliste aus Auftrag 12 → Liste „Abhaken“ (offen → leer, abgegeben → ✓, verspätet → ✓ + „verspätet“, entfällt → leer + „entfällt“). */
+function ausAbhaklisteAlt(alt) {
+  const eintraege = {};
+  for (const [sid, spalte] of Object.entries(alt.eintraege || {})) {
+    eintraege[sid] = {};
+    for (const [pid, a] of Object.entries(spalte || {})) {
+      const neu = {};
+      const texte = [];
+      if (a.zustand === "abgegeben" || a.zustand === "verspaetet") neu.status = "ok";
+      if (a.zustand === "verspaetet") texte.push("verspätet");
+      if (a.zustand === "entfaellt") texte.push("entfällt");
+      if (a.notiz) texte.push(a.notiz);
+      if (texte.length) neu.text = texte.join(" · ");
+      if (Object.keys(neu).length) eintraege[sid][pid] = neu;
+    }
+  }
+  return { id: alt.id, kurs: alt.kurs || null, klasse: alt.klasse || null, art: "abhaken", titel: alt.titel, datum: alt.frist || null, quartal: null, notiz: "", angelegt: alt.angelegt || "", spalten: (alt.spalten || []).map((sp) => ({ id: sp.id, titel: sp.titel, datum: sp.frist || null, gewicht: 1 })), kategorien: [], eintraege };
+}
 
-export const FORMAT_VERSION = 15;
+/** Bereich „EVA / OLZ / Hausaufgaben“ der sonstigen Mitarbeit (Auftrag 14). */
+export const EVA_BEREICH = (prozent = 0) => ({ id: "eva", name: "EVA / OLZ / Hausaufgaben", prozent, art: "eva", ausgeblendet: false });
+
+export const FORMAT_VERSION = 16;
 export const STANDARD_SMILEY_PUNKTE = { "1": 14, "2": 11, "3": 8, "4": 5, "5": 2 };
 
 export class FormatFehler extends Error {
@@ -175,6 +208,7 @@ export function neuerZustand(zeitpunkt) {
       listenVorlagen: standardVorlagen(),
     },
     listen: [],
+    auslosen: {},
     sitzregeln: [],
     sitzwuensche: {},
     sitzpaare: {},
@@ -329,6 +363,16 @@ const UMWANDLUNGEN = {
     });
     return { ...z, formatVersion: 15, kurse, klassen, einstellungen: { ...(z.einstellungen || {}), farbUmstellung: umstellung.length ? umstellung : undefined } };
   },
+  // Version 15 → 16: Listen (Auftrag 14). Abhaklisten aus Auftrag 12 werden ohne Verlust zu „Abhaken“-Listen;
+  // jeder Kurs bekommt den Bereich „EVA / OLZ / Hausaufgaben“ mit 0 % (keine vorhandene Note ändert sich).
+  15: (z) => ({
+    ...z,
+    formatVersion: 16,
+    listen: (z.listen || []).map((l, i) => (l.art ? l : { ...ausAbhaklisteAlt(l), pos: i })),
+    kurse: (z.kurse || []).map((k) => (k.noten && !(k.noten.bereiche || []).some((b) => b.art === "eva") ? { ...k, noten: { ...k.noten, bereiche: [...(k.noten.bereiche || []), EVA_BEREICH(0)] } } : k)),
+    auslosen: z.auslosen || {},
+    einstellungen: { ...(z.einstellungen || {}), listenVorlagen: ((z.einstellungen || {}).listenVorlagen || standardVorlagen()).map((v) => ({ art: "abhaken", ...v })) },
+  }),
 };
 
 /** Standard-Notenvorlage eines Kurses (Abschnitt 2 von Auftrag 5). */
@@ -339,8 +383,9 @@ export function standardNoten(kurs) {
     schriftlich: !sekII && kurs.kursart === "Nebenfach" ? 0 : 50,
     jahr: "hj2",
     bereiche: [
-      { id: "muendlich", name: "Mündliche Mitarbeit", prozent: 60, art: "muendlich", ausgeblendet: false },
-      { id: zufall(), name: "Tests", prozent: 40, art: "frei", ausgeblendet: false },
+      { id: "muendlich", name: "Mündliche Mitarbeit", prozent: 50, art: "muendlich", ausgeblendet: false },
+      { id: zufall(), name: "Tests", prozent: 30, art: "frei", ausgeblendet: false },
+      EVA_BEREICH(20),
     ],
   };
 }

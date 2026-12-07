@@ -19,7 +19,7 @@ import { leistungZeichen, leistungZaehlung } from "../funktionen/leistungsanzeig
 import * as bw from "../speicher/bewertung.js";
 import { oeffnePopup } from "../kern/popup.js";
 import { beobachtungenInhalt } from "./beobachtungenperson.js";
-import { gespraechBereich } from "./notengespraech.js";
+import { gespraechBereich, kursVorwaehlen } from "./notengespraech.js";
 import * as klassen from "../speicher/klassen.js";
 import { zuletztGeoeffneterKurs } from "./hauptrahmen.js";
 import { seitenwechsel, neuZeichnenAnOrt } from "../kern/seite.js";
@@ -135,6 +135,23 @@ function eintraegePopup(kurs, p, eintraege) {
 const filter = { suche: "", klasse: "", kurs: "", alle: false };
 tresor.beiSperre(() => Object.assign(filter, { suche: "", klasse: "", kurs: "", alle: false }));
 
+/** Kursseite → „Notengespräch“: Schülerseite für diesen Kurs direkt in der Gesprächsansicht. */
+export function notengespraechOeffnen(pid, kursId) {
+  gespraech.person = pid;
+  kursVorwaehlen(pid, kursId);
+  location.hash = `#/schueler/${pid}`;
+}
+
+/** Kursseite → „✎ Stammdaten“: Grunddaten, Kontakt, Unterstützung im Pop-up (dieselben Daten wie die Schülerverwaltung). */
+export function stammdatenPopup(pid, sj, danach = () => {}) {
+  const z = tresor.daten();
+  const p = m.person(z, pid);
+  if (!p) return;
+  const popup = oeffnePopup({ kicker: "Stammdaten", titel: m.anzeigeName(p), breit: true, beimSchliessen: danach });
+  popup.koerper.classList.add("stammdaten-popup");
+  schuelerSeite(popup.koerper, pid, sj, { nurStammdaten: true });
+}
+
 export function zeigeSchueler(ziel, { neuZeichnen, param }) {
   const sj = angezeigtesSchuljahr();
   if (!sj) return ohneSchuljahr(ziel, "Schülerinnen und Schüler");
@@ -229,14 +246,14 @@ export function zeigeSchueler(ziel, { neuZeichnen, param }) {
 // =====================================================================
 // Schülerseite
 // =====================================================================
-function schuelerSeite(ziel, id, sj) {
+function schuelerSeite(ziel, id, sj, { nurStammdaten = false } = {}) {
   const z = tresor.daten();
   const p = m.person(z, id);
   if (!p) {
     anhaengen(ziel, ueberschrift("Schüler", "Nicht gefunden"), h("div", { class: "karte" }, h("p", {}, "Diese Person gibt es nicht mehr."), h("div", { class: "aktionen" }, textlink("Zu allen Schülern", () => (location.hash = "#/schueler")))));
     return;
   }
-  const imGespraech = gespraech.person === id;
+  const imGespraech = !nurStammdaten && gespraech.person === id;
   const lesen = nurLesen() || imGespraech;
   document.title = `${m.anzeigeName(p)} · Noten-App`;
   const gespeichert = h("span", { class: "gespeichert-marke", role: "status" });
@@ -292,7 +309,7 @@ function schuelerSeite(ziel, id, sj) {
     h("input", { type: "checkbox", role: "switch", checked: imGespraech, onchange: (ev) => ((gespraech.person = ev.target.checked ? id : null), neuZeichnenAnOrt()) }),
     h("span", { class: "schalter", "aria-hidden": "true" })
   );
-  anhaengen(ziel, 
+  if (!nurStammdaten) anhaengen(ziel, 
     imGespraech ? h("div", { class: "ng-band", role: "status" }, "Gesprächsansicht – nur ansehen, interne Angaben ausgeblendet") : null,
     imGespraech
       ? null
@@ -530,6 +547,12 @@ function schuelerSeite(ziel, id, sj) {
       }, { gesperrt: lesen }),
       x.schulbegleitung ? feld("Name der Schulbegleitung (optional)", textFeld(x.schulbegleitungName, (q, v) => (q.schulbegleitungName = v))) : null,
       schalter("DaZ (Deutsch als Zweitsprache)", x.daz, (an) => speichere((q) => (q.daz = an)), { gesperrt: lesen }),
+      // Nachteilsausgleich (Auftrag 14): ja/nein + kurze Notiz
+      schalter("Nachteilsausgleich", !!(x.nachteilsausgleich && x.nachteilsausgleich.an), async (an) => {
+        await speichere((q) => (q.nachteilsausgleich = { ...(q.nachteilsausgleich || {}), an }));
+        zeichneUnterstuetzung();
+      }, { gesperrt: lesen }),
+      x.nachteilsausgleich && x.nachteilsausgleich.an ? feld("Nachteilsausgleich – Notiz", textFeld((x.nachteilsausgleich || {}).notiz, (q, v) => (q.nachteilsausgleich = { ...(q.nachteilsausgleich || {}), an: true, notiz: v }), { placeholder: "z. B. Zeitzugabe 25 %" })) : null,
       feld("Ticket", textFeld(x.ticket, (q, v) => (q.ticket = v), { placeholder: "z. B. Ticketnummer oder Hinweis" }))
     );
   }
@@ -570,6 +593,12 @@ function schuelerSeite(ziel, id, sj) {
         )
       : null
   );
+
+  // Stammdaten-Pop-up der Kursseite: nur Grunddaten, Kontakt, Unterstützung (dieselben Daten, keine Kopie)
+  if (nurStammdaten) {
+    anhaengen(ziel, grunddaten, h("section", { class: "karte" }, ueberschrift("Kontaktdaten", "Kontakt", "h2"), kontaktInhalt), h("section", { class: "karte" }, ueberschrift("Sensible Angaben", "Unterstützung und Organisation", "h2"), unterstuetzungInhalt), gespeichert);
+    return;
+  }
 
   // Weiter unten, deutlich abgesetzt und zugeklappt: interne und sensible Bereiche
   anhaengen(

@@ -131,6 +131,34 @@ function uebersicht(ziel, neuZeichnen) {
 // =====================================================================
 // Korrekturen eines Kurses (Reiter auf der Kursseite): offene oben, abgeschlossene zugeklappt
 // =====================================================================
+/**
+ * Korrekturen eines Kurses im Reiter „Noten“ (Auftrag 14): offene als Sternen-Karten oben, „＋ Korrektur“ als Textlink,
+ * abgeschlossene zugeklappt. Ohne Korrekturen nur der kleine Link.
+ */
+export function kursKorrekturenKompakt(ziel, kurs, neu) {
+  const z = tresor.daten();
+  const lesen = m.schuljahr(z, kurs.schuljahr).archiviert;
+  const offen = korr.offeneKorrekturen(z, kurs.schuljahr).filter((l) => l.kurs === kurs.id);
+  const fertig = korr.korrekturenIm(z, kurs.schuljahr).filter((l) => l.kurs === kurs.id && l.korrektur.abgeschlossen === true);
+  anhaengen(
+    ziel,
+    offen.length ? h("div", { class: "stk-raster" }, offen.map((l) => korrekturTracker(z, l, { neu }))) : null,
+    h(
+      "div",
+      { class: "aktionen kurs-korrektur-zeile" },
+      lesen ? null : textlink("Korrektur", () => korrekturAnlegenPopup({ kursId: kurs.id }), { symbolName: "hinzufuegen", pfeil: false, klasse: "textlink-leise" }),
+      fertig.length
+        ? h(
+            "details",
+            { class: "kt-fertig" },
+            h("summary", { class: "klein" }, `Abgeschlossene Korrekturen (${fertig.length})`),
+            h("div", { class: "kurs-raster" }, fertig.map((l) => korrekturKarte(z, l, { klein: true })))
+          )
+        : null
+    )
+  );
+}
+
 export function kursKorrekturen(ziel, kurs) {
   const z = tresor.daten();
   const lesen = m.schuljahr(z, kurs.schuljahr).archiviert;

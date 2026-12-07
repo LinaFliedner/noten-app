@@ -9,6 +9,7 @@ import * as tresor from "../speicher/tresor.js";
 import * as m from "../speicher/modell.js";
 import * as n from "../speicher/noten.js";
 import * as b from "../speicher/bewertung.js";
+import * as li from "../speicher/listen.js";
 import { sitzplanFuer, sitzReihenfolge } from "../speicher/sitzplan.js";
 import { blickrichtung } from "./sitzplanansicht.js";
 import { bewertungsPopup } from "../funktionen/bewerten.js";
@@ -71,6 +72,23 @@ export function notenTracker(e, lesen, zeichne, pop, { sortierung = "alpha" } = 
     let spalten;
     if (!offen) {
       spalten = [{ id: `b:${ber.id}`, unten: "Note", oben: "", titel: `${ber.name}: Note im Zeitraum`, art: "bereich", bereich: ber.id, beiZelle: (zl, s, anker) => pop.detailPopup(e, m.person(z, zl.id), ber.id, zeichne, lesen) }];
+    } else if (ber.art === "eva") {
+      // EVA / OLZ / Hausaufgaben: eine Spalte pro Liste (Note aus der EINEN Erfüllungsberechnung)
+      const listen = (z.listen || []).filter((l) => l.kurs === k.id && li.bewertet(l)).filter((l) => {
+        const q = li.quartalVon(z, l);
+        return q && ["q1", "q2", "q3", "q4"].includes(q) && (e.zeitraum === q || (e.zeitraum === "h1" && ["q1", "q2"].includes(q)) || (e.zeitraum === "h2" && ["q3", "q4"].includes(q)));
+      });
+      spalten = listen.map((l) => ({
+        id: `eva:${l.id}`,
+        oben: l.datum ? m.tagMonat(l.datum).slice(0, 5) : "",
+        unten: kurztitel(l.titel),
+        titel: `${l.titel} (${li.artName(l.art)})`,
+        art: "evaliste",
+        liste: l,
+        beiKopf: () => (location.hash = `#/kurse/${k.id}/listen/${l.id}`),
+        beiZelle: (zl, s, anker) => pop.detailPopup(e, m.person(z, zl.id), ber.id, zeichne, lesen),
+      }));
+      if (!spalten.length) spalten = [{ id: `b:${ber.id}`, unten: "–", titel: "Noch keine EVA-/Hausaufgaben-Liste in diesem Zeitraum", art: "bereich", bereich: ber.id }];
     } else if (ber.art === "muendlich") {
       // eine Spalte pro Unterrichtsstunde im Zeitraum (bis heute), dazu die Anzahl je Smiley
       const bis = e.bis < heute ? e.bis : heute;
@@ -164,6 +182,12 @@ export function notenTracker(e, lesen, zeichne, pop, { sortierung = "alpha" } = 
       );
     }
     if (s.art === "leistung") return eintragPunkt((s.leistung.eintraege || {})[zl.id]);
+    if (s.art === "evaliste") {
+      const ef = li.erfuellung(z, k.id, zl.id, e.von, e.bis, { nurListe: s.liste.id });
+      if (ef.notenwert === null) return null;
+      const w = sekII ? li.punkteAus(ef.notenwert) : ef.notenwert;
+      return notePunkt(w, { titel: `${Math.round(ef.quote * 100)} % erfüllt` });
+    }
     if (s.art === "gesamt") {
       const t = r.gesamt;
       return notePunkt(t.wert, { form: t.vorlaeufig || r.schriftlich.wert === null ? "gestrichelt" : "ring", zusatz: t.ueberschrieben ? h("span", { class: "jp-zusatz" }, "✎") : null, titel: t.vorlaeufig ? "vorläufig (ohne schriftliche Leistung)" : "" });

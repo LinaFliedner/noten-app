@@ -17,6 +17,7 @@
 import * as m from "./modell.js";
 import * as b from "./bewertung.js";
 import { jetzt } from "../kern/zeit.js";
+import * as li from "./listen.js";
 
 export const ZEITRAEUME = [
   ["q1", "Q1"],
@@ -187,6 +188,15 @@ export function berechneKurs(z, kursId, schluessel) {
           anzahl: werte.length,
           wenigGrundlage: werte.length > 0 && werte.length < 3,
           details: liste.map((s, i) => ({ titel: `Schnellbewertung ${m.tagMonat(s.datum)}`, stufe: s.stufe, wert: werte[i], gewicht: 1 })),
+        });
+      } else if (bereich.art === "eva") {
+        // EVA / OLZ / Hausaufgaben (Auftrag 14): direkt aus den Listeneinträgen, über die EINE Erfüllungsberechnung
+        const ef = li.erfuellung(z, kursId, pid, von, bis);
+        const wertAus = (notenwert) => (notenwert === null ? null : sekII ? li.punkteAus(notenwert) : notenwert);
+        ergebnisBereiche[bereich.id] = teil(pid, bereich.id, wertAus(ef.notenwert), {
+          anzahl: ef.anzahl,
+          quote: ef.quote,
+          details: ef.details.map((d) => ({ titel: `${d.liste.titel}${d.liste.spalten.length > 1 ? ` · ${d.spalte.titel}` : ""} (${Math.round(d.anteil * 100)} %)`, gewicht: d.gewicht, wert: wertAus(li.notenwertAus(d.anteil)) })),
         });
       } else {
         const details = leistungen

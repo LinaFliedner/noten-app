@@ -297,7 +297,9 @@ export function detailPopup(e, p, fokus, zeichne = () => {}, lesen = false, { ge
         t,
         b.art === "muendlich"
           ? h("p", { class: "klein" }, t.anzahl ? `aus ${t.anzahl} Bewertungen der Schnellbewertung${t.wenigGrundlage ? " – wenig Grundlage" : ""}` : "Noch keine Bewertung in der Schnellbewertung.")
-          : h("ul", { class: "liste nt-liste" }, t.details.length ? t.details.map((d) => zeile(`${d.titel} (Gewicht ${d.gewicht})`, d.wert === null ? "zählt nicht" : eingabeText(d.eintrag.note))) : h("li", { class: "liste-leer" }, "Keine Leistung im Zeitraum."))
+          : b.art === "eva"
+            ? h("div", {}, h("p", { class: "klein" }, t.quote === null || t.quote === undefined ? "Noch kein Eintrag in den EVA-, OLZ- oder Hausaufgaben-Listen (leer zählt nicht)." : `Erfüllung ${komma(t.quote * 100)} % → Notenwert 6 − 5 × Quote`), h("ul", { class: "liste nt-liste" }, t.details.map((d) => zeile(`${d.titel} (Gewicht ${d.gewicht})`, kurz(e, d.wert)))))
+            : h("ul", { class: "liste nt-liste" }, t.details.length ? t.details.map((d) => zeile(`${d.titel} (Gewicht ${d.gewicht})`, d.wert === null ? "zählt nicht" : eingabeText(d.eintrag.note))) : h("li", { class: "liste-leer" }, "Keine Leistung im Zeitraum."))
       )
     );
   }
@@ -439,7 +441,7 @@ function alleUebernehmen(e, zeichne) {
 // =====================================================================
 // Gewichtung des Kurses
 // =====================================================================
-function gewichtungPopup(k, zeichne) {
+export function gewichtungPopup(k, zeichne) {
   const z = tresor.daten();
   const sekII = m.istSekII(k);
   const vorlage = structuredClone(k.noten);
@@ -474,13 +476,13 @@ function gewichtungPopup(k, zeichne) {
           h(
             "li",
             { class: b.ausgeblendet ? "ausgeblendet" : "" },
-            b.art === "muendlich" ? h("span", {}, b.name, h("br"), h("small", { class: "leise" }, "automatisch aus der Schnellbewertung")) : eingabe("text", b.name, { "aria-label": "Name des Bereichs", oninput: (ev) => (b.name = ev.target.value) }),
+            b.art === "muendlich" ? h("span", {}, b.name, h("br"), h("small", { class: "leise" }, "automatisch aus der Schnellbewertung")) : b.art === "eva" ? h("span", {}, b.name, h("br"), h("small", { class: "leise" }, "automatisch aus den Listen (EVA, OLZ, Hausaufgaben)")) : eingabe("text", b.name, { "aria-label": "Name des Bereichs", oninput: (ev) => (b.name = ev.target.value) }),
             h("span", { class: "eingabe-mit-knopf" }, eingabe("number", String(b.prozent), { min: 0, max: 100, inputmode: "numeric", disabled: b.ausgeblendet, "aria-label": `${b.name} in Prozent`, onchange: (ev) => ((b.prozent = Math.max(0, Math.min(100, Number(ev.target.value) || 0))), zeichneInhalt()) }), "%"),
             h(
               "span",
               { class: "aktionen" },
-              b.art === "muendlich" ? null : textlink(b.ausgeblendet ? "einblenden" : "ausblenden", () => ((b.ausgeblendet = !b.ausgeblendet), zeichneInhalt()), { pfeil: false, klasse: "textlink-leise" }),
-              b.art === "muendlich" || hatLeistungen(b.id) ? null : textlink("löschen", () => ((vorlage.bereiche = vorlage.bereiche.filter((x) => x !== b)), zeichneInhalt()), { pfeil: false, klasse: "textlink-warnung" })
+              b.art === "muendlich" || b.art === "eva" ? null : textlink(b.ausgeblendet ? "einblenden" : "ausblenden", () => ((b.ausgeblendet = !b.ausgeblendet), zeichneInhalt()), { pfeil: false, klasse: "textlink-leise" }),
+              b.art === "muendlich" || b.art === "eva" || hatLeistungen(b.id) ? null : textlink("löschen", () => ((vorlage.bereiche = vorlage.bereiche.filter((x) => x !== b)), zeichneInhalt()), { pfeil: false, klasse: "textlink-warnung" })
             )
           )
         )
@@ -573,7 +575,7 @@ function leistungMenue(anker, k, l, zeichne) {
 export function leistungPopup(k, l, zeichne) {
   const sekII = m.istSekII(k);
   const popup = oeffnePopup({ kicker: k.name, titel: l ? "Leistung bearbeiten" : "Neue Leistung" });
-  const bereiche = [...((Number(k.noten.schriftlich) || 0) > 0 ? [["schriftlich", sekII ? "Klausur" : "Klassenarbeit (schriftlich)"]] : []), ...k.noten.bereiche.filter((b) => b.art !== "muendlich" && !b.ausgeblendet).map((b) => [b.id, b.name])];
+  const bereiche = [...((Number(k.noten.schriftlich) || 0) > 0 ? [["schriftlich", sekII ? "Klausur" : "Klassenarbeit (schriftlich)"]] : []), ...k.noten.bereiche.filter((b) => b.art !== "muendlich" && b.art !== "eva" && !b.ausgeblendet).map((b) => [b.id, b.name])];
   let bereich = l ? l.bereich : bereiche[0] ? bereiche[0][0] : null;
   const titel = eingabe("text", l ? l.titel : "", { placeholder: "z. B. Klassenarbeit 2 oder Vokabeltest Unit 3", autocomplete: "off" });
   const datum = eingabe("date", l ? l.datum : heuteIso());

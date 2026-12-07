@@ -178,6 +178,7 @@ export function offeneStunden(z, jetzt, tage) {
     for (const s of stundenEinesTages(z, iso).stunden) {
       const sj = m.schuljahr(z, s.schuljahr);
       if (!sj || sj.archiviert || !istVorbei(s, jetzt)) continue;
+      if ((m.kurs(z, s.kurs) || {}).ohneErinnerung) continue; // Erinnerung für diesen Kurs ausgeschaltet (Auftrag 14)
       const e = eintragVon(z, s);
       if (istAusgefallen(e, s) || (e && (e.keineBewertung || hatEintraege(e)))) continue;
       liste.push(s);

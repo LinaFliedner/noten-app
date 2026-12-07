@@ -1,5 +1,5 @@
 // Kurse: Übersicht (#/kurse), Kursseite (#/kurse/<id>), Kurs anlegen und bearbeiten.
-import { h, ersetze, ueberschrift, knopfHaupt, textlink, hinweis, feld, eingabe, hakenZeile, chipAuswahl, anhaengen } from "../kern/dom.js";
+import { h, ersetze, ueberschrift, knopfHaupt, textlink, hinweis, feld, eingabe, hakenZeile, chipAuswahl, anhaengen, schalter } from "../kern/dom.js";
 import { symbol } from "../kern/symbole.js";
 import { oeffnePopup, meldung, aktionsMenue } from "../kern/popup.js";
 import { jetzt } from "../kern/zeit.js";
@@ -13,6 +13,12 @@ import { schuelerHinzufuegenPopup } from "../funktionen/kurszuordnung.js";
 import { kursLoeschenPopup } from "../funktionen/loeschen.js";
 import { zeigeNoten } from "./noten.js";
 import { listenBereich } from "./abhaklisten.js";
+import { zeigeAuslosen } from "./auslosen.js";
+import { notengespraechOeffnen, stammdatenPopup } from "./schueler.js";
+import { gewichtungPopup } from "./noten.js";
+import { kursKorrekturenKompakt } from "./korrekturen.js";
+import { hatGeburtstagAm } from "../speicher/klassen.js";
+import { schuelerAnlegenPopup } from "../funktionen/schuelerimport.js";
 import { schlankerKopf } from "../funktionen/kopfleiste.js";
 import { zeigeBeobachtungen } from "./beobachtungen.js";
 import { kursKorrekturen } from "./korrekturen.js";
@@ -118,22 +124,26 @@ export function zeigeKurse(ziel, { neuZeichnen, param, params }) {
 // =====================================================================
 // Kursseite
 // =====================================================================
+// Endgültige Reiterfolge (Auftrag 14). Schnellbewertung nur als Knopf im Kopf.
 export const REITER = [
-  ["schueler", "Schüler"],
+  ["schueler", "Schüler*innen"],
   ["noten", "Noten"],
-  ["beobachtungen", "Beobachtungen"],
-  ["korrekturen", "Korrekturen"],
   ["listen", "Listen"],
+  ["auslosen", "Auslosen"],
   ["sitzplan", "Sitzplan"],
+  ["einstellungen", "Einstellungen"],
 ];
 
 function kursSeite(ziel, id, neuZeichnen, reiter = "schueler") {
   // „Mitarbeit“ ist im Noten-Tracker aufgegangen (Auftrag 12): alte Adressen führen dorthin
-  if (reiter === "mitarbeit") {
+  // Korrekturen stehen jetzt im Reiter „Noten“ (Auftrag 14)
+  if (reiter === "mitarbeit" || reiter === "korrekturen") {
     history.replaceState(null, "", `#/kurse/${id}/noten`);
     reiter = "noten";
   }
-  if (!REITER.some(([r]) => r === reiter)) reiter = "schueler";
+  // Beobachtungen im Kurs: kein eigener Reiter mehr, aber über den Reiter Schüler*innen erreichbar
+  const extraBeobachtungen = reiter === "beobachtungen";
+  if (!REITER.some(([r]) => r === reiter) && !extraBeobachtungen) reiter = "schueler";
   const z = tresor.daten();
   const k = m.kurs(z, id);
   if (!k) {
@@ -161,7 +171,7 @@ function kursSeite(ziel, id, neuZeichnen, reiter = "schueler") {
         raum && !raum.geloescht ? (lesen ? `Raum ${raum.name}` : { text: `Raum ${raum.name}`, onclick: (el) => standardRaumPopup(k, el) }) : lesen ? null : { text: "Raum festlegen", leer: true, onclick: (el) => standardRaumPopup(k, el) },
       ],
       knopf: lesen ? null : { text: "Schnellbewertung", symbolName: "schnellbewertung", onclick: () => schnellbewertungOeffnen(k) },
-      bearbeiten: lesen ? null : () => kursFormular({ sj, kurs: k, danach: neuZeichnen }),
+      bearbeiten: () => (location.hash = `#/kurse/${k.id}/einstellungen`),
       bearbeitenText: "Kurs bearbeiten",
     })
   );
@@ -178,16 +188,21 @@ function kursSeite(ziel, id, neuZeichnen, reiter = "schueler") {
   const inhalt = h("div", { class: "kurs-reiter-inhalt" });
   ziel.append(inhalt);
   const o = { param: k.id, params: [k.id], neuZeichnen, eingebettet: true };
-  if (reiter === "noten") return zeigeNoten(inhalt, o);
-  if (reiter === "listen") return listenBereich(inhalt, { kurs: k.id, farbe: k.farbe, lesen, neu: neuZeichnen });
-  if (reiter === "beobachtungen") return zeigeBeobachtungen(inhalt, o);
-  if (reiter === "korrekturen") return kursKorrekturen(inhalt, k, neuZeichnen);
+  if (reiter === "noten") {
+    // Offene Korrekturen als Sternen-Karten oben, darunter Tracker | Tabelle
+    kursKorrekturenKompakt(inhalt, k, neuZeichnenAnOrt);
+    return zeigeNoten(inhalt, o);
+  }
+  if (reiter === "listen") return listenBereich(inhalt, { kurs: k.id, farbe: k.farbe, lesen, neu: neuZeichnenAnOrt });
+  if (reiter === "auslosen") return zeigeAuslosen(inhalt, k, { lesen });
+  if (reiter === "einstellungen") return kursEinstellungen(inhalt, k, sj, lesen, neuZeichnen);
+  if (extraBeobachtungen) return anhaengen(inhalt, h("div", { class: "aktionen" }, textlink("Zurück zu Schüler*innen", () => (location.hash = `#/kurse/${k.id}`), { symbolName: "zurueck", pfeil: false, klasse: "textlink-leise" }))), zeigeBeobachtungen(inhalt, o);
   // Sitzplan: ausschließlich über die zentrale Funktion
   const sitzplan = sitzplanFuer(k.id);
   if (reiter === "sitzplan") return anhaengen(inhalt, h("section", { class: "karte" }, ueberschrift(sitzplan.raum ? `Raum ${sitzplan.raum.name}` : "Sitzplan", "Sitzplan", "h2"), sitzplanBereich(k, sitzplan, lesen)));
   ziel = inhalt;
 
-  // ---------- Schülerliste ----------
+  // ---------- Schüler*innen (Auftrag 14) ----------
   let mitglieder = m.mitgliedschaften(z, k.id)
     .map((zu) => ({ zu, p: m.person(z, zu.person) }))
     .filter((x) => x.p)
@@ -201,45 +216,73 @@ function kursSeite(ziel, id, neuZeichnen, reiter = "schueler") {
   const klassen = new Set(mitglieder.map((x) => m.klasseVon(x.p, sj.id)));
   const klasseZeigen = klassen.size > 1 || ["E-Kurs", "G-Kurs"].includes(k.kursart) || sekII;
   const fehlend = sekII ? mitglieder.filter((x) => !x.zu.belegung).length : 0;
+  const sensibel = ((z.einstellungen.kursseite || {}).sensibel ?? true);
+  const heute = heuteIso();
+  const festesNiveau = k.kursart === "E-Kurs" ? "E" : k.kursart === "G-Kurs" ? "G" : null;
+
+  // Kleines Info-Symbol: schwarz-weiß, Beschriftung beim Antippen und für Bedienungshilfen
+  const info = (text, label, klasse = "") => h("button", { type: "button", class: `info-symbol ${klasse}`.trim(), "aria-label": label, title: label, onclick: () => meldung(label) }, text);
+  const niveauKnopf = (zu, p) => {
+    if (sekII) return null;
+    const wert = festesNiveau || zu.niveau || "";
+    if (festesNiveau || lesen) return wert ? info(wert, wert === "E" ? "Erweiterungsniveau (E)" : "Grundniveau (G)", "niveau") : null;
+    return h(
+      "button",
+      {
+        type: "button",
+        class: "info-symbol niveau" + (wert ? "" : " leer"),
+        "aria-label": `Kursniveau von ${m.anzeigeName(p)}: ${wert || "nicht festgelegt"} (antippen: E → G → leer)`,
+        title: "Kursniveau: E → G → leer",
+        onclick: async () => {
+          const neu = wert === "" ? "E" : wert === "E" ? "G" : null;
+          await tresor.aendern((d) => {
+            const x = d.zugehoerigkeiten.find((y) => y.id === zu.id);
+            if (neu) x.niveau = neu;
+            else delete x.niveau;
+          });
+          neuZeichnenAnOrt();
+        },
+      },
+      wert || "E/G"
+    );
+  };
+  const symbole = (p) => [
+    sensibel && p.foerderbedarf ? info("FB", "Förderbedarf") : null,
+    sensibel && p.daz ? info("DaZ", "Deutsch als Zweitsprache") : null,
+    sensibel && p.schulbegleitung ? info("SB", "Schulbegleitung") : null,
+    sensibel && p.nachteilsausgleich && p.nachteilsausgleich.an ? info("NA", `Nachteilsausgleich${p.nachteilsausgleich.notiz ? `: ${p.nachteilsausgleich.notiz}` : ""}`) : null,
+    hatGeburtstagAm(p, heute) ? h("span", { class: "info-stern", title: "Hat heute Geburtstag", "aria-label": "Hat heute Geburtstag" }, symbol("stern")) : null,
+  ];
 
   const liste = mitglieder.length
     ? h(
         "ul",
-        { class: "personen-liste" },
+        { class: "personen-liste kursliste" },
         mitglieder.map(({ zu, p }) =>
           h(
             "li",
             {},
             h(
-              "a",
-              { class: "person-link", href: `#/schueler/${p.id}` },
+              "span",
+              { class: "person-link" },
               h("span", { class: "person-name" }, h("strong", {}, p.nachname), p.vorname ? `, ${p.vorname}` : ""),
-              hinweisPunkt(z, p),
               klasseZeigen && m.klasseVon(p, sj.id) ? h("span", { class: "klassen-marke" }, m.klasseVon(p, sj.id)) : null
             ),
-            sekII ? belegungsAuswahl(zu, lesen, p) : null,
-            lesen
-              ? null
-              : h(
-                  "button",
-                  {
-                    type: "button",
-                    class: "symbolknopf",
-                    "aria-label": `Weitere Aktionen für ${m.anzeigeName(p)}`,
-                    onclick: (e) =>
-                      aktionsMenue(e.currentTarget, m.anzeigeName(p), [
-                        { text: "Schülerseite öffnen", symbolName: "person", aktion: () => (location.hash = `#/schueler/${p.id}`) },
-                        { text: "Aus dem Kurs entfernen", symbolName: "loeschen", warnung: true, aktion: () => entfernenPopup(k, p) },
-                      ]),
-                  },
-                  symbol("mehr")
-                )
+            h("span", { class: "info-symbole" }, niveauKnopf(zu, p), sekII ? belegungsAuswahl(zu, lesen, p) : null, symbole(p)),
+            h(
+              "span",
+              { class: "zeilen-knoepfe" },
+              h("button", { type: "button", class: "chip chip-klein", onclick: () => notengespraechOeffnen(p.id, k.id) }, "Notengespräch"),
+              h("button", { type: "button", class: "chip chip-klein", onclick: () => stammdatenPopup(p.id, sj, neuZeichnenAnOrt) }, symbol("bearbeiten"), "Stammdaten"),
+              lesen ? null : h("button", { type: "button", class: "symbolknopf", "aria-label": `Weitere Aktionen für ${m.anzeigeName(p)}`, onclick: (e) => aktionsMenue(e.currentTarget, m.anzeigeName(p), [{ text: "Schülerseite öffnen", symbolName: "person", aktion: () => (location.hash = `#/schueler/${p.id}`) }, { text: "Aus dem Kurs entfernen", symbolName: "loeschen", warnung: true, aktion: () => entfernenPopup(k, p) }]) }, symbol("mehr"))
+            )
           )
         )
       )
     : h("p", { class: "liste-leer" }, lesen ? "Keine Schülerinnen und Schüler." : "Noch niemand in diesem Kurs. Tippe auf „Schüler“.");
 
-  anhaengen(ziel, 
+  anhaengen(
+    ziel,
     h(
       "section",
       { class: "karte" },
@@ -247,37 +290,111 @@ function kursSeite(ziel, id, neuZeichnen, reiter = "schueler") {
         "div",
         { class: "karten-kopf" },
         ueberschrift(`${mitglieder.length} im Kurs`, "Schülerinnen und Schüler", "h2"),
-        lesen ? null : knopfHaupt("Schüler", () => schuelerHinzufuegenPopup(k, { danach: neuZeichnenAnOrt }), { symbolName: "hinzufuegen" })
+        h(
+          "div",
+          { class: "aktionen" },
+          h(
+            "button",
+            {
+              type: "button",
+              class: "symbolknopf" + (sensibel ? "" : " jr-auge zu"),
+              "aria-pressed": String(sensibel),
+              "aria-label": sensibel ? "Sensible Symbole ausblenden" : "Sensible Symbole anzeigen",
+              title: "Sensible Symbole anzeigen (Förderbedarf, DaZ, Schulbegleitung, Nachteilsausgleich)",
+              onclick: async () => {
+                await tresor.aendern((d) => void (d.einstellungen.kursseite = { ...(d.einstellungen.kursseite || {}), sensibel: !sensibel }));
+                neuZeichnenAnOrt();
+              },
+            },
+            symbol("beobachtungen"),
+            sensibel ? null : h("span", { class: "jr-auge-strich", "aria-hidden": "true" })
+          ),
+          lesen ? null : knopfHaupt("Schüler", () => schuelerHinzufuegenPopup(k, { danach: neuZeichnenAnOrt }), { symbolName: "hinzufuegen" })
+        )
       ),
       h(
         "div",
         { class: "ansicht-leiste" },
         h(
           "div",
-          { class: "chips chips-klein", role: "group", "aria-label": "Ansicht" },
-          [
-            ["liste", "Liste"],
-            ["sitzplan", "Sitzplan"],
-          ].map(([w, t]) => h("button", { type: "button", class: "chip", "aria-pressed": String(kursAnsicht.modus === w), onclick: () => ((kursAnsicht.modus = w), neuZeichnenAnOrt()) }, t))
+          { class: "chips chips-klein", role: "group", "aria-label": "Reihenfolge" },
+          h("button", { type: "button", class: "chip", "aria-pressed": String(!kursAnsicht.nachSitzplan), onclick: () => ((kursAnsicht.nachSitzplan = false), neuZeichnenAnOrt()) }, "Nach Nachname"),
+          mitSitzplan ? h("button", { type: "button", class: "chip", "aria-pressed": String(kursAnsicht.nachSitzplan), onclick: () => ((kursAnsicht.nachSitzplan = true), neuZeichnenAnOrt()) }, "Nach Sitzplan") : null
         ),
-        mitSitzplan && sitzplan.ohnePlatz.length
-          ? h("a", { class: "ohne-platz-marke", href: `#/sitzplan/${k.id}/${sitzplan.raum.id}` }, sitzplan.ohnePlatz.length === 1 ? "1 Person ohne Sitzplatz" : `${sitzplan.ohnePlatz.length} Personen ohne Sitzplatz`)
-          : null
+        h(
+          "div",
+          { class: "aktionen" },
+          lesen ? null : textlink("Import", () => schuelerAnlegenPopup({ modus: "liste", kursId: k.id, danach: neuZeichnenAnOrt }), { pfeil: false, klasse: "textlink-leise", symbolName: "datei" }),
+          textlink("Feedbackbögen für alle", () => (location.hash = `#/feedback/kurs/${k.id}`), { pfeil: false, klasse: "textlink-leise" }),
+          textlink("Beobachtungen im Kurs", () => (location.hash = `#/kurse/${k.id}/beobachtungen`), { klasse: "textlink-leise" })
+        )
       ),
-      kursAnsicht.modus === "sitzplan"
-        ? sitzplanBereich(k, sitzplan, lesen)
-        : [
-            mitSitzplan && mitglieder.length
-              ? h("label", { class: "haken-zeile klein" }, (() => {
-                  const c = h("input", { type: "checkbox", checked: kursAnsicht.nachSitzplan, onchange: (e) => ((kursAnsicht.nachSitzplan = e.target.checked), neuZeichnenAnOrt()) });
-                  return [c, h("span", { class: "haken-kasten" }, symbol("haken")), h("span", {}, "Nach Sitzplan sortieren (von vorne links nach hinten rechts)")];
-                })())
-              : null,
-            sekII && fehlend
-              ? h("p", { class: "klein leise" }, `Belegung: bei ${fehlend === 1 ? "einer Person" : `${fehlend} Personen`} noch nicht festgelegt (gestrichelt markiert).`)
-              : null,
-            liste,
-          ]
+      sekII && fehlend ? h("p", { class: "klein leise" }, `Belegung: bei ${fehlend === 1 ? "einer Person" : `${fehlend} Personen`} noch nicht festgelegt (gestrichelt markiert).`) : null,
+      liste
+    )
+  );
+}
+
+/** Reiter „Einstellungen“ (Auftrag 14): Kursdaten, Noten, Erinnerung, Löschen – gebündelt. */
+function kursEinstellungen(ziel, k, sj, lesen, neuZeichnen) {
+  const z = tresor.daten();
+  const raum = k.standardRaum && raumVon(z, k.standardRaum);
+  const vorlage = k.noten || { schriftlich: 50, bereiche: [] };
+  const zeile = (name, wert) => h("li", {}, h("span", {}, name), h("span", { class: "wert" }, wert));
+  anhaengen(
+    ziel,
+    h(
+      "div",
+      { class: "raster" },
+      h(
+        "section",
+        { class: "karte" },
+        ueberschrift("Kurs", "Kursdaten", "h2"),
+        h("ul", { class: "liste" }, zeile("Name", k.name), zeile("Fach", k.fach || "–"), zeile("Jahrgangsstufe", `${k.jahrgang} · ${m.stufe(k.jahrgang)}`), zeile("Kursart", k.kursart), h("li", {}, h("span", {}, "Kursfarbe"), h("span", { class: "wert" }, h("span", { class: `kurs-punkt kf-${k.farbe}` }))), zeile("Standardraum", raum ? raum.name : "–"), k.notiz ? zeile("Notiz", k.notiz) : null),
+        lesen
+          ? null
+          : h(
+              "div",
+              { class: "aktionen" },
+              knopfHaupt("Kursdaten bearbeiten", () => kursFormular({ sj, kurs: k, danach: neuZeichnen }), { symbolName: "bearbeiten" }),
+              textlink("Standardraum", (e) => standardRaumPopup(k, e.currentTarget), { pfeil: false, klasse: "textlink-leise" })
+            )
+      ),
+      h(
+        "section",
+        { class: "karte" },
+        ueberschrift("Noten", "Gewichtung", "h2"),
+        h(
+          "ul",
+          { class: "liste" },
+          zeile("Schriftlich", `${Number(vorlage.schriftlich) || 0} %`),
+          zeile("Sonstige Mitarbeit", `${100 - (Number(vorlage.schriftlich) || 0)} %`),
+          (vorlage.bereiche || []).filter((b) => !b.ausgeblendet).map((b) => zeile(`· ${b.name}`, `${Number(b.prozent) || 0} %`)),
+          zeile("2. Halbjahr", vorlage.jahr === "jahr" ? "ganzes Schuljahr" : "nur 2. Halbjahr")
+        ),
+        lesen ? null : h("div", { class: "aktionen" }, textlink("Gewichtung und Bereiche bearbeiten", () => gewichtungPopup(k, neuZeichnen), { symbolName: "bearbeiten", pfeil: false }))
+      ),
+      h(
+        "section",
+        { class: "karte" },
+        ueberschrift("Schnellbewertung", "Erinnerung", "h2"),
+        schalter("Erinnerung „Stunde bewerten“ für diesen Kurs", !k.ohneErinnerung, async (an) => {
+          await tresor.aendern((d) => {
+            const x = d.kurse.find((y) => y.id === k.id);
+            if (an) delete x.ohneErinnerung;
+            else x.ohneErinnerung = true;
+          });
+        }, { gesperrt: lesen, hilfe: "Aus: Stunden dieses Kurses erscheinen nicht in der Erinnerung." })
+      ),
+      lesen
+        ? null
+        : h(
+            "section",
+            { class: "karte" },
+            ueberschrift("Kurs", "Löschen", "h2"),
+            h("p", { class: "klein leise" }, "Kurse werden zusammen mit dem Schuljahr archiviert (Schuljahre und Ferien). Löschen entfernt den Kurs mit allen Noten, Listen und Sitzplänen – vorher siehst du eine Vorschau."),
+            h("div", { class: "aktionen" }, textlink("Kurs löschen …", () => kursLoeschenPopup(k, { danach: () => (location.hash = "#/start") }), { symbolName: "loeschen", pfeil: false, klasse: "textlink-warnung" }))
+          )
     )
   );
 }

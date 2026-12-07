@@ -20,13 +20,13 @@ Wichtig: Die App auf dem Home-Bildschirm hat einen eigenen, dauerhaften Speicher
 ## Aufbau der App (ab 0.9.0)
 
 Seitenleiste in drei Gruppen:
-- **Unterricht:** Startseite (Wochenstundenplan, „Heute“, Korrekturtracker, Geburtstage und Wiedervorlagen), Kalender (Monat/Woche, nur Anzeige), Klassenleitung (meine Klassen einzeln), alle Kurse direkt (Kursseite mit den Reitern Schüler · Noten (Tracker | Tabelle) · Beobachtungen · Korrekturen · Listen · Sitzplan), „＋ Kurs“, Schnellbewertung.
+- **Unterricht:** Startseite (Wochenstundenplan, „Heute“, Korrekturtracker, Geburtstage und Wiedervorlagen), Kalender (Monat/Woche, nur Anzeige), Klassenleitung (meine Klassen einzeln), alle Kurse direkt (Kursseite mit den Reitern Schüler*innen · Noten (Sternen-Karten + Tracker | Tabelle) · Listen · Auslosen · Sitzplan · Einstellungen), „＋ Kurs“, Schnellbewertung.
 - **Werkzeuge:** Notenrechner (folgt), Sitzplangenerator (Sitzpläne, Räume, Vorschlag, Regeln, Historie), Arbeitszeiterfassung (folgt).
 - **Einstellungen:** Schülerverwaltung, Schuljahre und Ferien, Stundenplan, Beobachtungen, Schnellbewertung, Teacher Workspace, Sicherheit und Sicherung.
 
 Die Schülerseite ist eine Notengespräch-Seite (Gesamtnote mit Teilnoten, Smiley-Zeitleiste, Klassenarbeiten mit Notenspiegel ohne Namen, Beobachtungen) mit „Gesprächsansicht“ (nur ansehen, interne Bereiche ausgeblendet, beim Verlassen wieder aus).
 
-## Was die App kann (Stand 0.15.0)
+## Was die App kann (Stand 0.16.0)
 
 - **Schuljahre** mit zwei Halbjahren, Ferien und freien Tagen. Genau ein Schuljahr ist aktiv; frühere Schuljahre bleiben im Archiv lesbar.
 - **Kurse** (Sek I und Sek II) mit Kursart, Kursfarbe und – in Sek II – Belegung (LK1, LK2, AB3, AB4, Schriftlich, Mündlich).
@@ -48,10 +48,11 @@ Die Schülerseite ist eine Notengespräch-Seite (Gesamtnote mit Teilnoten, Smile
 - **Bullet-Journal-Ansichten** (eine gemeinsame Darstellung: `js/funktionen/journal.js` – Raster, Punkt in Smiley-Farben, Kästchen, Kopf mit Textmarker und Wimpelkette, Auge):
   - **Korrekturtracker als Sternen-Karte** (Startseite und Kopf der Korrekturansicht, `js/funktionen/korrekturtracker.js`): ein Stern pro Arbeit, füllt sich der Reihe nach (Zeitpunkt der Noteneingabe), Pop-up „Wer ist fertig?“ → Note bzw. Aufgabenpunkte, Rückgabe- und Belohnungszeile, „geschafft!“; höchstens 3 Karten nebeneinander.
   - **Noten-Tracker** (Reiter „Noten“, Standard; daneben die unveränderte Tabelle, `js/ansichten/notentracker.js`): Bereiche einklappbar (eine Note bzw. Einzelstunden/-leistungen), Schriftlich, Ø als Ring. Ersetzt den Reiter „Mitarbeit“.
-  - **Abhaklisten** (Reiter „Listen“ in Kurs und Klassenleitung, `js/speicher/listen.js`, `js/ansichten/abhaklisten.js`): Spalten mit Fristen, offen · abgegeben · verspätet · entfällt, Notizen, „alle übrigen“, Vorlagen, Startseiten-Zeile, PDF. Nie Teil der Noten.
+  - **Listen** (Reiter „Listen“ in Kurs und Klassenleitung, `js/speicher/listen.js`, `js/ansichten/abhaklisten.js`): Abhaken (leer → ✓ → V → MV), Sonstige Liste (Kategorien, Farben, Mehrfachauswahl), EVA/OLZ/Zusatzaufgabe und Hausaufgaben (✓ · ★ · N · U · –) in Tabelle und auf dem Sitzplan. EVA/Hausaufgaben fließen über `listen.erfuellung` (6 − 5 × Quote) direkt in den Bereich „EVA / OLZ / Hausaufgaben“ der zentralen Notenberechnung; Lernverhalten aus Listen wird nur berechnet.
   - Das **Auge** blendet Noten und Farben aus (gemerkt).
 - **Farbkonzept aus Teacher Workspace**: alle Farben nur im Farbblock oben in `css/stil.css`; 23 Kursfarben als Tokens (`course-01` …), Kurstöne per Farbmischung. Prüfung: `sh werkzeuge/pruefe-farben.sh`.
 - **Schlanker Kopf** für Kurs- und Klassenseite (`js/funktionen/kopfleiste.js`), beim Scrollen als schmale Leiste.
+- **Auslosen** (`js/ansichten/auslosen.js`): Glücksrad „Who's next?“ (kryptografischer Zufall, Gezogene herausnehmen, Fehlende ausschließen, Vollbild), Zufallsgruppen mit Sitzregeln, Gruppen planen – Gruppen sind Sonstige Listen.
 - **Kalender**: Monat (Standard) und Woche, nur lesen – Ferien, Termine, Klassenarbeiten (★), Ausfälle (×, Woche), Korrektur-Rückgaben.
 - **Aufgaben an Teacher Workspace**: Korrekturen mit Rückgabetermin und Wiedervorlagen (ohne Namen) als Datei oder über die Zwischenablage; keine eigene To-do-Liste. Zentral: `js/speicher/aufgaben.js`.
 - Automatische Tests: `node werkzeuge/tests/noten-test.mjs`, `beobachtungen-test.mjs`, `korrektur-test.mjs`, `sitzplan-test.mjs`, `klassen-test.mjs`, `tw-test.mjs`, `stempel-test.mjs`, `listen-test.mjs` und `sterne-test.mjs` (alle in `werkzeuge/tests/`). Erfundene Beispieldateien für die Übernahme liegen in `testdaten/`.
