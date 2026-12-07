@@ -22,6 +22,7 @@ import { rueckgabeText } from "./korrekturen.js";
 import { notenAuswahl, notenAendern } from "../funktionen/notenauswahl.js";
 import * as kl from "../speicher/klassen.js";
 import * as tw from "../speicher/tw.js";
+import { tagesZellen } from "../funktionen/wochenraster.js";
 import { twZeichen } from "../funktionen/twzeichen.js";
 
 let wochenVersatz = 0;
@@ -89,6 +90,7 @@ function zeichneWoche(karte) {
       zellen.push(h("span", { class: "sw-frei", style: `grid-row:2 / ${zeilen.length + 2};grid-column:${spalte}` }, t.art === "ausserhalb" ? "–" : t.name));
       return;
     }
+    const tagesListe = [];
     for (const s of bw.stundenEinesTages(z, iso).stunden) {
       const k = m.kurs(z, s.kurs);
       if (!k) continue;
@@ -101,15 +103,19 @@ function zeichneWoche(karte) {
       const ziel = iso <= heuteIso ? adresseVon(s) : `#/kurse/${k.id}`;
       // Klassenarbeit aus Teacher Workspace in dieser Stunde: ★
       const ka = tw.klassenarbeitenAm(z, iso, k.id).find((x) => !x.stunden.length || x.stunden.some((nr) => s.stunden.includes(nr)));
-      zellen.push(
-        h(
+      tagesListe.push({
+        von,
+        bis: bis || von,
+        el: h(
           "a",
-          { class: `sw-stunde kf-${k.farbe}` + (aus ? " ausgefallen" : "") + (laufend ? " laufend" : ""), href: ziel, style: `grid-row:${von} / ${(bis || von) + 1};grid-column:${spalte}`, title: `${k.name} · ${s.von}–${s.bis}${ka ? ` · ${ka.titel}` : ""}${aus ? ` · ausgefallen${s.ausfallTw && s.ausfallTw.grund ? ` (${s.ausfallTw.grund})` : ""}` : ""}` },
+          { class: `sw-stunde kf-${k.farbe}` + (aus ? " ausgefallen" : "") + (laufend ? " laufend" : ""), href: ziel, title: `${k.name} · ${s.von}–${s.bis}${ka ? ` · ${ka.titel}` : ""}${aus ? ` · ausgefallen${s.ausfallTw && s.ausfallTw.grund ? ` (${s.ausfallTw.grund})` : ""}` : ""}` },
           h("span", { class: "sw-name" }, ka ? h("span", { class: "ka-stern", "aria-label": "Klassenarbeit" }, "★ ") : null, k.name),
           aus ? h("span", { class: "sw-aus", "aria-label": "ausgefallen" }, "×") : null
-        )
-      );
+        ),
+      });
     }
+    // Überschneidende Stunden nebeneinander
+    zellen.push(...tagesZellen(tagesListe, spalte));
   });
   const kw = (() => {
     const d = m.ausIso(tage[3]);

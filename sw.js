@@ -1,7 +1,7 @@
 // Offline-Helfer (Service Worker) der Noten-App.
 // Er speichert die Programmdateien auf dem Gerät, damit die App ohne Netz startet.
 // Er gilt nur für den Pfad /noten-app/ und fasst nur eigene Caches (Präfix „noten-app-“) an.
-// App-Version: 0.13.1
+// App-Version: 0.13.2
 // (Die Zeile oben wird von werkzeuge/version-erhoehen.sh mitgeändert, damit Browser das Update sicher bemerken.)
 
 importScripts("./js/version.js");
@@ -67,6 +67,7 @@ const DATEIEN = [
   "./js/funktionen/vorschlag.js",
   "./js/funktionen/druckhoch.js",
   "./js/funktionen/twzeichen.js",
+  "./js/funktionen/wochenraster.js",
   "./js/funktionen/vorschlag-worker.js",
   "./js/funktionen/leistungsanzeige.js",
   "./js/funktionen/notenauswahl.js",

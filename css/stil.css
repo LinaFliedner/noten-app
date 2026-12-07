@@ -1820,3 +1820,8 @@ button.ablage.tw-zwischenablage { font: inherit; cursor: pointer; width: 100%; }
   .sb-stempel-bem.aktiv:has(.sb-stempel-bem-text) { flex-direction: row; gap: 4px; max-width: 150px; }
   .sb-stempel-bem-text { text-align: left; -webkit-line-clamp: 2; }
 }
+
+/* Wochenraster: überschneidende Stunden nebeneinander (teilt sich die Zeilen des Rasters) */
+.sw-spuren { display: grid; grid-template-rows: subgrid; column-gap: 3px; min-width: 0; }
+.sw-spuren > .sw-stunde { min-width: 0; padding-left: 2px; padding-right: 2px; }
+.sw-spuren > .sw-stunde { font-size: 11px; }

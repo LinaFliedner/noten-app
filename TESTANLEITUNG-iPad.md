@@ -269,6 +269,7 @@ Beispieldateien (erfunden) liegen im Projekt unter `testdaten/`. Zum Testen auf 
 - [ ] 172. Lange auf einen Smiley-Stempel drücken → „Allen ohne Smiley geben?“ → Bestätigung → alle Anwesenden ohne Smiley haben ihn; ein Rückgängig nimmt alle zurück. Langes Drücken auf einen Tisch stempelt alle daran.
 - [ ] 173. Kein Stempel aktiv (aktiven Stempel noch einmal antippen) → Tippen öffnet wie gewohnt das Pop-up. Listenansicht: mit Stempel ganze Zeile antippen.
 - [ ] 174. Stunde wechseln (‹ ›), Seite verlassen oder automatische Sperre → kein Stempel mehr aktiv. „Mehrere auswählen“ gibt es nicht mehr.
+- [ ] 175. Liegen zwei Stunden zur selben Zeit (z. B. eine früher bewertete Stunde und eine aus dem neuen Stundenplan), stehen sie in der Woche der Startseite und im Kalender nebeneinander; beide lassen sich antippen.
 
 ## Nach dem Test
 

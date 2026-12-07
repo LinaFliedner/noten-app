@@ -18,6 +18,7 @@ import * as bw from "../speicher/bewertung.js";
 import { WOCHENTAGE } from "../speicher/unterricht.js";
 import { raum as raumVon } from "../speicher/raeume.js";
 import { twZeichen } from "../funktionen/twzeichen.js";
+import { tagesZellen } from "../funktionen/wochenraster.js";
 import { adresseVon } from "./schnellbewertung.js";
 import { uebernahmeStarten, zuletztText } from "./teacherworkspace.js";
 import { twAusfallHinweis } from "./start.js";
@@ -208,6 +209,7 @@ function woche(z, bezug, heute, alleTermine) {
     }
     const tag = bw.stundenEinesTages(z, iso);
     if (tag.art === "ausserhalb" || tag.art === "wochenende") return;
+    const tagesListe = [];
     for (const s of tag.stunden) {
       const k = m.kurs(z, s.kurs);
       const von = zeileVon.get(s.stunden[0]);
@@ -217,23 +219,26 @@ function woche(z, bezug, heute, alleTermine) {
       const aus = bw.istAusgefallen(eintrag, s);
       const ka = tw.klassenarbeitenAm(z, iso, k.id).find((x) => !x.stunden.length || x.stunden.some((nr) => s.stunden.includes(nr)));
       const r = s.raum && raumVon(z, s.raum);
-      zellen.push(
-        h(
+      tagesListe.push({
+        von,
+        bis: bis || von,
+        el: h(
           s.ausfallTw ? "button" : "a",
           {
             class: `sw-stunde kf-${k.farbe}` + (aus ? " ausgefallen" : ""),
             href: s.ausfallTw ? null : iso <= heute ? adresseVon(s) : `#/kurse/${k.id}`,
             type: s.ausfallTw ? "button" : null,
             onclick: s.ausfallTw ? (ev) => twAusfallHinweis(ev.currentTarget, k.name, s.ausfallTw) : null,
-            style: `grid-row:${von} / ${(bis || von) + 1};grid-column:${spalte}`,
             title: `${k.name} · ${s.von}–${s.bis}${aus ? " · ausgefallen" : ""}`,
           },
           h("span", { class: "sw-name" }, ka ? h("span", { class: "ka-stern" }, "★ ") : null, k.name),
           r || s.raumText ? h("small", { class: "kal-raum" }, r ? r.name : s.raumText) : null,
           aus ? h("span", { class: "sw-aus", "aria-label": "ausgefallen" }, "×") : null
-        )
-      );
+        ),
+      });
     }
+    // Überschneidende Stunden nebeneinander
+    zellen.push(...tagesZellen(tagesListe, spalte));
   });
   raster.forEach((s, i) => zellen.push(h("span", { class: "sw-nr", style: `grid-row:${i + 3};grid-column:1` }, `${s.nr}.`)));
 
