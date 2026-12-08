@@ -50,6 +50,29 @@ export function eintragVon(z, stunde) {
 
 export const hatEintraege = (e) => !!(e && e.eintraege && Object.keys(e.eintraege).length);
 
+// ---------- Stundenstatus (Auftrag 15) – die EINE Stelle für Woche, Heute, Erinnerung und Hinweise ----------
+// offen       – noch nichts eingetragen
+// angefangen  – mindestens ein Eintrag (Smiley, fehlt, Material, Beobachtung), aber noch nicht alle
+// eingetragen – alle Personen haben Smiley oder „fehlt“, oder „Stunde abschließen“, oder „Keine Bewertung nötig“
+// ausgefallen – eigene Markierung oder Ausfall aus Teacher Workspace
+/** Wie viele Personen haben in dieser Stunde einen Smiley oder „fehlt“? → { erledigt, gesamt } */
+export function bewertungsStand(z, stunde, e = eintragVon(z, stunde)) {
+  const ids = m.mitgliedschaften(z, stunde.kurs).map((zu) => zu.person);
+  const daten = (e && e.eintraege) || {};
+  const erledigt = ids.filter((pid) => daten[pid] && (daten[pid].leistung || fehlt(daten[pid]))).length;
+  return { erledigt, gesamt: ids.length };
+}
+export function stundenStatus(z, stunde, e = eintragVon(z, stunde)) {
+  if (istAusgefallen(e, stunde)) return "ausgefallen";
+  if (e && (e.keineBewertung || e.abgeschlossen)) return "eingetragen";
+  const { erledigt, gesamt } = bewertungsStand(z, stunde, e);
+  if (gesamt > 0 && erledigt >= gesamt) return "eingetragen";
+  const beobachtet = !!(e && e.beobachtungen && Object.keys(e.beobachtungen).length);
+  return hatEintraege(e) || beobachtet ? "angefangen" : "offen";
+}
+/** Muss die Stunde noch bewertet werden? (offen oder angefangen) */
+export const nochOffen = (status) => status === "offen" || status === "angefangen";
+
 /** Unterrichtsstunde aus einem gespeicherten Eintrag (z. B. zusätzliche Stunde). */
 function ausEintrag(z, kennung, e) {
   const k = m.kurs(z, e.kurs);
@@ -169,7 +192,7 @@ export function istVorbei(stunde, jetzt) {
   return stunde.datum < heute || (stunde.datum === heute && stunde.bis && stunde.bis <= hhmm(jetzt));
 }
 
-/** Offene Stunden der letzten Tage (vorbei, nicht ausgefallen, nicht „keine Bewertung nötig“, ohne Eintrag). */
+/** Offene Stunden der letzten Tage: vorbei und noch nicht eingetragen (zentraler Stundenstatus, Auftrag 15). */
 export function offeneStunden(z, jetzt, tage) {
   const heute = m.isoDatum(jetzt);
   const liste = [];
@@ -179,8 +202,7 @@ export function offeneStunden(z, jetzt, tage) {
       const sj = m.schuljahr(z, s.schuljahr);
       if (!sj || sj.archiviert || !istVorbei(s, jetzt)) continue;
       if ((m.kurs(z, s.kurs) || {}).ohneErinnerung) continue; // Erinnerung für diesen Kurs ausgeschaltet (Auftrag 14)
-      const e = eintragVon(z, s);
-      if (istAusgefallen(e, s) || (e && (e.keineBewertung || hatEintraege(e)))) continue;
+      if (!nochOffen(stundenStatus(z, s))) continue;
       liste.push(s);
     }
   }
@@ -204,13 +226,14 @@ export function aufraeumen(e) {
   }
   if (!e.ausgefallen) delete e.ausgefallen;
   if (!e.keineBewertung) delete e.keineBewertung;
+  if (!e.abgeschlossen) delete e.abgeschlossen;
   if (!e.zusaetzlich) delete e.zusaetzlich;
   // Beobachtungen (eigenes Fach, keine Leistung): leere Listen entfernen
   if (e.beobachtungen) {
     for (const [pid, liste] of Object.entries(e.beobachtungen)) if (!liste || !liste.length) delete e.beobachtungen[pid];
     if (!Object.keys(e.beobachtungen).length) delete e.beobachtungen;
   }
-  return Object.keys(e.eintraege).length || e.ausgefallen || e.keineBewertung || e.beobachtungen ? e : null;
+  return Object.keys(e.eintraege).length || e.ausgefallen || e.keineBewertung || e.abgeschlossen || e.beobachtungen ? e : null;
 }
 
 /** Ein Tipp: Änderung an einer Person. art: "leistung" | "fehlt" | "material". */

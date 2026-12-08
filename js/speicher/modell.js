@@ -127,6 +127,42 @@ export const kurs = (z, id) => index(z).kurs.get(id) || null;
 /** Kurse eines Schuljahrs – einzeln archivierte Kurse nur mit { mitArchiv: true }. */
 export const kurseImJahr = (z, sjId, { mitArchiv = false } = {}) => z.kurse.filter((k) => k.schuljahr === sjId && (mitArchiv || !k.archiviert));
 
+// ---------- Kürzel (Auftrag 15) ----------
+export const KUERZEL_LAENGE = 5;
+/** Vorschlag: Klasse/Stufe + erster Buchstabe des Fachs („8A E“, „Q1 D“); bei Kollision zwei Buchstaben („8A En“). */
+export function kuerzelVorschlag(k, belegt = new Set()) {
+  const name = String(k.name || "").trim();
+  const treffer = name.match(/^(\d{1,2}[a-zA-Z]?|EF|Q1|Q2)(?=\s|$)/i);
+  const vorne = treffer ? treffer[1].toUpperCase() : String(k.jahrgang || "").toUpperCase();
+  const rest = treffer ? name.slice(treffer[0].length).trim() : name;
+  const fach = String(k.fach || rest || name).replace(/[^A-Za-zÄÖÜäöüß]/g, "") || "K";
+  const versuche = [1, 2, 3].map((n) => `${vorne} ${fach.slice(0, n)}`.trim().slice(0, KUERZEL_LAENGE));
+  versuche[0] = `${vorne} ${fach[0].toUpperCase()}`.trim().slice(0, KUERZEL_LAENGE);
+  for (const v of versuche) if (!belegt.has(v)) return v;
+  for (let i = 2; i < 10; i++) {
+    const v = `${versuche[0].slice(0, KUERZEL_LAENGE - 1)}${i}`;
+    if (!belegt.has(v)) return v;
+  }
+  return versuche[0];
+}
+/** Kürzel eines Kurses (gespeichert oder – falls noch keins – berechnet). */
+export const kuerzelVon = (k) => (k && (k.kuerzel || kuerzelVorschlag(k))) || "";
+/** Vorschläge für alle Kurse eines Schuljahrs ohne Kürzel (ohne Doppelte). */
+export function kuerzelErgaenzen(kurse) {
+  const nachJahr = new Map();
+  for (const k of kurse) {
+    if (!nachJahr.has(k.schuljahr)) nachJahr.set(k.schuljahr, new Set());
+    if (k.kuerzel) nachJahr.get(k.schuljahr).add(k.kuerzel);
+  }
+  return kurse.map((k) => {
+    if (k.kuerzel) return k;
+    const belegt = nachJahr.get(k.schuljahr);
+    const kuerzel = kuerzelVorschlag(k, belegt);
+    belegt.add(kuerzel);
+    return { ...k, kuerzel };
+  });
+}
+
 /** Zentral: Ist ein Kurs nur lesbar? (Schuljahr archiviert oder Kurs einzeln archiviert) */
 export function kursNurLesen(z, k) {
   if (!k) return true;

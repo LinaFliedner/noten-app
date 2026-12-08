@@ -317,6 +317,17 @@ Beispieldateien (erfunden) liegen im Projekt unter `testdaten/`. Zum Testen auf 
 - [ ] 208. Einstellungen → „Wieder aktivieren“: Der Kurs ist wieder überall da, alle Daten unverändert.
 - [ ] 209. Auslosen auf dem iPad quer: Rad links, Ergebnis, „Drehen“ und Schalter rechts daneben – alles ohne Scrollen. Hochkant: alles untereinander, ebenfalls ohne Scrollen.
 
+## AH. Startseite neu, Korrektur-Vorschauen, Papier-Hintergrund (Version 0.17.0)
+
+- [ ] 210. Überall zerknittertes Papier als Hintergrund (Startseite, Kurs, Schülerseite, Einstellungen, Sperrbildschirm). Beim Scrollen steht es still, auch beim Nachfedern am Seitenende kein Rand. Offline (Flugmodus) ebenfalls sichtbar.
+- [ ] 211. Kurs → Einstellungen: Zeile „Kürzel“ (z. B. „8A E“). ✎ → Feld „Kürzel“ ändern (höchstens 5 Zeichen).
+- [ ] 212. Woche: jede Stunde ein eigenes, gleich großes Feld mit dem Kürzel. Offen in Kursfarbe, angefangen mit kleinem Kreis in der Ecke, eingetragen durchscheinend, ausgefallen gestrichelt und durchgestrichen, ★ bei Klassenarbeit, Ring um die laufende Stunde. Lange drücken: Ausgefallen / Doch nicht ausgefallen / Zur Kursseite.
+- [ ] 213. Heute: eine Zeile pro Stunde (auch bei Doppelstunden). Leerer Kreis = offen, halb gefüllter Kreis = angefangen, voller Kreis + durchscheinende Zeile = eingetragen, grau durchgestrichen = ausgefallen (ohne Blitz). Blitz rechts öffnet die Schnellbewertung. Lange drücken: Menü inkl. „Keine Bewertung nötig“.
+- [ ] 214. Schnellbewertung: oben „Zwischenstand gespeichert · x von y“. „Stunde abschließen“ → auf der Startseite eingetragen. „Stunde wieder öffnen“ nimmt es zurück. „Zwischenstand speichern“ schließt die Schnellbewertung, die Stunde bleibt „angefangen“.
+- [ ] 215. Korrekturen auf der Startseite und im Reiter Noten als kleine Vorschau-Karten. Antippen → große Karte in der Mitte (× / daneben tippen / Esc schließt), danach ist die Vorschau aktuell. Fertige Korrekturen blass mit „geschafft ✓“ dahinter.
+- [ ] 216. iPad quer: Woche und Heute nebeneinander, gleich hoch. Hochkant: Heute oben, Woche darunter.
+- [ ] 217. Glücksrad: gezogener Name in normaler, fetter Schrift ohne farbige Unterlegung.
+
 ## Nach dem Test
 
 Wenn du die Test-Einrichtung löschen und mit echten Daten neu beginnen willst: App-Symbol lange drücken → „App entfernen“. Dabei werden alle Daten **dieser** App gelöscht. Den Passkey „Noten-App“ kannst du unter Einstellungen → Passwörter löschen.

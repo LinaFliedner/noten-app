@@ -6,7 +6,6 @@ import { h, ueberschrift, textlink, knopfHaupt, anhaengen, ersetze } from "../ke
 import { symbol } from "../kern/symbole.js";
 import { oeffnePopup, aktionsMenue } from "../kern/popup.js";
 import * as bw from "../speicher/bewertung.js";
-import { raum as raumVon } from "../speicher/raeume.js";
 import { aendern } from "../funktionen/bewerten.js";
 import { adresseVon } from "./schnellbewertung.js";
 import { zeigeFaelligeErinnerungen } from "../funktionen/erinnerungen.js";
@@ -17,11 +16,12 @@ import * as m from "../speicher/modell.js";
 import { stundenAm, WOCHENTAGE } from "../speicher/unterricht.js";
 import * as korr from "../speicher/korrekturen.js";
 import * as kl from "../speicher/klassen.js";
-import { korrekturTracker } from "../funktionen/korrekturtracker.js";
+import { korrekturVorschau, vorschauReihenfolge } from "../funktionen/korrekturtracker.js";
 import { listenStartZeilen } from "./abhaklisten.js";
 import * as tw from "../speicher/tw.js";
 import { tagesZellen } from "../funktionen/wochenraster.js";
 import { twZeichen } from "../funktionen/twzeichen.js";
+import { langDruck } from "../funktionen/journal.js";
 
 let wochenVersatz = 0;
 tresor.beiSperre(() => (wochenVersatz = 0));
@@ -60,7 +60,50 @@ export async function zeigeStart(ziel) {
 }
 
 // =====================================================================
-// Wochenstundenplan (klein)
+// Gemeinsam für Woche und Heute (Auftrag 15): Status nur aus bw.stundenStatus (zentrale Logik)
+// =====================================================================
+const NS = "http://www.w3.org/2000/svg";
+/** Bullet-Journal-Kreis: offen leer · angefangen halb durchscheinend · eingetragen voll · ausgefallen gestrichelt. */
+function statusKreis(status) {
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", "0 0 20 20");
+  svg.setAttribute("class", `bj-kreis bj-${status}`);
+  svg.setAttribute("aria-hidden", "true");
+  const c = document.createElementNS(NS, "circle");
+  c.setAttribute("cx", "10");
+  c.setAttribute("cy", "10");
+  c.setAttribute("r", "7");
+  svg.append(c);
+  return svg;
+}
+const STATUS_TEXT = { offen: "noch nicht bewertet", angefangen: "angefangen", eingetragen: "eingetragen", ausgefallen: "ausgefallen" };
+
+function klassenarbeit(z, s, k) {
+  return tw.klassenarbeitenAm(z, s.datum, k.id).find((x) => !x.stunden.length || x.stunden.some((nr) => s.stunden.includes(nr)));
+}
+
+/** Langer Druck auf eine Stunde: kleines Menü (Uhrzeit im Titel). */
+function stundenMenue(anker, s, k, { keineBewertung = false } = {}) {
+  const z = tresor.daten();
+  const e = bw.eintragVon(z, s);
+  const titel = `${k.name} · ${s.von}–${s.bis}`;
+  if (s.ausfallTw) return twAusfallHinweis(anker, titel, s.ausfallTw);
+  const aus = !!(e && e.ausgefallen);
+  aktionsMenue(anker, titel, [
+    m.kursNurLesen(z, k) ? null : aus
+      ? { text: "Doch nicht ausgefallen", symbolName: "haken", aktion: () => aendern(s, (x) => ((x.ausgefallen = false), x), `${k.name}: nicht ausgefallen`, neuZeichnenAnOrt) }
+      : { text: "Ausgefallen", symbolName: "schliessen", aktion: () => aendern(s, (x) => ((x.ausgefallen = true), x), `${k.name}: ausgefallen`, neuZeichnenAnOrt) },
+    keineBewertung && !aus && !m.kursNurLesen(z, k)
+      ? e && e.keineBewertung
+        ? { text: "Doch bewerten", symbolName: "schnellbewertung", aktion: () => aendern(s, (x) => ((x.keineBewertung = false), x), `${k.name}: wird bewertet`, neuZeichnenAnOrt) }
+        : { text: "Keine Bewertung nötig", symbolName: "haken", aktion: () => aendern(s, (x) => ((x.keineBewertung = true), x), `${k.name}: keine Bewertung nötig`, neuZeichnenAnOrt) }
+      : null,
+    { text: "Zur Kursseite", symbolName: "kurse", aktion: () => (location.hash = `#/kurse/${k.id}`) },
+  ]);
+}
+
+// =====================================================================
+// Woche (kompaktes Raster): jede Stunde ein eigenes, gleich großes Feld mit dem Kürzel
 // =====================================================================
 function zeichneWoche(karte) {
   const z = tresor.daten();
@@ -74,13 +117,14 @@ function zeichneWoche(karte) {
   const raster = sj ? sj.stundenraster : [];
   const zeilen = raster.map((s) => s.nr);
   const zeileVon = new Map(zeilen.map((nr, i) => [nr, i + 2]));
+  const zeitVon = new Map(raster.map((r) => [r.nr, r]));
   const zellen = [];
-  // Kopf: Tagesnamen (heute mit Textmarker)
+  // Kopf: Tagesnamen (heute mit gelbem Textmarker)
   zellen.push(h("span", { class: "sw-ecke", style: "grid-row:1;grid-column:1" }));
   tage.forEach((iso, i) =>
     zellen.push(h("span", { class: "sw-tag", style: `grid-row:1;grid-column:${i + 2}` }, iso === heuteIso ? h("mark", { class: "textmarker heute" }, WOCHENTAGE[i]) : WOCHENTAGE[i], h("small", {}, ` ${m.tagMonat(iso)}`)))
   );
-  zeilen.forEach((nr, k) => zellen.push(h("span", { class: "sw-nr", style: `grid-row:${k + 2};grid-column:1` }, `${nr}.`)));
+  zeilen.forEach((nr, k) => zellen.push(h("span", { class: "sw-nr", style: `grid-row:${k + 2};grid-column:1` }, String(nr))));
   tage.forEach((iso, i) => {
     const spalte = i + 2;
     const t = stundenAm(iso, z);
@@ -92,27 +136,33 @@ function zeichneWoche(karte) {
     for (const s of bw.stundenEinesTages(z, iso).stunden) {
       const k = m.kurs(z, s.kurs);
       if (!k) continue;
-      const von = zeileVon.get(s.stunden[0]);
-      const bis = zeileVon.get(s.stunden[s.stunden.length - 1]);
-      if (!von) continue;
-      const e = bw.eintragVon(z, s);
-      const aus = bw.istAusgefallen(e, s);
-      const laufend = iso === heuteIso && s.von <= zeit && zeit < s.bis;
+      const status = bw.stundenStatus(z, s);
+      const ka = klassenarbeit(z, s, k);
       const ziel = iso <= heuteIso ? adresseVon(s) : `#/kurse/${k.id}`;
-      // Klassenarbeit aus Teacher Workspace in dieser Stunde: ★
-      const ka = tw.klassenarbeitenAm(z, iso, k.id).find((x) => !x.stunden.length || x.stunden.some((nr) => s.stunden.includes(nr)));
-      tagesListe.push({
-        von,
-        bis: bis || von,
-        el: h(
+      // Keine Doppelstunden-Blöcke: jede Stunde des Blocks ein eigenes Feld (gleiche Daten, gleicher Status)
+      for (const nr of s.stunden) {
+        const zeile = zeileVon.get(nr);
+        if (!zeile) continue;
+        const r = zeitVon.get(nr) || s;
+        const laufend = iso === heuteIso && r.von <= zeit && zeit < r.bis;
+        const kuerzel = m.kuerzelVon(k);
+        const el = h(
           "a",
-          { class: `sw-stunde kf-${k.farbe}` + (aus ? " ausgefallen" : "") + (laufend ? " laufend" : ""), href: ziel, title: `${k.name} · ${s.von}–${s.bis}${ka ? ` · ${ka.titel}` : ""}${aus ? ` · ausgefallen${s.ausfallTw && s.ausfallTw.grund ? ` (${s.ausfallTw.grund})` : ""}` : ""}` },
-          h("span", { class: "sw-name" }, ka ? h("span", { class: "ka-stern", "aria-label": "Klassenarbeit" }, "★ ") : null, k.name),
-          aus ? h("span", { class: "sw-aus", "aria-label": "ausgefallen" }, "×") : null
-        ),
-      });
+          {
+            class: `sw-stunde kf-${k.farbe} st-${status}` + (laufend ? " laufend" : ""),
+            href: ziel,
+            "aria-label": `${k.name}, ${nr}. Stunde, ${r.von}–${r.bis}: ${STATUS_TEXT[status]}${ka ? `, Klassenarbeit ${ka.titel}` : ""}`,
+            title: `${k.name} · ${r.von}–${r.bis}${ka ? ` · ${ka.titel}` : ""}`,
+          },
+          h("span", { class: "sw-kuerzel" }, kuerzel),
+          ka ? h("span", { class: "sw-ka" }, symbol("stern")) : null,
+          status === "angefangen" ? h("span", { class: "sw-angefangen", "aria-hidden": "true" }) : null
+        );
+        langDruck(el, () => stundenMenue(el, s, k));
+        tagesListe.push({ von: zeile, bis: zeile, el });
+      }
     }
-    // Überschneidende Stunden nebeneinander
+    // Zwei Kurse in derselben Stunde: nebeneinander
     zellen.push(...tagesZellen(tagesListe, spalte));
   });
   const kw = (() => {
@@ -135,100 +185,65 @@ function zeichneWoche(karte) {
       )
     ),
     zeilen.length
-      ? h("div", { class: "sw-raster", style: `grid-template-rows:auto repeat(${zeilen.length}, minmax(30px, auto))` }, zellen)
+      ? h("div", { class: "sw-raster sw-kompakt", style: `grid-template-rows:auto repeat(${zeilen.length}, 28px)` }, zellen)
       : h("p", { class: "klein leise" }, "Noch kein Stundenraster. ", h("a", { href: "#/schuljahr" }, "Schuljahr einrichten"))
   );
 }
 
 // =====================================================================
-// Heute
+// Heute: Tagesliste im Bullet-Journal-Stil – eine Zeile pro Stunde, Reihenfolge bleibt
 // =====================================================================
 function zeichneHeute(karte) {
   const z = tresor.daten();
   const jetztZeit = jetzt();
   const tag = stundenAm(jetztZeit);
-  const kopf = ueberschrift("Heute", "Unterricht", "h2");
-  const e7 = z.einstellungen.erinnerungBewerten || { an: true, tage: 7 };
-  const offen = e7.an ? bw.offeneStunden(z, jetztZeit, e7.tage).length : 0;
-  const offenLink = offen ? h("p", { class: "klein start-offen" }, textlink(`Noch nicht bewertet (letzte ${e7.tage} Tage): ${offen}`, () => zeigeFaelligeErinnerungen())) : null;
+  const wochentag = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"][jetztZeit.getDay()];
+  const kopf = ueberschrift(`Heute · ${wochentag}`, "Unterricht", "h2");
+  // „2 Stunden der Woche noch offen →“ – zentraler Status, nur vergangene Stunden seit Montag
+  const wt = (jetztZeit.getDay() + 6) % 7;
+  const offen = bw.offeneStunden(z, jetztZeit, Math.min(wt + 1, 5)).length;
+  const offenLink = offen ? h("p", { class: "klein start-offen" }, textlink(`${offen === 1 ? "1 Stunde" : `${offen} Stunden`} der Woche noch offen`, () => zeigeFaelligeErinnerungen(), { klasse: "textlink-leise" })) : null;
   let inhalt;
   if (tag.art === "ausserhalb") inhalt = [h("p", { class: "heute-frei" }, "Heute liegt außerhalb des Schuljahres.")];
-  else if (tag.art === "ferien" || tag.art === "frei") inhalt = [h("p", { class: "heute-frei" }, tag.name), h("p", { class: "klein leise" }, tag.art === "ferien" ? "Ferien – kein Unterricht." : "Unterrichtsfreier Tag.")];
-  else if (tag.art === "wochenende") inhalt = [h("p", { class: "heute-frei" }, "Wochenende – kein Unterricht.")];
+  else if (tag.art === "ferien" || tag.art === "frei") inhalt = [h("p", { class: "heute-frei" }, tag.name)];
+  else if (tag.art === "wochenende") inhalt = [h("p", { class: "heute-frei" }, "Heute kein Unterricht")];
   else {
     const stunden = bw.stundenEinesTages(z, jetztZeit).stunden;
-    if (!stunden.length) inhalt = [h("p", { class: "heute-frei" }, "Heute kein Unterricht.")];
+    const sj = m.schuljahrAm(z, m.isoDatum(jetztZeit));
+    const zeitVon = new Map(((sj && sj.stundenraster) || []).map((r) => [r.nr, r]));
+    const zeit = hhmm(jetztZeit);
+    if (!stunden.length) inhalt = [h("p", { class: "heute-frei" }, "Heute kein Unterricht")];
     else {
-      const zeit = hhmm(jetztZeit);
-      const laufend = stunden.find((s) => s.von <= zeit && zeit < s.bis);
-      const info = (s) => {
-        const e = bw.eintragVon(z, s);
-        const aus = bw.istAusgefallen(e, s);
-        return { s, k: m.kurs(z, s.kurs), aus, ausTw: !!s.ausfallTw, eigenAus: !!(e && e.ausgefallen), bewertet: bw.hatEintraege(e) && !aus, vorbei: !!s.bis && s.bis <= zeit };
-      };
-      // Bewertete Stunden rutschen nach unten
-      const liste = stunden.map(info).sort((a, b) => Number(a.bewertet) - Number(b.bewertet) || a.s.stunden[0] - b.s.stunden[0]);
-      const jetztBlock = laufend
-        ? (() => {
-            const k = m.kurs(z, laufend.kurs);
-            const r = laufend.raum && raumVon(z, laufend.raum);
-            const raumName = r ? r.name : laufend.raumText;
-            return h("a", { class: `jetzt-karte kf-${k.farbe}`, href: adresseVon(laufend) }, h("span", { class: "jetzt-marke" }, "Jetzt"), h("span", { class: "jetzt-text" }, `${k.name}${raumName ? ` · Raum ${raumName}` : ""}`), h("span", { class: "jetzt-weiter" }, "Schnellbewertung", symbol("pfeil")));
-          })()
-        : null;
-      inhalt = [
-        jetztBlock,
-        h(
-          "ul",
-          { class: "heute-liste" },
-          liste.map(({ s, k, aus, ausTw, eigenAus, bewertet, vorbei }) => {
-            const r = s.raum && raumVon(z, s.raum);
-            const raumName = r ? r.name : s.raumText;
-            const ka = tw.klassenarbeitenAm(z, s.datum, k.id).find((x) => !x.stunden.length || x.stunden.some((nr) => s.stunden.includes(nr)));
-            const nummern = s.stunden.length > 1 ? `${s.stunden[0]}.–${s.stunden[s.stunden.length - 1]}.` : `${s.stunden[0]}.`;
-            const istJetzt = laufend && laufend.kennung === s.kennung;
-            return h(
+      const zeilen = [];
+      for (const s of stunden) {
+        const k = m.kurs(z, s.kurs);
+        if (!k) continue;
+        const status = bw.stundenStatus(z, s);
+        const ka = klassenarbeit(z, s, k);
+        for (const nr of s.stunden) {
+          const r = zeitVon.get(nr) || s;
+          const jetztHier = r.von <= zeit && zeit < r.bis;
+          const haupt = h(
+            "a",
+            { class: "hj-haupt", href: adresseVon(s), "aria-label": `${nr}. Stunde, ${r.von}–${r.bis}, ${k.name}: ${STATUS_TEXT[status]}` },
+            h("span", { class: "hj-std" }, `${nr}. Std.`, jetztHier ? h("span", { class: "hj-jetzt" }, "Jetzt") : null),
+            statusKreis(status),
+            h("span", { class: "hj-name" }, k.name, ka ? h("span", { class: "hj-ka", title: ka.titel }, symbol("stern")) : null)
+          );
+          langDruck(haupt, () => stundenMenue(haupt, s, k, { keineBewertung: true }));
+          zeilen.push(
+            h(
               "li",
-              { class: "heute-zeile" },
-              h(
-                "a",
-                { class: `heute-stunde kf-${k.farbe}` + (istJetzt ? " jetzt" : "") + (bewertet ? " bewertet" : "") + (aus ? " ausgefallen" : ""), href: adresseVon(s), title: "Schnellbewertung" },
-                h("span", { class: "heute-zeit" }, h("strong", {}, `${nummern} Std.`), h("span", {}, `${s.von} – ${s.bis}`)),
-                h(
-                  "span",
-                  { class: "heute-kurs" },
-                  ka ? h("span", { class: "ka-stern", title: ka.titel, "aria-label": "Klassenarbeit" }, "★ ") : null,
-                  k.name,
-                  raumName ? h("small", { class: "leise" }, ` · ${raumName}`) : null,
-                  ausTw ? h("small", { class: "leise" }, ` · fällt aus${s.ausfallTw.grund ? ` (${s.ausfallTw.grund})` : ""} `, twZeichen()) : null,
-                  vorbei && !bewertet && !aus ? h("small", { class: "heute-offen" }, " · noch nicht bewertet") : null
-                ),
-                bewertet ? h("span", { class: "heute-haken", title: "Schon bewertet" }, symbol("haken")) : null,
-                aus ? h("span", { class: "heute-aus-zeichen", "aria-label": "ausgefallen" }, "×") : null
-              ),
-              aus
-                ? h(
-                    "button",
-                    {
-                      type: "button",
-                      class: "symbolknopf",
-                      "aria-label": `${k.name}: weitere Aktionen`,
-                      onclick: (ev) =>
-                        ausTw
-                          ? twAusfallHinweis(ev.currentTarget, k.name, s.ausfallTw)
-                          : aktionsMenue(ev.currentTarget, k.name, [eigenAus ? { text: "Doch nicht ausgefallen", symbolName: "haken", aktion: () => aendern(s, (x) => ((x.ausgefallen = false), x), `${k.name}: nicht ausgefallen`, neuZeichnenAnOrt) } : null]),
-                    },
-                    symbol("mehr")
-                  )
-                : h(
-                    "button",
-                    { type: "button", class: "symbolknopf heute-aus", "aria-label": `${k.name}: Stunde fiel aus`, title: "Ausgefallen", onclick: () => aendern(s, (x) => ((x.ausgefallen = true), x), `${k.name}: ausgefallen`, neuZeichnenAnOrt) },
-                    symbol("schliessen")
-                  )
-            );
-          })
-        ),
-      ];
+              { class: `hj-zeile kf-${k.farbe} st-${status}` + (jetztHier ? " jetzt" : "") },
+              haupt,
+              status === "ausgefallen"
+                ? null
+                : h("a", { class: "hj-blitz", href: adresseVon(s), "aria-label": `Schnellbewertung ${k.name}, ${nr}. Stunde` }, symbol("schnellbewertung"))
+            )
+          );
+        }
+      }
+      inhalt = [h("ul", { class: "hj-liste" }, zeilen)];
     }
   }
   ersetze(karte, kopf, inhalt, offenLink);
@@ -259,10 +274,12 @@ function zeichneTracker(bereich) {
   const sj = m.aktivesSchuljahr(z);
   const offen = sj ? korr.offeneKorrekturen(z, sj.id) : [];
   if (!offen.length) return ersetze(bereich);
-  // Sternen-Karten (Auftrag 13): höchstens 6, im Raster mit höchstens 3 nebeneinander, früheste Rückgabe zuerst
+  // Vorschau-Karten (Auftrag 15): offene nach Rückgabetermin, fertige blass dahinter; Antippen → große Karte als Pop-up.
+  // Abgeschlossene Korrekturen erscheinen hier nicht mehr (offeneKorrekturen).
+  const reihe = vorschauReihenfolge(z, offen);
   ersetze(
     bereich,
-    h("div", { class: "stk-raster" }, offen.slice(0, 6).map((l) => korrekturTracker(z, l, { neu: () => zeichneTracker(bereich) }))),
+    h("div", { class: "stv-raster" }, reihe.slice(0, 6).map((l) => korrekturVorschau(z, l, { neu: () => zeichneTracker(bereich) }))),
     offen.length > 6 ? h("div", { class: "aktionen" }, textlink(`Alle Korrekturen (${offen.length})`, () => (location.hash = "#/korrekturen"))) : null
   );
 }

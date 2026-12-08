@@ -8,7 +8,7 @@ import { h, ersetze, anhaengen, ueberschrift, knopfHaupt, textlink, hinweis, fel
 import { symbol } from "../kern/symbole.js";
 import { oeffnePopup, meldung, aktionsMenue } from "../kern/popup.js";
 import { aufgabenUebergeben } from "./teacherworkspace.js";
-import { korrekturTracker } from "../funktionen/korrekturtracker.js";
+import { korrekturTracker, korrekturVorschau, vorschauReihenfolge } from "../funktionen/korrekturtracker.js";
 import { jetzt, datumKurz } from "../kern/zeit.js";
 import { protokolliere } from "../kern/geraet.js";
 import { ziehenAktivieren } from "../kern/ziehen.js";
@@ -142,7 +142,7 @@ export function kursKorrekturenKompakt(ziel, kurs, neu) {
   const fertig = korr.korrekturenIm(z, kurs.schuljahr).filter((l) => l.kurs === kurs.id && l.korrektur.abgeschlossen === true);
   anhaengen(
     ziel,
-    offen.length ? h("div", { class: "stk-raster" }, offen.map((l) => korrekturTracker(z, l, { neu }))) : null,
+    offen.length ? h("div", { class: "stv-raster" }, vorschauReihenfolge(z, offen).map((l) => korrekturVorschau(z, l, { neu }))) : null,
     h(
       "div",
       { class: "aktionen kurs-korrektur-zeile" },
@@ -152,7 +152,7 @@ export function kursKorrekturenKompakt(ziel, kurs, neu) {
             "details",
             { class: "kt-fertig" },
             h("summary", { class: "klein" }, `Abgeschlossene Korrekturen (${fertig.length})`),
-            h("div", { class: "kurs-raster" }, fertig.map((l) => korrekturKarte(z, l, { klein: true })))
+            h("div", { class: "stv-raster" }, fertig.map((l) => korrekturVorschau(z, l, { neu })))
           )
         : null
     )

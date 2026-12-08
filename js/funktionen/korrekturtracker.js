@@ -266,6 +266,63 @@ export function korrekturTracker(z, l, { neu, menue = null, zusatz = null, mitLi
   );
 }
 
+// =====================================================================
+// Vorschau-Karten (Auftrag 15): klein, ohne Namen und Noten. Antippen → große Karte als Pop-up.
+// Dieselben Daten wie die große Karte (sternReihe, korr.fortschritt) – nichts wird kopiert.
+// =====================================================================
+/** Ist eine Korrektur fertig? (alle Sterne gefüllt oder ausdrücklich abgeschlossen) */
+export function istFertig(z, l) {
+  if (l.korrektur && l.korrektur.abgeschlossen === true) return true;
+  const { belegt, offen, personen } = sternReihe(z, l);
+  const ein = (pid) => (l.eintraege || {})[pid] || {};
+  return personen.length > 0 && offen === 0 && belegt.every((p) => hatNote(ein(p.id)) || ein(p.id).nb);
+}
+
+/** Offene zuerst (nach Rückgabetermin, wie geliefert), fertige dahinter. */
+export function vorschauReihenfolge(z, liste) {
+  return [...liste.filter((l) => !istFertig(z, l)), ...liste.filter((l) => istFertig(z, l))];
+}
+
+export function korrekturVorschau(z, l, { neu = () => {} } = {}) {
+  const k = m.kurs(z, l.kurs);
+  const { belegt, offen } = sternReihe(z, l);
+  const ein = (pid) => (l.eintraege || {})[pid] || {};
+  const f = korr.fortschritt(z, l);
+  const fertig = istFertig(z, l);
+  const r = l.korrektur.rueckgabe;
+  const sterne = [
+    ...belegt.map((p) => (hatNote(ein(p.id)) || ein(p.id).nb ? "voll" : "gestrichelt")),
+    ...Array.from({ length: offen }, () => "offen"),
+  ].map((art) => sternBild(art));
+  const fuss = fertig ? "geschafft ✓" : `${f.korrigiert} / ${f.gesamt}` + (r ? ` · Rückgabe ${WT[m.ausIso(r).getDay()]} ${m.tagMonat(r)}` : "");
+  return h(
+    "button",
+    {
+      type: "button",
+      class: `stk-karte stv-karte kf-${k.farbe}` + (fertig ? " stv-fertig" : ""),
+      "aria-label": `${k.name}, ${l.titel}: ${fertig ? "geschafft" : `${f.korrigiert} von ${f.gesamt} korrigiert`}. Große Karte öffnen`,
+      onclick: () => korrekturGross(l.id, { neu }),
+    },
+    h("span", { class: "stk-kicker" }, k.name),
+    h("span", { class: "stk-titel" }, l.titel),
+    h("span", { class: "stv-sterne", "aria-hidden": "true" }, sterne),
+    h("span", { class: "stv-fuss" }, fuss)
+  );
+}
+
+/** Große Sternen-Karte als Pop-up in der Bildschirmmitte. Nach dem Schließen: neu() (Vorschau aktualisieren). */
+export function korrekturGross(leistungId, { neu = () => {} } = {}) {
+  const popup = oeffnePopup({ beimSchliessen: neu });
+  popup.fenster.classList.add("stk-popup");
+  const zeichne = () => {
+    const z = tresor.daten();
+    const l = (z.leistungen || []).find((x) => x.id === leistungId);
+    if (!l || !l.korrektur) return popup.schliessen();
+    ersetze(popup.koerper, korrekturTracker(z, l, { neu: zeichne }));
+  };
+  zeichne();
+}
+
 /** Auge im Kartenkopf (dasselbe gemerkte Auge wie im Noten-Tracker). */
 function journalAuge(neu) {
   const kopf = journalKopf({ auge: true, beiAuge: neu });

@@ -18,7 +18,7 @@
 //                      stundenraster[] { nr, von, bis },
 //                      stundenplaene[] { id, gueltigAb, felder: { "<Tag 1–5>-<Stunde>": { kurs, raum } } } }
 //                      (raum ist vorbereitet für Auftrag 3 und bleibt bis dahin null)
-// kurse[]            { id, schuljahr, name, fach, jahrgang, kursart, farbe, notiz, vorgaenger }
+// kurse[]            { id, schuljahr, name, kuerzel (ab 17, max. 5 Zeichen), fach, jahrgang, kursart, farbe, notiz, vorgaenger, archiviert? }
 //                      (Gewichtungen und Bewertungskategorien kommen in Auftrag 5 als weitere Felder dazu)
 // personen[]         { id, vorname, nachname, geburtsdatum, geschlecht, klassen: { <Schuljahr-id>: "8A" },
 //                      telefon, kontakte[] { id, name, beziehung, telefon, email },
@@ -41,7 +41,7 @@
 // Ab Version 4:
 // einstellungen.erinnerungBewerten  { an: true, tage: 7 }
 // unterricht         { <Schuljahr-id>: { <Kennung Kurs|Datum|erste Stunde>: {
-//                        kurs, datum, stunden: [3, 4], zusaetzlich, ausgefallen, keineBewertung,
+//                        kurs, datum, stunden: [3, 4], zusaetzlich, ausgefallen, keineBewertung, abgeschlossen (ab 17),
 //                        eintraege: { <Person-id>: { leistung: "++"|"+"|"o"|"-"|"--", anwesenheit: "e"|"u"|"v", minuten, material } }
 //                    } } }
 //                      Leere Felder fehlen einfach (leer = nicht bewertet, nie schlecht).
@@ -144,7 +144,7 @@
 
 import { STANDARD_EINSTELLUNGEN, startBibliothek, allgemeinErgaenzen } from "./beobachtungsstart.js";
 import { leererBereich } from "./tw.js";
-import { ALTE_FARBEN, KURSFARBEN_WERTE, STANDARD_FARBE } from "./modell.js";
+import { ALTE_FARBEN, KURSFARBEN_WERTE, STANDARD_FARBE, kuerzelErgaenzen } from "./modell.js";
 
 // Vorlagen für Abhaklisten (hier ohne weitere Abhängigkeiten, damit format.js schlank bleibt)
 const zufallsId = () => (globalThis.crypto && crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2));
@@ -177,7 +177,7 @@ function ausAbhaklisteAlt(alt) {
 /** Bereich „EVA / OLZ / Hausaufgaben“ der sonstigen Mitarbeit (Auftrag 14). */
 export const EVA_BEREICH = (prozent = 0) => ({ id: "eva", name: "EVA / OLZ / Hausaufgaben", prozent, art: "eva", ausgeblendet: false });
 
-export const FORMAT_VERSION = 16;
+export const FORMAT_VERSION = 17;
 export const STANDARD_SMILEY_PUNKTE = { "1": 14, "2": 11, "3": 8, "4": 5, "5": 2 };
 
 export class FormatFehler extends Error {
@@ -373,6 +373,9 @@ const UMWANDLUNGEN = {
     auslosen: z.auslosen || {},
     einstellungen: { ...(z.einstellungen || {}), listenVorlagen: ((z.einstellungen || {}).listenVorlagen || standardVorlagen()).map((v) => ({ art: "abhaken", ...v })) },
   }),
+  // Version 16 → 17: Kurs-Kürzel (Auftrag 15). Jeder Kurs bekommt einen änderbaren Vorschlag („8A E“), ohne Doppelte je Schuljahr.
+  // Neu an Unterrichtseinträgen (nur bei Bedarf): abgeschlossen: true („Stunde abschließen“).
+  16: (z) => ({ ...z, formatVersion: 17, kurse: kuerzelErgaenzen(z.kurse || []) }),
 };
 
 /** Standard-Notenvorlage eines Kurses (Abschnitt 2 von Auftrag 5). */

@@ -147,7 +147,7 @@ function gluecksrad(k, lesen, neu) {
       knopf.disabled = false;
       const p = im[sieger];
       zustand.ergebnis = p.id;
-      ersetze(ergebnis, h("mark", { class: "textmarker al-marker" }, `${p.vorname} ${p.nachname}`.trim()));
+      ersetze(ergebnis, h("span", { class: "al-ergebnis-name" }, `${p.vorname} ${p.nachname}`.trim()));
       const st = stundeHeute(tresor.daten(), k.id);
       if (st && !lesen) ersetze(bewerten, textlink("Bewerten", (ev) => bewertungsPopup(st, { id: p.id, anzeige: namen.get(p.id) || p.vorname }, ev.currentTarget, () => {})));
       // Erst nach dem Stehenbleiben speichern (nie während der Drehung)

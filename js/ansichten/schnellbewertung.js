@@ -50,6 +50,8 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
   const raumObj = stunde.raum ? raumVon(z, stunde.raum) : null;
 
   const kopfZeile = h("div", { class: "sb-kopfzeile" });
+  // Zwischenstand (Auftrag 15): dauerhaft sichtbar, aktualisiert nach jedem Tipp
+  const zwischenstand = h("div", { class: "sb-zwischenstand", role: "status", "aria-live": "polite" });
   const status = h("p", { class: "sb-status", role: "status" });
   // Stempelleiste: der aktive Stempel liegt nur im Arbeitsspeicher. Stundenwechsel, Verlassen der Seite und
   // die automatische Sperre bauen die Seite neu auf – dann ist kein Stempel mehr aktiv.
@@ -74,7 +76,8 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
           symbol("mehr")
         )
       ),
-      kopfZeile
+      kopfZeile,
+      zwischenstand
     ),
     tagInfo.art === "ferien" || tagInfo.art === "frei" ? hinweis(`${tagInfo.name}: An diesem Tag ist eigentlich kein Unterricht. Bewerten ist trotzdem möglich.`, { art: "hinweis-butter" }) : null,
     lesen ? h("p", { class: "klein leise" }, "Archiviert – nur lesen.") : null,
@@ -119,7 +122,8 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
       if (d.leistung) bewertet += 1;
       if (b.fehlt(d)) fehlen += 1;
     }
-    ersetze(status, `${bewertet} von ${personen.length} bewertet · ${fehlen} ${fehlen === 1 ? "fehlt" : "fehlen"}`);
+    ersetze(status, `${bewertet} bewertet · ${fehlen} ${fehlen === 1 ? "fehlt" : "fehlen"}`);
+    zeichneZwischenstand(e);
 
     if (b.istAusgefallen(e, stunde)) {
       aktiv = null;
@@ -413,6 +417,41 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
         );
       })
     );
+  }
+
+  // ---------- Zwischenstand / Stunde abschließen (Auftrag 15) ----------
+  function zeichneZwischenstand(e) {
+    const z0 = tresor.daten();
+    const st = b.stundenStatus(z0, stunde, e);
+    const { erledigt, gesamt } = b.bewertungsStand(z0, stunde, e);
+    if (st === "ausgefallen") return ersetze(zwischenstand);
+    const abgeschlossen = !!(e && e.abgeschlossen);
+    const text =
+      st === "eingetragen"
+        ? `${abgeschlossen ? "Stunde abgeschlossen" : e && e.keineBewertung ? "Keine Bewertung nötig" : "Alle eingetragen"} · ${erledigt} von ${gesamt}`
+        : `Zwischenstand gespeichert · ${erledigt} von ${gesamt}`;
+    ersetze(
+      zwischenstand,
+      h("span", { class: "sb-zwischenstand-text" }, symbol(st === "eingetragen" ? "haken" : "sicherung"), text),
+      lesen
+        ? null
+        : h(
+            "span",
+            { class: "aktionen sb-zwischenstand-aktionen" },
+            abgeschlossen
+              ? textlink("Stunde wieder öffnen", () => aendern(stunde, (x) => ((x.abgeschlossen = false), x), "Stunde wieder geöffnet", zeichne), { pfeil: false, klasse: "textlink-leise" })
+              : st === "eingetragen"
+                ? null
+                : knopfHaupt("Stunde abschließen", () => aendern(stunde, (x) => ((x.abgeschlossen = true), x), "Stunde abgeschlossen", zeichne), { symbolName: "haken" }),
+            st === "eingetragen" ? null : textlink("Zwischenstand speichern", zwischenstandSpeichern, { pfeil: false, klasse: "textlink-leise" })
+          )
+    );
+  }
+  // Speichert nichts Neues (jeder Tipp ist schon gespeichert): bestätigt nur und schließt die Schnellbewertung.
+  function zwischenstandSpeichern() {
+    meldung("Zwischenstand gespeichert ✓");
+    if (history.length > 1) history.back();
+    else location.hash = "#/start";
   }
 
   // ---------- Menü im Kopf ----------

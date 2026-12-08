@@ -367,7 +367,7 @@ function kursEinstellungen(ziel, k, sj, lesen, neuZeichnen) {
         "section",
         { class: "karte" },
         ueberschrift("Kurs", "Kursdaten", "h2"),
-        h("ul", { class: "liste" }, zeile("Name", k.name), zeile("Fach", k.fach || "–"), zeile("Jahrgangsstufe", `${k.jahrgang} · ${m.stufe(k.jahrgang)}`), zeile("Kursart", k.kursart), h("li", {}, h("span", {}, "Kursfarbe"), h("span", { class: "wert" }, h("span", { class: `kurs-punkt kf-${k.farbe}` }))), zeile("Standardraum", raum ? raum.name : "–"), k.notiz ? zeile("Notiz", k.notiz) : null),
+        h("ul", { class: "liste" }, zeile("Name", k.name), zeile("Kürzel", m.kuerzelVon(k)), zeile("Fach", k.fach || "–"), zeile("Jahrgangsstufe", `${k.jahrgang} · ${m.stufe(k.jahrgang)}`), zeile("Kursart", k.kursart), h("li", {}, h("span", {}, "Kursfarbe"), h("span", { class: "wert" }, h("span", { class: `kurs-punkt kf-${k.farbe}` }))), zeile("Standardraum", raum ? raum.name : "–"), k.notiz ? zeile("Notiz", k.notiz) : null),
         lesen
           ? null
           : h(
@@ -628,6 +628,7 @@ export function kursFormular({ sj, kurs = null, danach = () => {} }) {
   function formular(start, vorlage = null) {
     const w = { ...start };
     const name = eingabe("text", w.name, { autocomplete: "off", placeholder: "z. B. 8A Englisch" });
+    const kuerzel = eingabe("text", w.kuerzel || "", { autocomplete: "off", maxlength: String(m.KUERZEL_LAENGE), placeholder: "z. B. 8A E" });
     const fach = eingabe("text", w.fach, { autocomplete: "off", placeholder: "z. B. Englisch" });
     const notiz = h("textarea", { rows: "2", "data-wachsen": true, placeholder: "optional" });
     notiz.value = w.notiz || "";
@@ -657,6 +658,7 @@ export function kursFormular({ sj, kurs = null, danach = () => {} }) {
         "div",
         { class: "formular" },
         feld("Name", name, "So erscheint der Kurs überall."),
+        feld("Kürzel", kuerzel, "Höchstens 5 Zeichen – für Stellen mit wenig Platz (Wochenraster). Leer lassen: Die App schlägt eins vor."),
         feld("Fach", fach),
         fachChips,
         h(
@@ -688,6 +690,7 @@ export function kursFormular({ sj, kurs = null, danach = () => {} }) {
         w.name = name.value.trim();
         w.fach = fach.value.trim();
         w.notiz = notiz.value.trim();
+        w.kuerzel = kuerzel.value.trim().slice(0, m.KUERZEL_LAENGE);
         if (!w.name) return (status.textContent = "Bitte gib einen Namen ein.");
         if (!w.jahrgang) return (status.textContent = "Bitte wähle die Jahrgangsstufe.");
         if (!w.kursart) return (status.textContent = "Bitte wähle die Kursart.");
@@ -695,7 +698,9 @@ export function kursFormular({ sj, kurs = null, danach = () => {} }) {
         try {
           await tresor.aendern((d) => {
             m.pruefeBeschreibbar(d, sj.id);
+            const belegt = new Set(d.kurse.filter((x) => x.schuljahr === sj.id && x.id !== (kurs && kurs.id)).map((x) => x.kuerzel).filter(Boolean));
             const felder = { name: w.name, fach: w.fach, jahrgang: w.jahrgang, kursart: w.kursart, farbe: w.farbe, notiz: w.notiz };
+            felder.kuerzel = w.kuerzel || m.kuerzelVorschlag(felder, belegt);
             if (kurs) {
               Object.assign(d.kurse.find((k) => k.id === kurs.id), felder);
               return;
