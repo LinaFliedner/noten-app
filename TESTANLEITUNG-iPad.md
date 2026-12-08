@@ -332,6 +332,14 @@ Beispieldateien (erfunden) liegen im Projekt unter `testdaten/`. Zum Testen auf 
 
 - [ ] 218. Der Papier-Hintergrund ist heller und ruhiger; die Knitter sind nur noch leicht zu sehen. Auch auf dem Sperrbildschirm.
 
+## AJ. Noten mit Tendenz direkt auswählbar (Version 0.17.2)
+
+- [ ] 219. Sternen-Karte → offener Stern → Person → „2−“ antippen: 2− ist gespeichert, der Stern gefüllt, erst dann schließt sich das Pop-up. Unten kurz „Rückgängig“.
+- [ ] 220. Alle 16 Sek-I-Noten (1+ … 5−, 6) bzw. in Sek II alle Punkte 15 … 0 sind direkt wählbar; eine vorhandene Note hat einen dunklen Ring.
+- [ ] 221. Darunter „nachschreiben“, „NB“ und bei vorhandener Note „Note entfernen“ – alle funktionieren.
+- [ ] 222. Dieselbe Auswahl in: Korrekturliste, Schnelleingabe einer Leistung (Knopf mit der Note → Pop-up), Notentabelle/Noten-Tracker, „Überschreiben“ (Grund zuerst, dann Note antippen) und Zeugnisnote (nur ganze Noten).
+- [ ] 223. iPad quer und hochkant: Die Auswahl passt ohne Scrollen.
+
 ## Nach dem Test
 
 Wenn du die Test-Einrichtung löschen und mit echten Daten neu beginnen willst: App-Symbol lange drücken → „App entfernen“. Dabei werden alle Daten **dieser** App gelöscht. Den Passkey „Noten-App“ kannst du unter Einstellungen → Passwörter löschen.

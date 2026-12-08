@@ -16,7 +16,7 @@ import { sitzplanFuer, sitzReihenfolge } from "../speicher/sitzplan.js";
 import { blickrichtung } from "./sitzplanansicht.js";
 import { angezeigtesSchuljahr } from "./schuljahrwahl.js";
 import { ohneSchuljahr } from "./kurse.js";
-import { notenAuswahl, notenAendern } from "../funktionen/notenauswahl.js";
+import { notenAuswahl, notenAendern, notenKnopf } from "../funktionen/notenauswahl.js";
 import { druckeNoten } from "../funktionen/notendruck.js";
 import { notenTracker } from "./notentracker.js";
 
@@ -235,14 +235,19 @@ export function notePopup(k, l, p, anker, zeichne) {
       if ("note" in aenderung && aenderung.note !== null && ld.korrektur) korr.noteSetzen(ld, p.id, aenderung.note);
       else n.eintragSetzen(ld, p.id, aenderung);
     }, text, () => (popup.schliessen(), zeichne()));
-  popup.koerper.append(
-    notenAuswahl(sekII, ein().note ?? null, (w) => setzen({ note: w, nb: null }, `${p.vorname}: ${w ?? "Note entfernt"}`)),
-    h(
-      "div",
-      { class: "chips chips-klein" },
-      h("button", { type: "button", class: "chip", "aria-pressed": String(!!ein().nb), onclick: () => setzen({ nb: !ein().nb, note: null, nachschreiben: null }, `${p.vorname}: NB`) }, "NB – nicht bewertbar"),
-      h("button", { type: "button", class: "chip", "aria-pressed": String(!!ein().nachschreiben), onclick: () => setzen({ nachschreiben: !ein().nachschreiben, note: null, nb: null }, `${p.vorname}: nachschreiben`) }, "fehlt – nachschreiben")
-    )
+  // Die eine Notenauswahl: ein Tipp = fertige Note (Pop-up schließt erst danach)
+  const e0 = ein();
+  popup.fenster.classList.add("noten-popup");
+  anhaengen(
+    popup.koerper,
+    e0.nb ? h("p", { class: "klein leise" }, "Zurzeit: NB – nicht bewertbar") : e0.nachschreiben && !e0.note ? h("p", { class: "klein leise" }, "Zurzeit: fehlt – schreibt nach") : null,
+    notenAuswahl(sekII, e0.note ?? null, (w) => setzen({ note: w, nb: null, nachschreiben: null }, `${p.vorname}: ${w}${sekII ? " Punkte" : ""}`), {
+      extras: {
+        nachschreiben: () => setzen({ nachschreiben: !e0.nachschreiben, note: null, nb: null }, `${p.vorname}: ${e0.nachschreiben ? "nachschreiben zurückgenommen" : "nachschreiben"}`),
+        nb: () => setzen({ nb: !e0.nb, note: null, nachschreiben: null }, `${p.vorname}: ${e0.nb ? "NB zurückgenommen" : "NB"}`),
+        entfernen: () => setzen({ note: null, nb: null, nachschreiben: null }, `${p.vorname}: Note entfernt`),
+      },
+    })
   );
 }
 
@@ -338,30 +343,23 @@ function ueberschreibenLinks(e, p, teilId, t, popup, zeichne) {
     zeichne();
   };
   function formular() {
-    let wert = t.ueberschrieben ? t.ueberschrieben.wert : null;
+    const wert = t.ueberschrieben ? t.ueberschrieben.wert : null;
     const grund = eingabe("text", t.ueberschrieben ? t.ueberschrieben.grund : "", { placeholder: "Grund (optional, nur für dich)", autocomplete: "off" });
-    const auswahlEl = h("div", {});
-    const zeichneAuswahl = () => ersetze(auswahlEl, notenAuswahl(e.sekII, wert, (w) => ((wert = w), zeichneAuswahl())));
-    zeichneAuswahl();
+    // Die eine Notenauswahl: Grund zuerst (optional), dann ein Tipp auf die Note = gespeichert
     ersetze(
       bereich,
       h(
         "div",
         { class: "formular nt-ueberschreiben" },
-        auswahlEl,
         grund,
-        h(
-          "div",
-          { class: "aktionen" },
-          knopfHaupt("Überschreiben", () => {
-            if (wert === null || wert === undefined) return meldung("Bitte eine Note wählen.");
-            notenAendern((d) => {
-              m.pruefeKursBeschreibbar(d, e.kurs);
-              pfad(d)[teilId] = { wert, grund: grund.value.trim(), berechnet: n.wertKurz(e.sekII, t.berechnet, e.halbe) };
-            }, "Note überschrieben", fertig);
-          }),
-          textlink("Abbrechen", () => ersetze(bereich, links()), { pfeil: false, klasse: "textlink-leise" })
-        )
+        h("p", { class: "klein leise" }, "Tippe auf die neue Note – sie wird sofort gespeichert."),
+        notenAuswahl(e.sekII, wert, (w) =>
+          notenAendern((d) => {
+            m.pruefeKursBeschreibbar(d, e.kurs);
+            pfad(d)[teilId] = { wert: w, grund: grund.value.trim(), berechnet: n.wertKurz(e.sekII, t.berechnet, e.halbe) };
+          }, "Note überschrieben", fertig)
+        ),
+        h("div", { class: "aktionen" }, textlink("Abbrechen", () => ersetze(bereich, links()), { pfeil: false, klasse: "textlink-leise" }))
       )
     );
   }
@@ -392,17 +390,14 @@ function zeugnisPopup(e, p, anker, zeichne) {
       if (wert === null) delete hj[p.id];
       else hj[p.id] = wert;
     }, text, () => (popup.schliessen(), zeichne()));
-  popup.koerper.append(
+  anhaengen(
+    popup.koerper,
     h("p", {}, r.vorschlag !== null ? `Vorschlag: ${r.vorschlag}${e.sekII ? " Punkte" : ""} (aus ${lang(e, r.gesamt.wert)})` : "Noch kein Vorschlag (keine Noten im Zeitraum)."),
     r.zeugnis !== null ? h("p", { class: "klein" }, `Festgelegt: ${r.zeugnis}`) : null,
-    h(
-      "div",
-      { class: "chips chips-klein" },
-      (e.sekII ? Array.from({ length: 16 }, (_, i) => 15 - i) : [1, 2, 3, 4, 5, 6]).map((w) =>
-        h("button", { type: "button", class: "chip noten-chip", "aria-pressed": String(r.zeugnis === w), onclick: () => setzen(w, `Zeugnisnote ${w}`) }, String(w))
-      )
-    )
+    // Die eine Notenauswahl, nur ganze Noten (Zeugnisse haben keine Tendenzen); gespeichert wird wie bisher eine Zahl
+    notenAuswahl(e.sekII, r.zeugnis, (w) => setzen(Number(w), `Zeugnisnote ${w}`), { ganze: true })
   );
+  popup.fenster.classList.add("noten-popup");
   anhaengen(
     popup.fuss,
     r.vorschlag !== null && r.zeugnis !== r.vorschlag ? knopfHaupt("Vorschlag übernehmen", () => setzen(r.vorschlag, `Zeugnisnote ${r.vorschlag} übernommen`)) : null,
@@ -720,7 +715,19 @@ export function zeigeSchnelleingabe(ziel, { param }) {
           "li",
           {},
           h("span", { class: "sb-name" }, h("span", {}, h("strong", {}, p.nachname), `, ${p.vorname}`), e.nb ? h("span", { class: "klassen-marke" }, "NB") : null, e.nachschreiben && !eingabeText(e.note) ? h("span", { class: "nt-offen" }, "nachschreiben") : null, e.notiz ? h("span", { class: "klein leise", title: e.notiz }, "Notiz") : null),
-          e.nb ? h("span", { class: "klein leise" }, "nicht bewertbar") : notenAuswahl(sekII, e.note ?? null, (w) => speichern(p, { note: w, nb: null }, `${p.vorname}: ${w ?? "Note entfernt"}`), { gesperrt: lesen, kompakt: true }),
+          e.nb
+            ? h("span", { class: "klein leise" }, "nicht bewertbar")
+            : notenKnopf(sekII, e.note ?? null, {
+                titel: `${p.vorname} ${p.nachname}`,
+                kicker: l.titel,
+                gesperrt: lesen,
+                beiWahl: (w) => speichern(p, { note: w, nb: null, nachschreiben: null }, `${p.vorname}: ${w}${sekII ? " Punkte" : ""}`),
+                extras: {
+                  nachschreiben: () => speichern(p, { nachschreiben: true, note: null, nb: null }, `${p.vorname}: nachschreiben`),
+                  nb: () => speichern(p, { nb: true, note: null, nachschreiben: null }, `${p.vorname}: NB`),
+                  entfernen: () => speichern(p, { note: null, nb: null, nachschreiben: null }, `${p.vorname}: Note entfernt`),
+                },
+              }),
           lesen
             ? null
             : h(

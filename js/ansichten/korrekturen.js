@@ -547,7 +547,10 @@ function korrekturSeite(ziel, id, neuZeichnen) {
         h("span", { class: "feld-name" }, beschriftung),
         e.nb
           ? h("p", { class: "klein leise" }, "Nicht bewertbar – keine Note.")
-          : notenAuswahl(sekII, e.note ?? null, (w) => speichern((d) => korr.noteSetzen(d, p.id, w), `${p.vorname}: ${w === null ? "Note entfernt" : notenText(sekII, w)}`), { gesperrt: lesen })
+          : notenAuswahl(sekII, e.note ?? null, (w) => speichern((d) => korr.noteSetzen(d, p.id, w), `${p.vorname}: ${notenText(sekII, w)}`), {
+              gesperrt: lesen,
+              extras: { entfernen: () => speichern((d) => korr.noteSetzen(d, p.id, null), `${p.vorname}: Note entfernt`) },
+            })
       );
 
     if (!aufgaben.length) {
@@ -555,7 +558,7 @@ function korrekturSeite(ziel, id, neuZeichnen) {
         eingabeBereich,
         titel,
         l.korrektur.aufgabenAn ? hinweis("Noch keine Aufgaben festgelegt. Über „…“ oben → „Aufgaben und Notenschlüssel“.", { art: "hinweis-butter" }) : null,
-        noteWahl(sekII ? "Punkte (0–15)" : "Note – erst die Ziffer, dann optional + oder −"),
+        noteWahl(sekII ? "Punkte (0–15) – ein Tipp speichert" : "Note – ein Tipp speichert"),
         sonder
       );
       return;

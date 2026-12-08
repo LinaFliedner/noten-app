@@ -1337,12 +1337,25 @@ html.zieht, html.zieht * { cursor: grabbing !important; user-select: none; -webk
 /* =====================================================================
    Notenverwaltung (Auftrag 5) – Noten in normaler Schrift, keine Ampelfarben
    ===================================================================== */
-.noten-auswahl { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
-.noten-reihe { display: inline-flex; flex-wrap: nowrap; gap: 4px; }
-.noten-chip { min-width: 44px; padding: 0 8px; font-weight: 700; font-size: 16px; }
-.noten-auswahl.punkte .noten-chip { min-width: 40px; padding: 0 4px; font-size: 15px; }
-.noten-reihe.tendenz .noten-chip { min-width: 40px; font-size: 18px; }
-.noten-chip[aria-pressed="true"] { background: var(--karte); border-color: var(--text); box-shadow: inset 0 0 0 2px var(--text); color: var(--text); }
+/* Die eine Notenauswahl (Nachtrag): Raster gleich großer Knöpfe, ein Tipp = fertige Note */
+.noten-auswahl { display: flex; flex-direction: column; align-items: flex-start; gap: var(--a2); }
+.noten-raster { display: grid; gap: 6px; }
+.noten-raster-reihe { display: grid; grid-template-columns: repeat(3, 52px); gap: 6px; }
+.noten-raster.punkte .noten-raster-reihe { grid-template-columns: repeat(4, 52px); }
+.noten-knopf {
+  min-width: 44px; min-height: 44px; padding: 0 6px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--kante-stark); border-radius: var(--radius-klein); background: var(--karte);
+  font: inherit; font-size: 16px; font-weight: 500; color: var(--text); cursor: pointer;
+}
+.noten-knopf:hover:not(:disabled) { background: var(--hauch); }
+.noten-knopf.gewaehlt { border-color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); font-weight: 700; }
+.noten-knopf:disabled { cursor: default; }
+.noten-knopf-klein { min-width: 52px; font-weight: 700; }
+.noten-knopf-klein.leer { color: var(--text-sehr-leise); border-style: dashed; }
+.noten-extras { display: flex; flex-wrap: wrap; gap: var(--a1) var(--a3); margin: 0; }
+.popup.noten-popup { width: auto; max-width: min(340px, calc(100vw - 32px)); }
+.popup.noten-popup .noten-auswahl { align-items: center; }
 .ne-liste li { align-items: center; }
 .ne-liste .sb-name { flex: 1 1 200px; }
 .noten-leiste { display: flex; flex-wrap: wrap; align-items: center; gap: var(--a2) var(--a4); }

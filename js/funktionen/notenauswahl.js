@@ -1,35 +1,76 @@
-// Gemeinsame Bausteine der Notenverwaltung: Notenauswahl (Chips), Speichern mit Rückgängig.
-import { h, ersetze } from "../kern/dom.js";
-import { meldung, dauerMeldung } from "../kern/popup.js";
+// Gemeinsame Bausteine der Notenverwaltung: die eine Notenauswahl (Raster), Speichern mit Rückgängig.
+import { h, anhaengen, textlink } from "../kern/dom.js";
+import { meldung, dauerMeldung, oeffnePopup } from "../kern/popup.js";
 import { protokolliere } from "../kern/geraet.js";
 import * as tresor from "../speicher/tresor.js";
 
+// =====================================================================
+// Die EINE Notenauswahl (Nachtrag „Noten mit Tendenz direkt auswählbar“):
+// alle Noten als einzelne, gleich große Knöpfe – ein Tipp = fertige Note. Kein Zwischenschritt.
+// Sek I: 1+ 1 1− … 5+ 5 5− und 6 · Sek II: 15 … 0 (4 × 4). Gespeicherte Werte wie bisher ("2−", 11).
+// =====================================================================
+const SEK1 = [1, 2, 3, 4, 5].map((n) => [`${n}+`, `${n}`, `${n}−`]).concat([["6"]]);
+const SEK1_GANZ = [["1", "2", "3"], ["4", "5", "6"]];
+const SEK2 = [0, 1, 2, 3].map((r) => [0, 1, 2, 3].map((c) => 15 - r * 4 - c));
+
+/** Werte vergleichen ("2-" und "2−" gelten als gleich, Zahlen und Ziffern auch). */
+const gleich = (a, b) => a !== null && a !== undefined && String(a).replace("-", "−") === String(b).replace("-", "−");
+
 /**
- * Notenauswahl: Sek I Chips 1–6 und daneben + / − (erst Note, dann optional Tendenz; erneutes Tippen entfernt),
- * Sek II Chips 0–15 in zwei Reihen. beiWahl(neuerWert | null).
+ * Notenauswahl als Raster. beiWahl(wert) bei jedem Tipp (fertige Note).
+ * Optionen: gesperrt · ganze (nur ganze Noten, z. B. Zeugnis) · extras { nachschreiben, nb, entfernen } (kleine Links darunter).
  */
-export function notenAuswahl(sekII, wert, beiWahl, { gesperrt = false, kompakt = false } = {}) {
-  const el = h("span", { class: "noten-auswahl" + (kompakt ? " kompakt" : "") + (sekII ? " punkte" : "") });
-  const chip = (text, gedrueckt, aktion, label = text) => h("button", { type: "button", class: "chip noten-chip", "aria-pressed": String(gedrueckt), "aria-label": label, disabled: gesperrt, onclick: aktion }, text);
-  if (sekII) {
-    const reihe = (von, bis) => h("span", { class: "noten-reihe" }, Array.from({ length: bis - von + 1 }, (_, i) => von + i).map((p) => chip(String(p), wert === p, () => beiWahl(wert === p ? null : p), `${p} Punkte`)));
-    ersetze(el, reihe(0, 7), reihe(8, 15));
-    return el;
-  }
-  const s = wert === null || wert === undefined ? "" : String(wert);
-  const basis = s.charAt(0);
-  const tendenz = s.slice(1);
-  ersetze(
-    el,
-    h("span", { class: "noten-reihe" }, ["1", "2", "3", "4", "5", "6"].map((n) => chip(n, basis === n, () => beiWahl(s === n ? null : n), `Note ${n}`))),
+export function notenAuswahl(sekII, wert, beiWahl, { gesperrt = false, ganze = false, extras = null } = {}) {
+  const reihen = sekII ? SEK2 : ganze ? SEK1_GANZ : SEK1;
+  const knopf = (w) =>
     h(
-      "span",
-      { class: "noten-reihe tendenz" },
-      // Tendenz nur zu 1–5 (die 6 hat keine Tendenz); erneutes Tippen nimmt sie zurück
-      chip("+", tendenz === "+", () => (basis && basis !== "6" ? beiWahl(tendenz === "+" ? basis : basis + "+") : null), "Tendenz plus"),
-      chip("−", tendenz === "−", () => (basis && basis !== "6" ? beiWahl(tendenz === "−" ? basis : basis + "−") : null), "Tendenz minus")
-    )
+      "button",
+      {
+        type: "button",
+        class: "noten-knopf" + (gleich(wert, w) ? " gewaehlt" : ""),
+        "aria-pressed": String(gleich(wert, w)),
+        "aria-label": sekII ? `${w} Punkte` : `Note ${w}`,
+        disabled: gesperrt,
+        onclick: () => beiWahl(w),
+      },
+      String(w)
+    );
+  const raster = h("div", { class: "noten-raster" + (sekII ? " punkte" : "") }, reihen.map((r) => h("div", { class: "noten-raster-reihe" }, r.map(knopf))));
+  const zusatz =
+    extras && !gesperrt
+      ? h(
+          "div",
+          { class: "noten-extras" },
+          extras.nachschreiben ? textlink("nachschreiben", extras.nachschreiben, { pfeil: false, klasse: "textlink-leise" }) : null,
+          extras.nb ? textlink("NB", extras.nb, { pfeil: false, klasse: "textlink-leise" }) : null,
+          extras.entfernen && wert !== null && wert !== undefined && wert !== "" ? textlink("Note entfernen", extras.entfernen, { pfeil: false, klasse: "textlink-warnung" }) : null
+        )
+      : null;
+  return h("div", { class: "noten-auswahl" }, raster, zusatz);
+}
+
+/**
+ * Pop-up mit der Notenauswahl. Schließt sich NUR nach einer Wahl (Note, nachschreiben, NB, entfernen),
+ * über × oder beim Tippen daneben. beiWahl(wert) bekommt die fertige Note.
+ */
+export function notenWahlPopup({ kicker = "", titel = "", anker = null, sekII, wert, beiWahl, extras = null, ganze = false, oben = null }) {
+  const popup = oeffnePopup({ kicker, titel, anker });
+  const zu = (fn) => () => (popup.schliessen(), fn());
+  const x = extras ? Object.fromEntries(Object.entries(extras).filter(([, f]) => f).map(([k2, f]) => [k2, zu(f)])) : null;
+  anhaengen(popup.koerper, oben, notenAuswahl(sekII, wert, (w) => (popup.schliessen(), beiWahl(w)), { extras: x, ganze }));
+  popup.fenster.classList.add("noten-popup");
+  return popup;
+}
+
+/** Kompakter Knopf (z. B. in Listen): zeigt die Note und öffnet die Notenauswahl im Pop-up. */
+export function notenKnopf(sekII, wert, { titel, kicker = "", beiWahl, extras = null, gesperrt = false }) {
+  const leer = wert === null || wert === undefined || wert === "";
+  const el = h(
+    "button",
+    { type: "button", class: "noten-knopf noten-knopf-klein" + (leer ? " leer" : ""), disabled: gesperrt, "aria-label": `${titel}: ${leer ? "noch keine Note" : sekII ? `${wert} Punkte` : `Note ${wert}`} – Note wählen` },
+    leer ? "–" : String(wert)
   );
+  el.addEventListener("click", () => notenWahlPopup({ kicker, titel, anker: el, sekII, wert, beiWahl, extras }));
   return el;
 }
 

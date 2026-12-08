@@ -168,17 +168,31 @@ export function korrekturTracker(z, l, { neu, menue = null, zusatz = null, mitLi
       );
       return;
     }
+    // Die eine Notenauswahl: ein Tipp = fertige Note; erst danach schließt sich das Pop-up.
+    const zu = (fn) => () => (popup.schliessen(), fn());
     ersetze(
       popup.koerper,
-      notenAuswahl(sekII, ein(p.id).note ?? null, (w) => {
-        popup.schliessen();
-        speichern((ld) => {
-          korr.noteSetzen(ld, p.id, w);
-          nachTausch(ld);
-        }, text(w));
-      })
+      notenAuswahl(
+        sekII,
+        ein(p.id).note ?? null,
+        (w) => {
+          popup.schliessen();
+          speichern((ld) => {
+            korr.noteSetzen(ld, p.id, w);
+            nachTausch(ld);
+          }, text(w));
+        },
+        {
+          extras: {
+            nachschreiben: zu(() => speichern((ld) => n.eintragSetzen(ld, p.id, { nachschreiben: true, note: null, nb: null }), `${name}: nachschreiben`)),
+            nb: zu(() => speichern((ld) => n.eintragSetzen(ld, p.id, { nb: true, note: null, nachschreiben: null }), `${name}: NB`)),
+            entfernen: zu(() => speichern((ld) => n.eintragSetzen(ld, p.id, { note: null, nb: null, nachschreiben: null }), `${name}: Note entfernt`)),
+          },
+        }
+      )
     );
-    ersetze(popup.fuss, klein(popup, p, name));
+    ersetze(popup.fuss);
+    popup.fenster.classList.add("noten-popup");
   }
 
   /** Kleine Zusatzwege im Pop-up: nachschreiben / NB (füllt einen Stern gestrichelt). */
