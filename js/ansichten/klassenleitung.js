@@ -367,7 +367,7 @@ function listePdfPopup(k, mitglieder) {
     ersetze(
       spalten,
       schalter("Geburtstag", opt.geburtstag, (an) => (opt.geburtstag = an)),
-      schalter("Kontakte der Erziehungsberechtigten", opt.kontakte, (an) => (opt.kontakte = an)),
+      schalter("Kontakte der Erziehungsberechtigten", opt.kontakte, (an) => (opt.kontakte = an), { hilfe: "Name und Telefon – Mailadressen stehen nie im PDF." }),
       h("span", { class: "feld-name" }, "Leere Spalten zum Abhaken"),
       chipAuswahl([0, 1, 2, 3, 4, 5, 6].map((x) => [x, String(x)]), opt.abhak, (w) => ((opt.abhak = w), zeichne()), { klasse: "chips-klein" }),
       opt.abhak
@@ -407,7 +407,8 @@ function listePdfPopup(k, mitglieder) {
                   {},
                   h("td", {}, m.listenName(p)),
                   opt.geburtstag ? h("td", {}, g ? `${String(g.tag).padStart(2, "0")}.${String(g.monat).padStart(2, "0")}.` : "") : null,
-                  opt.kontakte ? h("td", { class: "kl-druck-kontakt" }, (p.kontakte || []).map((c) => h("div", {}, [c.name, c.beziehung ? `(${c.beziehung})` : "", c.telefon, c.email].filter(Boolean).join(" · ")))) : null,
+                  opt.kontakte ? h("td", { class: "kl-druck-kontakt" }, // Elternmails nie im PDF (Nachtrag „Eingabemaske“): nur Name, Beziehung und Telefon
+                    (p.kontakte || []).filter((c) => c.name || c.telefon).map((c) => h("div", {}, [c.name, c.beziehung ? `(${c.beziehung})` : "", c.telefon].filter(Boolean).join(" · ")))) : null,
                   Array.from({ length: opt.abhak }, () => h("td", { class: "abhak" }, ""))
                 );
               })

@@ -2515,3 +2515,79 @@ button.stk-linie { cursor: pointer; width: 100%; }
 /* Startseite: Kopfzeile des Bereichs Korrekturen mit „+ Korrektur“ */
 .start-tracker-kopf { display: flex; align-items: center; justify-content: space-between; gap: var(--a3); }
 .start-tracker-kopf .kicker { margin: 0; }
+
+/* ---------- Nachtrag: Kleinere Smileys in der Schnellbewertung (Ansicht „Liste“) ----------
+   Bild ca. 34 px (mittel 44 px), keine Kästchen, Tippfläche bleibt 44 × 44 px. Gewählt: Ring in der eigenen
+   Smiley-Farbe, die anderen blass. Sitzplan-Ansicht und Bewertungs-Pop-up bleiben unverändert. */
+.sb-liste li { padding-top: 3px; padding-bottom: 3px; min-height: 52px; row-gap: 2px; }
+.sb-liste .leistungs-knoepfe { gap: 0; }
+.sb-liste .leistungs-knopf.sb-smiley-knopf {
+  --smiley-gr: 34px;
+  width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; margin: 0 -2px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: none; border-radius: 50%; background: none; box-shadow: none; opacity: 1;
+}
+.sb-smiley-mittel .sb-liste .leistungs-knopf.sb-smiley-knopf { --smiley-gr: 44px; width: 50px; min-width: 50px; height: 50px; margin: 0; }
+.sb-liste .leistungs-knopf.sb-smiley-knopf .leistung-zeichen { width: var(--smiley-gr); height: var(--smiley-gr); border-radius: 50%; }
+.sb-liste .leistungs-knopf.sb-smiley-knopf .leistung-zeichen.als-symbol { width: var(--smiley-gr); height: var(--smiley-gr); font-size: 17px; border: 1.5px solid var(--kante-stark); }
+.sb-liste .leistungs-knopf.sb-smiley-knopf:hover:not(:disabled) { background: none; }
+.sb-liste .leistungs-knopf.sb-smiley-knopf:hover:not(:disabled) .leistung-zeichen { background: var(--accent-soft); }
+.sb-liste .leistungs-knopf.sb-smiley-knopf:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
+.sb-liste .ring-1 { --ring: var(--jp-1); }
+.sb-liste .ring-2 { --ring: var(--jp-2); }
+.sb-liste .ring-3 { --ring: var(--jp-3); }
+.sb-liste .ring-4 { --ring: var(--jp-4); }
+.sb-liste .ring-5 { --ring: var(--jp-5); }
+.sb-liste .leistungs-knopf.sb-smiley-knopf[aria-pressed="true"] { background: none; box-shadow: none; border: none; }
+.sb-liste .leistungs-knopf.sb-smiley-knopf[aria-pressed="true"] .leistung-zeichen { box-shadow: 0 0 0 2px var(--karte), 0 0 0 4px var(--ring, var(--text)); }
+.sb-liste .leistungs-knoepfe:has([aria-pressed="true"]) .leistungs-knopf.sb-smiley-knopf:not([aria-pressed="true"]) { opacity: 0.35; }
+.sb-liste .sb-fehlt { min-height: 44px; }
+.sb-liste li > .symbolknopf { min-width: 44px; min-height: 44px; }
+@media (max-width: 700px) { .sb-liste .leistungs-knoepfe { gap: 0; } .sb-liste .leistungs-knopf.sb-smiley-knopf { width: 44px; min-width: 44px; } }
+
+/* Werkzeugleiste rechts in der Liste: Smileys ca. 30 px, Knöpfe 44 px */
+.sb-modus-liste .sb-stempelleiste { grid-template-columns: repeat(2, 44px); gap: 2px; padding: 3px; }
+.sb-modus-liste .sb-stempel { min-width: 44px; min-height: 44px; padding: 2px; border-radius: 10px; }
+.sb-modus-liste .sb-stempel .smiley-bild, .sb-modus-liste .sb-stempel .leistung-zeichen { width: 30px; height: 30px; }
+.sb-modus-liste .sb-stempel .leistung-zeichen.als-symbol { width: auto; height: auto; font-size: 16px; }
+.sb-modus-liste .sb-stempel .fehlt-zeichen .symbol, .sb-modus-liste .sb-stempel-symbol .symbol { width: 20px; height: 20px; }
+.sb-modus-liste .sb-stempel-bemerkung { font-size: 20px; }
+.sb-modus-liste .sb-stempel-bemerkung.bo-entwicklung { font-size: 18px; }
+.sb-modus-liste .sb-stempel-symbol small { font-size: 12px; }
+
+/* ---------- Nachtrag: Eingabemaske „Wer ist im Kurs?“ (js/funktionen/kurslistemaske.js) ----------
+   Kompakt wie „Angaben schnell setzen“. Quer: alle Spalten nebeneinander; hochkant: Elternmail unter dem Namen. */
+.km-tabelle { --km-spalten: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1.5fr) 148px 40px; margin-top: var(--a3); }
+.km-mit-niveau .km-tabelle { --km-spalten: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1.5fr) 148px 112px 40px; }
+.km-kopf, .km-zeile { display: grid; grid-template-columns: var(--km-spalten); gap: 4px 8px; align-items: center; }
+.km-kopf { padding: 0 4px 4px; border-bottom: 1px solid var(--kante); font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-leise); }
+.km-zeile { padding: 4px; border-bottom: 1px dashed var(--kante); }
+.km-zeile.km-leer { background: var(--papier); border-radius: 8px; }
+.km-zelle { min-width: 0; }
+.km-eingabe { width: 100%; min-height: 40px; padding: 6px 9px; font-size: 15px; border: 1px solid var(--kante); border-radius: 8px; background: var(--surface); color: var(--text); }
+.km-eingabe:focus { outline: 2px solid var(--text); outline-offset: -1px; border-color: transparent; }
+.km-leer .km-eingabe { background: transparent; border-style: dashed; }
+.km-umschalter { display: inline-flex; border: 1px solid var(--kante-stark); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.km-knopf { width: 36px; min-width: 36px; min-height: 40px; padding: 0; border: none; border-left: 1px solid var(--kante); background: none; color: var(--text-leise); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; touch-action: manipulation; }
+.km-knopf:first-child { border-left: none; }
+.km-knopf[aria-checked="true"] { background: var(--butter); color: var(--text); }
+.km-knopf:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
+.km-z-mehr .symbolknopf { min-width: 40px; min-height: 40px; }
+.km-hinweis { display: block; margin-top: 2px; font-size: 12.5px; color: var(--text-leise); }
+.km-zeilen-hinweis { grid-column: 1 / -1; margin: 0; padding-left: 4px; }
+.km-zeilen-hinweis::before { content: "· "; }
+.km-mit-hinweis .km-eingabe:placeholder-shown { border-color: var(--kante-stark); }
+.km-datenschutz { display: flex; align-items: center; gap: 6px; margin-top: var(--a3); }
+.km-datenschutz .symbol { width: 15px; height: 15px; }
+.km-aktionen { align-items: center; margin-top: var(--a3); }
+.km-vorschau { max-height: 50vh; overflow: auto; }
+.km-vorschau-tabelle { width: 100%; border-collapse: collapse; font-size: 14px; }
+.km-vorschau-tabelle th, .km-vorschau-tabelle td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--kante); }
+.km-vorschau-tabelle th { font-size: 12px; color: var(--text-leise); }
+@media (orientation: portrait), (max-width: 760px) {
+  .km-kopf { display: none; }
+  .km-zeile { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px; grid-template-areas: "vor nach mehr" "mail mail mail" "g n n"; }
+  .km-z-vorname { grid-area: vor; } .km-z-nachname { grid-area: nach; } .km-z-mehr { grid-area: mehr; }
+  .km-z-mail { grid-area: mail; } .km-z-geschlecht { grid-area: g; } .km-z-niveau { grid-area: n; }
+  .km-zeile { padding: 8px 4px; }
+}

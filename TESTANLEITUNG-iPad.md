@@ -398,6 +398,20 @@ Beispieldateien (erfunden) liegen im Projekt unter `testdaten/`. Zum Testen auf 
 - [ ] 265. Namen in der Liste lange drücken → Menü mit „angefangen“ / „zurück auf offen“.
 - [ ] 266. Aufgaben an Teacher Workspace: Die neue Korrektur steht dort, ohne Rückgabe als „ohne Termin“ am Ende.
 
+## AP. Kleinere Smileys · Eingabemaske „Wer ist im Kurs?“ (Version 0.22.0)
+
+- [ ] 267. Schnellbewertung → „Liste“ mit 28 Testkindern: Smileys klein (ca. 34 px), keine Kästchen, Zeilen kompakt. Gewählter Smiley mit Ring in seiner Farbe, die anderen blass. Alle Smileys sind auf dem iPad gut zu treffen.
+- [ ] 268. Werkzeugleiste rechts: Smileys und Symbole kleiner. Sitzplan-Ansicht: alles wie vorher.
+- [ ] 269. Einstellungen → Schnellbewertung → „Smiley-Größe in der Liste: mittel“ → größere Smileys in der Liste; Sitzplan unverändert. Zurück auf „klein“.
+- [ ] 270. Neuer Kurs, Jahrgang 7, Hauptfach: Schalter „Kurs mit E-/G-Differenzierung“ sichtbar. Bei Q1 und bei E-Kurs/G-Kurs kein Schalter.
+- [ ] 271. „Kurs anlegen“ → „Wer ist im Kurs?“ öffnet sich. Mit Schalter: Spalte „Kurs“ (E · G · –), ohne Schalter keine. „Später eintragen“ springt zur Kursseite.
+- [ ] 272. 5 Testkinder mit der Tastatur eintragen (Tab/Enter, bei Geschlecht m/w/d tippen) → Diskette → alle gespeichert, nach Nachnamen sortiert.
+- [ ] 273. 12 Zeilen aus Numbers kopieren und in ein Feld einfügen → „12 Personen erkannt“, Spalten richtig, „weiblich“ → w, „E“ → E → „Übernehmen“.
+- [ ] 274. Leerer Nachname, Mail ohne @, doppelter Name → jeweils ein ruhiger grauer Hinweis.
+- [ ] 275. Kurs → Schüler*innen → „Liste bearbeiten“: alle stehen drin; „…“ → „Zeile löschen“ → „Rückgängig“ funktioniert.
+- [ ] 276. „Angaben schnell setzen“ und Sitzplan-Vorschlag zeigen die Angaben aus der Maske.
+- [ ] 277. Elternmail steht auf der Schülerseite unter Kontakte; nicht im Aufgaben-Export an Teacher Workspace, nicht im Klassenlisten-PDF (dort nur Name und Telefon).
+
 ## Nach dem Test
 
 Wenn du die Test-Einrichtung löschen und mit echten Daten neu beginnen willst: App-Symbol lange drücken → „App entfernen“. Dabei werden alle Daten **dieser** App gelöscht. Den Passkey „Noten-App“ kannst du unter Einstellungen → Passwörter löschen.

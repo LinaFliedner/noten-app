@@ -60,6 +60,9 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
   const stempelLeiste = h("div", { class: "sb-stempelleiste", role: "toolbar", "aria-label": "Stempel", hidden: true });
   const flaeche = h("div", { class: "sb-flaeche" });
   const leiste = h("div", { class: "sb-leiste" });
+  // Nachtrag „Kleinere Smileys“: Größe der Smileys in der Liste (nur dieses Gerät): klein (Standard) · mittel
+  const smileyGroesse = (await tresor.geraetWertLesen("smileyGroesseListe").catch(() => null)) === "mittel" ? "mittel" : "klein";
+  const arbeitsbereich = h("div", { class: `sb-arbeitsbereich sb-smiley-${smileyGroesse}` }, flaeche, stempelLeiste);
 
   anhaengen(
     ziel,
@@ -82,7 +85,7 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
     tagInfo.art === "ferien" || tagInfo.art === "frei" ? hinweis(`${tagInfo.name}: An diesem Tag ist eigentlich kein Unterricht. Bewerten ist trotzdem möglich.`, { art: "hinweis-butter" }) : null,
     lesen ? h("p", { class: "klein leise" }, "Archiviert – nur lesen.") : null,
     h("div", { class: "sb-zeile" }, leiste, status),
-    h("div", { class: "sb-arbeitsbereich" }, flaeche, stempelLeiste)
+    arbeitsbereich
   );
 
   // Kopfzeile: ‹ Datum · Stunde · Raum ›
@@ -146,6 +149,7 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
     }
 
     const modus = mitSitzplan ? tresor.ansichtVon(kurs.id) || "sitzplan" : "liste";
+    arbeitsbereich.classList.toggle("sb-modus-liste", modus === "liste" || !mitSitzplan);
     ersetze(
       leiste,
       h(
@@ -400,7 +404,7 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
                     "button",
                     {
                       type: "button",
-                      class: "leistungs-knopf",
+                      class: `leistungs-knopf sb-smiley-knopf ring-${wert}`,
                       disabled: lesen,
                       "aria-pressed": String(d.leistung === wert),
                       "aria-label": `${p.anzeige}: ${leistungBeschriftung(wert)}`,

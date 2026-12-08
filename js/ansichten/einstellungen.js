@@ -29,6 +29,23 @@ import {
   protokolliere,
 } from "../kern/geraet.js";
 
+/** Smiley-Größe in der Liste der Schnellbewertung (Nachtrag): nur auf diesem Gerät gemerkt. */
+function smileyGroesseFeld() {
+  const ort = h("div", { class: "feld" });
+  const zeichne = (wert) =>
+    ort.replaceChildren(
+      h("span", { class: "feld-name" }, "Smiley-Größe in der Liste"),
+      chipAuswahl([["klein", "klein (Standard)"], ["mittel", "mittel"]], wert, async (w) => {
+        await tresor.geraetWertSchreiben("smileyGroesseListe", w);
+        zeichne(w);
+      }, { beschriftung: "Smiley-Größe in der Liste", klasse: "chips-klein" }),
+      h("span", { class: "klein leise" }, "Gilt nur für die Ansicht „Liste“ auf diesem Gerät. Der Sitzplan bleibt, wie er ist.")
+    );
+  zeichne("klein");
+  tresor.geraetWertLesen("smileyGroesseListe").then((w) => w === "mittel" && zeichne("mittel"), () => {});
+  return ort;
+}
+
 function erinnerungKarte(neuZeichnen) {
   const e = { an: true, zeitraum: "heute", ...(tresor.daten().einstellungen.erinnerungBewerten || {}) };
   const speichern = async (neu) => {
@@ -44,6 +61,7 @@ function erinnerungKarte(neuZeichnen) {
       await tresor.aendern((z) => void (z.einstellungen.leistungDarstellung = w));
       neuZeichnen();
     }, { beschriftung: "Darstellung der Leistung", klasse: "chips-klein" }),
+    smileyGroesseFeld(),
     h("span", { class: "feld-name" }, "Erinnerungen"),
     h("p", { class: "klein leise" }, "Nach der letzten Stunde des Tages erinnert ein kleiner Zettel „Wie lief's heute?“ an noch offene Stunden – höchstens einmal am Tag (nach „Später“ noch einmal). Frühere Tage summieren sich nicht auf; sie bleiben in der Woche auf der Startseite bewertbar."),
     schalter("Erinnerung „Wie lief's heute?“", e.an, (an) => speichern({ an })),

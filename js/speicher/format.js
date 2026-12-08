@@ -18,7 +18,8 @@
 //                      stundenraster[] { nr, von, bis },
 //                      stundenplaene[] { id, gueltigAb, felder: { "<Tag 1–5>-<Stunde>": { kurs, raum } } } }
 //                      (raum ist vorbereitet für Auftrag 3 und bleibt bis dahin null)
-// kurse[]            { id, schuljahr, name, kuerzel (ab 17, max. 5 Zeichen), fach, jahrgang, kursart, farbe, notiz, vorgaenger, archiviert? }
+// kurse[]            { id, schuljahr, name, kuerzel (ab 17, max. 5 Zeichen), fach, jahrgang, kursart, farbe, notiz, vorgaenger, archiviert?,
+//                      egDifferenzierung (ab 22: Kurs mit E-/G-Differenzierung, nur Sek I) }
 //                      (Gewichtungen und Bewertungskategorien kommen in Auftrag 5 als weitere Felder dazu)
 // personen[]         { id, vorname, nachname, geburtsdatum, geschlecht, klassen: { <Schuljahr-id>: "8A" },
 //                      telefon, kontakte[] { id, name, beziehung, telefon, email },
@@ -180,7 +181,7 @@ function ausAbhaklisteAlt(alt) {
 /** Bereich „EVA / OLZ / Hausaufgaben“ der sonstigen Mitarbeit (Auftrag 14). */
 export const EVA_BEREICH = (prozent = 0) => ({ id: "eva", name: "EVA / OLZ / Hausaufgaben", prozent, art: "eva", ausgeblendet: false });
 
-export const FORMAT_VERSION = 21;
+export const FORMAT_VERSION = 22;
 export const STANDARD_SMILEY_PUNKTE = { "1": 14, "2": 11, "3": 8, "4": 5, "5": 2 };
 
 export class FormatFehler extends Error {
@@ -395,6 +396,13 @@ const UMWANDLUNGEN = {
   // Version 20 → 21: Ausfälle aus Teacher Workspace (sperrende Termine) sind nur voreingestellt; neu am Unterrichtseintrag
   // „stattgefunden: true“ = meine Entscheidung „Doch stattgefunden“ (wird von Übernahmen nie überschrieben). Nichts zu ändern.
   20: (z) => ({ ...z, formatVersion: 21 }),
+  // Version 21 → 22 (Nachtrag „Eingabemaske beim Kurs anlegen“): kurse[].egDifferenzierung (true/false) –
+  // Kurs mit E-/G-Differenzierung (nur Sek I). Kurse, in denen schon jemand E oder G hat, bekommen true,
+  // damit nichts verschwindet. Elternmails stehen weiter in personen[].kontakte[].email (kein neues Feld).
+  21: (z) => {
+    const mitNiveau = new Set((z.zugehoerigkeiten || []).filter((x) => x.niveau).map((x) => x.kurs));
+    return { ...z, formatVersion: 22, kurse: (z.kurse || []).map((k) => ({ ...k, egDifferenzierung: k.egDifferenzierung === true || mitNiveau.has(k.id) })) };
+  },
 };
 
 /** Standard-Notenvorlage eines Kurses (Abschnitt 2 von Auftrag 5). */

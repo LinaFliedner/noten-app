@@ -28,6 +28,7 @@ import { sitzplanFuer, sitzReihenfolge } from "../speicher/sitzplan.js";
 import { sitzplanAnsicht, blickrichtung, blickUmschalter } from "./sitzplanansicht.js";
 import * as bewertung from "../speicher/bewertung.js";
 import { adresseVon, wechselPopup } from "./schnellbewertung.js";
+import { kurslisteMaske } from "../funktionen/kurslistemaske.js";
 
 // Ansicht der Kursseite (nur für diese Sitzung, wird nicht gespeichert)
 const kursAnsicht = { modus: "liste", nachSitzplan: false };
@@ -219,6 +220,7 @@ function kursSeite(ziel, id, neuZeichnen, reiter = "schueler", modus = "") {
   if (reiter === "sitzplan") return anhaengen(inhalt, h("section", { class: "karte" }, ueberschrift(sitzplan.raum ? `Raum ${sitzplan.raum.name}` : "Sitzplan", "Sitzplan", "h2"), sitzplanBereich(k, sitzplan, lesen)));
   ziel = inhalt;
   if (modus === "angaben") return angabenSchnell(inhalt, k, sj, lesen);
+  if ((modus === "liste" || modus === "neu") && !lesen) return kurslisteMaske(inhalt, k, { neu: modus === "neu" });
 
   // ---------- Schüler*innen (Auftrag 14) ----------
   let mitglieder = m.mitgliedschaften(z, k.id)
@@ -342,6 +344,7 @@ function kursSeite(ziel, id, neuZeichnen, reiter = "schueler", modus = "") {
         h(
           "div",
           { class: "aktionen" },
+          lesen ? null : textlink("Liste bearbeiten", () => (location.hash = `#/kurse/${k.id}/schueler/liste`), { pfeil: false, klasse: "textlink-leise", symbolName: "bearbeiten" }),
           lesen ? null : textlink("Import", () => schuelerAnlegenPopup({ modus: "liste", kursId: k.id, danach: neuZeichnenAnOrt }), { pfeil: false, klasse: "textlink-leise", symbolName: "datei" }),
           textlink("Feedbackbögen für alle", () => (location.hash = `#/feedback/kurs/${k.id}`), { pfeil: false, klasse: "textlink-leise" }),
           lesen ? null : textlink("Angaben schnell setzen", () => (location.hash = `#/kurse/${k.id}/schueler/angaben`), { pfeil: false, klasse: "textlink-leise" }),
@@ -698,7 +701,18 @@ export function kursFormular({ sj, kurs = null, danach = () => {} }) {
       stufenText.textContent = sek ? `→ ${sek}` : "";
       if (sek && !m.KURSARTEN[sek].includes(w.kursart)) w.kursart = "";
       kursartBereich.replaceChildren(
-        sek ? feld("Kursart", chipAuswahl(m.KURSARTEN[sek], w.kursart, (v) => (w.kursart = v), { beschriftung: "Kursart" })) : h("p", { class: "klein leise" }, "Wähle zuerst den Jahrgang, dann die Kursart.")
+        sek ? feld("Kursart", chipAuswahl(m.KURSARTEN[sek], w.kursart, (v) => ((w.kursart = v), zeichneEg()), { beschriftung: "Kursart" })) : h("p", { class: "klein leise" }, "Wähle zuerst den Jahrgang, dann die Kursart."),
+        egBereich
+      );
+      zeichneEg();
+    }
+
+    // Schalter „Kurs mit E-/G-Differenzierung“ (Nachtrag): nur Sek I, nicht bei reinen E- oder G-Kursen
+    const egBereich = h("div", {});
+    function zeichneEg() {
+      const sichtbar = !!w.jahrgang && m.stufe(w.jahrgang) === "Sek I" && !["E-Kurs", "G-Kurs"].includes(w.kursart);
+      egBereich.replaceChildren(
+        sichtbar ? schalter("Kurs mit E-/G-Differenzierung", !!w.egDifferenzierung, (an) => (w.egDifferenzierung = an), { hilfe: "Dann gibt es in der Schülerliste eine Spalte „Kurs“ (E · G)." }) : null
       );
     }
 
@@ -755,7 +769,8 @@ export function kursFormular({ sj, kurs = null, danach = () => {} }) {
           await tresor.aendern((d) => {
             m.pruefeBeschreibbar(d, sj.id);
             const belegt = new Set(d.kurse.filter((x) => x.schuljahr === sj.id && x.id !== (kurs && kurs.id)).map((x) => x.kuerzel).filter(Boolean));
-            const felder = { name: w.name, fach: w.fach, jahrgang: w.jahrgang, kursart: w.kursart, farbe: w.farbe, notiz: w.notiz };
+            const egErlaubt = m.stufe(w.jahrgang) === "Sek I" && !["E-Kurs", "G-Kurs"].includes(w.kursart);
+            const felder = { name: w.name, fach: w.fach, jahrgang: w.jahrgang, kursart: w.kursart, farbe: w.farbe, notiz: w.notiz, egDifferenzierung: egErlaubt && !!w.egDifferenzierung };
             felder.kuerzel = w.kuerzel || m.kuerzelVorschlag(felder, belegt);
             if (kurs) {
               Object.assign(d.kurse.find((k) => k.id === kurs.id), felder);
@@ -777,7 +792,9 @@ export function kursFormular({ sj, kurs = null, danach = () => {} }) {
         }
         popup.schliessen();
         meldung(kurs ? "Gespeichert." : `Kurs ${w.name} angelegt.`);
-        danach(id);
+        // Neuer Kurs: zweiter Schritt „Wer ist im Kurs?“ (lässt sich mit „Später eintragen“ überspringen)
+        if (!kurs) location.hash = `#/kurse/${id}/schueler/neu`;
+        else danach(id);
       }),
       kurs
         ? textlink("Kurs löschen", () => {
@@ -819,7 +836,7 @@ export function kursFormular({ sj, kurs = null, danach = () => {} }) {
                   onclick: () => {
                     const jg = m.naechsterJahrgang(k.jahrgang);
                     popup.setzeTitel(`Schuljahr ${sj.name}`, "Neuer Kurs");
-                    formular({ name: m.naechsterKursname(k.name, k.jahrgang, jg), fach: k.fach, jahrgang: jg, kursart: m.stufe(jg) === m.stufe(k.jahrgang) ? k.kursart : "", farbe: k.farbe, notiz: k.notiz }, k);
+                    formular({ name: m.naechsterKursname(k.name, k.jahrgang, jg), fach: k.fach, jahrgang: jg, kursart: m.stufe(jg) === m.stufe(k.jahrgang) ? k.kursart : "", farbe: k.farbe, notiz: k.notiz, egDifferenzierung: !!k.egDifferenzierung }, k);
                   },
                 },
                 k.name
@@ -837,6 +854,6 @@ export function kursFormular({ sj, kurs = null, danach = () => {} }) {
     );
   }
 
-  const leer = () => ({ name: "", fach: "", jahrgang: "", kursart: "", farbe: freieFarbe(z, sj.id), notiz: "" });
+  const leer = () => ({ name: "", fach: "", jahrgang: "", kursart: "", farbe: freieFarbe(z, sj.id), notiz: "", egDifferenzierung: false });
   formular(kurs ? { ...kurs } : leer());
 }
