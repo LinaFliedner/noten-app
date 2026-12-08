@@ -71,7 +71,7 @@ export function sternReihe(z, l) {
 export function korrekturTracker(z, l, { neu, menue = null, zusatz = null, mitLink = true, ebene = "h2" } = {}) {
   const k = m.kurs(z, l.kurs);
   const sekII = m.istSekII(k);
-  const lesen = m.schuljahr(z, k.schuljahr).archiviert;
+  const lesen = m.kursNurLesen(z, k);
   const verdeckt = augeZu();
   const { belegt, offen, personen } = sternReihe(z, l);
   const namen = anzeigeNamen(personen);
@@ -82,7 +82,7 @@ export function korrekturTracker(z, l, { neu, menue = null, zusatz = null, mitLi
   const r = l.korrektur.rueckgabe;
   const speichern = (fn, text) =>
     notenAendern((d) => {
-      m.pruefeBeschreibbar(d, k.schuljahr);
+      m.pruefeKursBeschreibbar(d, k);
       fn(d.leistungen.find((x) => x.id === l.id));
     }, text, neu);
 

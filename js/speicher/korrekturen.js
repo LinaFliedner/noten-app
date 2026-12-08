@@ -260,9 +260,9 @@ export function korrekturenIm(z, sjId) {
 }
 
 /** Offene Korrekturen: nach Rückgabetermin (ohne Termin am Ende), dann nach Datum. */
-export function offeneKorrekturen(z, sjId) {
+export function offeneKorrekturen(z, sjId, { mitArchiv = false } = {}) {
   return korrekturenIm(z, sjId)
-    .filter((l) => l.korrektur.abgeschlossen !== true)
+    .filter((l) => l.korrektur.abgeschlossen !== true && (mitArchiv || !(m.kurs(z, l.kurs) || {}).archiviert))
     .sort((a, b) => {
       const ra = a.korrektur.rueckgabe || "9999";
       const rb = b.korrektur.rueckgabe || "9999";

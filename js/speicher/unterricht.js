@@ -79,7 +79,7 @@ export function stundenAm(datum, z = tresor.daten()) {
   for (const s of sj.stundenraster) {
     const feld = plan.felder[feldSchluessel(wochentag, s.nr)];
     const k = feld && feld.kurs && z.kurse.find((x) => x.id === feld.kurs);
-    if (k) {
+    if (k && !k.archiviert) { // einzeln archivierte Kurse erscheinen nicht mehr im Stundenplan
       const ausfall = tw.ausfallAm(z, k.id, iso, s.nr);
       ergebnis.stunden.push({
         nr: s.nr,

@@ -45,7 +45,7 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
   if (tresor.ansichtVon(kurs.id) === null) await tresor.ansichtenLaden();
   document.title = `Schnellbewertung ${kurs.name} · Noten-App`;
   const sj = m.schuljahr(z, kurs.schuljahr);
-  const lesen = sj.archiviert;
+  const lesen = m.kursNurLesen(z, kurs);
   const tagInfo = b.stundenEinesTages(z, stunde.datum);
   const raumObj = stunde.raum ? raumVon(z, stunde.raum) : null;
 

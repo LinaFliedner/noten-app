@@ -124,7 +124,15 @@ export const halbjahrAm = (sj, iso) => (iso >= sj.halbjahr2 ? 2 : 1);
 
 // ---------- Kurse ----------
 export const kurs = (z, id) => index(z).kurs.get(id) || null;
-export const kurseImJahr = (z, sjId) => z.kurse.filter((k) => k.schuljahr === sjId);
+/** Kurse eines Schuljahrs – einzeln archivierte Kurse nur mit { mitArchiv: true }. */
+export const kurseImJahr = (z, sjId, { mitArchiv = false } = {}) => z.kurse.filter((k) => k.schuljahr === sjId && (mitArchiv || !k.archiviert));
+
+/** Zentral: Ist ein Kurs nur lesbar? (Schuljahr archiviert oder Kurs einzeln archiviert) */
+export function kursNurLesen(z, k) {
+  if (!k) return true;
+  const sj = schuljahr(z, k.schuljahr);
+  return !sj || !!sj.archiviert || !!k.archiviert;
+}
 
 const JG_REIHENFOLGE = Object.fromEntries(JAHRGAENGE.map((j, n) => [j, n]));
 export function kurseSortiert(liste) {
@@ -205,7 +213,7 @@ export function kurseVon(z, personId, sjId) {
     (index(z).nachPerson.get(personId) || [])
       .filter((zu) => !zu.bis)
       .map((zu) => kurs(z, zu.kurs))
-      .filter((k) => k && (!sjId || k.schuljahr === sjId))
+      .filter((k) => k && !k.archiviert && (!sjId || k.schuljahr === sjId))
   );
 }
 
@@ -237,6 +245,11 @@ export class ModellFehler extends Error {
 export function pruefeBeschreibbar(z, sjId) {
   const sj = schuljahr(z, sjId);
   if (!sj || sj.archiviert) throw new ModellFehler("ARCHIVIERT");
+}
+
+/** Schutz für Änderungen an einem Kurs (auch einzeln archivierte Kurse). */
+export function pruefeKursBeschreibbar(z, k) {
+  if (kursNurLesen(z, k)) throw new ModellFehler("ARCHIVIERT");
 }
 
 /** Person zu einem Kurs hinzufügen (oder frühere Zugehörigkeit wieder aufnehmen). */

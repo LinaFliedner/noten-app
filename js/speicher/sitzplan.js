@@ -162,7 +162,7 @@ export function sitzReihenfolge(ergebnis, blickrichtung) {
 export function neueVersion(d, kursId, raumId, belegung, zeitpunkt) {
   const k = d.kurse.find((x) => x.id === kursId);
   if (!k) throw new m.ModellFehler("KEIN_KURS");
-  m.pruefeBeschreibbar(d, k.schuljahr);
+  m.pruefeKursBeschreibbar(d, k);
   let sp = d.sitzplaene.find((s) => s.kurs === kursId && s.raum === raumId);
   if (!sp) {
     sp = { id: m.neueId(), kurs: kursId, raum: raumId, versionen: [] };

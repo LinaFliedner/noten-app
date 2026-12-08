@@ -348,7 +348,7 @@ function schuelerPopup(k, danach) {
       if (doppelt) return (status.textContent = "Diese Person gibt es schon. Wähle „Vorhandene Person zuordnen“.");
       const p = m.neuePerson({ vorname: vorname.value, nachname: nachname.value, klasse: k.bezeichnung, geburtsdatum: geburt.value, sjId: k.schuljahr });
       const ok = await speichern((d) => {
-        m.pruefeBeschreibbar(d, k.schuljahr);
+        m.pruefeKursBeschreibbar(d, k);
         d.personen.push(p);
       }, `${p.vorname} angelegt`);
       if (ok) popup.schliessen(), danach();
@@ -502,7 +502,7 @@ function gespraeche(ziel, z, k, mitglieder, lesen, neu, gId) {
 /** Gespräch anlegen/bearbeiten. Speichern mit „Speichern“; beim Schließen mit Änderungen kommt eine Nachfrage. */
 export function gespraechPopup(k, g, danach, vorbelegt = []) {
   const z = tresor.daten();
-  const lesen = m.schuljahr(z, k.schuljahr).archiviert;
+  const lesen = m.kursNurLesen(z, k);
   const mitglieder = kl.mitglieder(z, k);
   const e = g ? structuredClone(g) : { id: m.neueId(), klasse: k.id, personen: [...vorbelegt], datum: heuteIso(), art: "eltern", teilnehmende: "", anlass: "", inhalt: "", vereinbarungen: "", wiedervorlage: "", erledigt: false, angelegt: jetzt().toISOString() };
   const start = JSON.stringify(e);
@@ -564,7 +564,7 @@ export function gespraechPopup(k, g, danach, vorbelegt = []) {
     }
     const sauber = { ...e, teilnehmende: e.teilnehmende.trim(), anlass: e.anlass.trim(), inhalt: e.inhalt.trim(), vereinbarungen: e.vereinbarungen.trim(), wiedervorlage: e.wiedervorlage || "", erledigt: e.wiedervorlage ? !!e.erledigt : false };
     const ok = await speichern((d) => {
-      m.pruefeBeschreibbar(d, k.schuljahr);
+      m.pruefeKursBeschreibbar(d, k);
       d.gespraeche = [...(d.gespraeche || []).filter((x) => x.id !== sauber.id), sauber];
     }, "Gespräch gespeichert");
     if (ok) {

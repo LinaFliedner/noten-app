@@ -26,9 +26,9 @@ Seitenleiste in drei Gruppen:
 
 Die Schülerseite ist eine Notengespräch-Seite (Gesamtnote mit Teilnoten, Smiley-Zeitleiste, Klassenarbeiten mit Notenspiegel ohne Namen, Beobachtungen) mit „Gesprächsansicht“ (nur ansehen, interne Bereiche ausgeblendet, beim Verlassen wieder aus).
 
-## Was die App kann (Stand 0.16.0)
+## Was die App kann (Stand 0.16.1)
 
-- **Schuljahre** mit zwei Halbjahren, Ferien und freien Tagen. Genau ein Schuljahr ist aktiv; frühere Schuljahre bleiben im Archiv lesbar.
+- **Schuljahre** mit zwei Halbjahren, Ferien und freien Tagen. Genau ein Schuljahr ist aktiv; frühere Schuljahre bleiben im Archiv lesbar. Einzelne Kurse lassen sich zusätzlich archivieren (Kurs → Einstellungen) und wieder aktivieren; zentrale Prüfung `kursNurLesen` / `pruefeKursBeschreibbar` in `modell.js`.
 - **Kurse** (Sek I und Sek II) mit Kursart, Kursfarbe und – in Sek II – Belegung (LK1, LK2, AB3, AB4, Schriftlich, Mündlich).
 - **Schülerverwaltung**: jede Person nur einmal, Klasse pro Schuljahr, Anlegen einzeln, per eingefügter Liste oder CSV-Datei (mit Vorschau und Erkennung von Doppelten).
 - **Stundenplan**: festes Wochenraster Mo–Fr mit „gültig ab“. Eine zentrale Abfrage (`js/speicher/unterricht.js`) beantwortet „Welche Stunden habe ich an Tag X?“.
@@ -52,7 +52,7 @@ Die Schülerseite ist eine Notengespräch-Seite (Gesamtnote mit Teilnoten, Smile
   - Das **Auge** blendet Noten und Farben aus (gemerkt).
 - **Farbkonzept aus Teacher Workspace**: alle Farben nur im Farbblock oben in `css/stil.css`; 23 Kursfarben als Tokens (`course-01` …), Kurstöne per Farbmischung. Prüfung: `sh werkzeuge/pruefe-farben.sh`.
 - **Schlanker Kopf** für Kurs- und Klassenseite (`js/funktionen/kopfleiste.js`), beim Scrollen als schmale Leiste.
-- **Auslosen** (`js/ansichten/auslosen.js`): Glücksrad „Who's next?“ (kryptografischer Zufall, Gezogene herausnehmen, Fehlende ausschließen, Vollbild), Zufallsgruppen mit Sitzregeln, Gruppen planen – Gruppen sind Sonstige Listen.
+- **Auslosen** (`js/ansichten/auslosen.js`): Glücksrad „Who's next?“ (kryptografischer Zufall, Gezogene herausnehmen, Fehlende ausschließen, Vollbild; quer Rad und Bedienung nebeneinander, ohne Scrollen), Zufallsgruppen mit Sitzregeln, Gruppen planen – Gruppen sind Sonstige Listen.
 - **Kalender**: Monat (Standard) und Woche, nur lesen – Ferien, Termine, Klassenarbeiten (★), Ausfälle (×, Woche), Korrektur-Rückgaben.
 - **Aufgaben an Teacher Workspace**: Korrekturen mit Rückgabetermin und Wiedervorlagen (ohne Namen) als Datei oder über die Zwischenablage; keine eigene To-do-Liste. Zentral: `js/speicher/aufgaben.js`.
 - Automatische Tests: `node werkzeuge/tests/noten-test.mjs`, `beobachtungen-test.mjs`, `korrektur-test.mjs`, `sitzplan-test.mjs`, `klassen-test.mjs`, `tw-test.mjs`, `stempel-test.mjs`, `listen-test.mjs` und `sterne-test.mjs` (alle in `werkzeuge/tests/`). Erfundene Beispieldateien für die Übernahme liegen in `testdaten/`.

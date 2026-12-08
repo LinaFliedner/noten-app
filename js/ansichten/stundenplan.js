@@ -123,7 +123,8 @@ export function zeigeStundenplan(ziel, { neuZeichnen }) {
     anhaengen(raster, h("div", { class: "wr-zeit" + zusatz }, h("strong", {}, `${s.nr}.`), h("span", {}, s.von), h("span", {}, s.bis)));
     for (let tag = 1; tag <= 5; tag++) {
       const eintrag = plan.felder[feldSchluessel(tag, s.nr)];
-      const k = eintrag && m.kurs(z, eintrag.kurs);
+      const kRoh = eintrag && m.kurs(z, eintrag.kurs);
+      const k = kRoh && !kRoh.archiviert ? kRoh : null; // einzeln archivierte Kurse: Feld wirkt frei
       // Übernommenes Feld mit (noch) nicht verknüpftem Kurs: Name aus Teacher Workspace, blass
       const twInfo = !k && eintrag && eintrag.twKurs ? tw.bereich(z).kurse[eintrag.twKurs] || {} : null;
       const twName = twInfo && !twInfo.aus ? twInfo.name || "Kurs aus Teacher Workspace" : null;

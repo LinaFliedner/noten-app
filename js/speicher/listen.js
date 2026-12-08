@@ -162,7 +162,7 @@ export function faelligeListen(z, sjId, heuteIso) {
   for (const l of z.listen || []) {
     if (l.art === "sonstige") continue;
     const ort = l.kurs ? m.kurs(z, l.kurs) : klasseVon(z, l.klasse);
-    if (!ort || ort.schuljahr !== sjId) continue;
+    if (!ort || ort.schuljahr !== sjId || ort.archiviert) continue;
     let frist = null;
     let offen = 0;
     for (const s of l.spalten) {

@@ -109,5 +109,21 @@ const z3 = structuredClone(z);
 m.kursLoeschen(z3, "k");
 gleich("Kurs löschen entfernt seine Listen (Klassenliste bleibt)", z3.listen.map((l) => l.titel), ["Klassen-EVA"]);
 
+// ---------- Kurs einzeln archivieren (Nachtrag) ----------
+const zA = stand();
+gleich("Aktiver Kurs ist beschreibbar", m.kursNurLesen(zA, zA.kurse[0]), false);
+zA.kurse[0].archiviert = true;
+gleich("Archivierter Kurs: nur lesen", m.kursNurLesen(zA, zA.kurse[0]), true);
+gleich("… nicht in der Kursliste des Jahres", m.kurseImJahr(zA, "sj").length, 0);
+gleich("… aber mit Archiv abrufbar", m.kurseImJahr(zA, "sj", { mitArchiv: true }).length, 1);
+gleich("… nicht unter den Kursen einer Person", m.kurseVon(zA, "a", "sj").length, 0);
+let gesperrt = false;
+try { m.pruefeKursBeschreibbar(zA, zA.kurse[0]); } catch { gesperrt = true; }
+gleich("… Änderungen werden abgewiesen", gesperrt, true);
+zA.listen.push(structuredClone(eva));
+gleich("… Daten bleiben erhalten (Note weiter berechenbar)", n.berechneKurs(zA, "k", "h1").personen.get("a").bereiche.eva.wert, 3.583);
+delete zA.kurse[0].archiviert;
+gleich("Wieder aktivieren", m.kurseImJahr(zA, "sj").length, 1);
+
 console.log(fehler ? `\n${fehler} Test(s) fehlgeschlagen.` : "\nAlle Tests bestanden.");
 process.exit(fehler ? 1 : 0);

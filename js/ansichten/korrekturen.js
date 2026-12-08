@@ -137,8 +137,8 @@ function uebersicht(ziel, neuZeichnen) {
  */
 export function kursKorrekturenKompakt(ziel, kurs, neu) {
   const z = tresor.daten();
-  const lesen = m.schuljahr(z, kurs.schuljahr).archiviert;
-  const offen = korr.offeneKorrekturen(z, kurs.schuljahr).filter((l) => l.kurs === kurs.id);
+  const lesen = m.kursNurLesen(z, kurs);
+  const offen = korr.offeneKorrekturen(z, kurs.schuljahr, { mitArchiv: true }).filter((l) => l.kurs === kurs.id);
   const fertig = korr.korrekturenIm(z, kurs.schuljahr).filter((l) => l.kurs === kurs.id && l.korrektur.abgeschlossen === true);
   anhaengen(
     ziel,
@@ -161,9 +161,9 @@ export function kursKorrekturenKompakt(ziel, kurs, neu) {
 
 export function kursKorrekturen(ziel, kurs) {
   const z = tresor.daten();
-  const lesen = m.schuljahr(z, kurs.schuljahr).archiviert;
+  const lesen = m.kursNurLesen(z, kurs);
   const alle = korr.korrekturenIm(z, kurs.schuljahr).filter((l) => l.kurs === kurs.id);
-  const offen = korr.offeneKorrekturen(z, kurs.schuljahr).filter((l) => l.kurs === kurs.id);
+  const offen = korr.offeneKorrekturen(z, kurs.schuljahr, { mitArchiv: true }).filter((l) => l.kurs === kurs.id);
   const fertig = alle.filter((l) => l.korrektur.abgeschlossen === true);
   anhaengen(
     ziel,
@@ -241,7 +241,7 @@ export function korrekturAnlegenPopup({ kursId = null, leistungId = null }) {
       const id = neu ? m.neueId() : leistung;
       try {
         await tresor.aendern((d) => {
-          m.pruefeBeschreibbar(d, k.schuljahr);
+          m.pruefeKursBeschreibbar(d, k);
           d.leistungen = d.leistungen || [];
           if (neu) d.leistungen.push({ id, kurs: k.id, bereich: "schriftlich", titel: titel.value.trim(), datum: datum.value, gewicht: Number(gewicht.value) || 1, eintraege: {} });
           const l = d.leistungen.find((x) => x.id === id);
@@ -271,7 +271,7 @@ function korrekturSeite(ziel, id, neuZeichnen) {
     return anhaengen(ziel, ueberschrift("Korrekturen", "Nicht gefunden"), h("div", { class: "karte" }, h("p", {}, "Diese Korrektur gibt es nicht (mehr)."), h("div", { class: "aktionen" }, textlink("Zur Übersicht", () => (location.hash = "#/korrekturen")))));
   const k = m.kurs(z0, l0.kurs);
   const sekII = m.istSekII(k);
-  const lesen = m.schuljahr(z0, k.schuljahr).archiviert;
+  const lesen = m.kursNurLesen(z0, k);
   if (wahl.leistung !== id) Object.assign(wahl, { leistung: id, person: null });
   document.title = `${l0.titel} · Korrektur · Noten-App`;
 
@@ -295,7 +295,7 @@ function korrekturSeite(ziel, id, neuZeichnen) {
   /** Eine Änderung an der Leistung (eine Speicherung, mit Rückgängig). */
   const speichern = (fn, text, danach = alles) =>
     notenAendern((d) => {
-      m.pruefeBeschreibbar(d, k.schuljahr);
+      m.pruefeKursBeschreibbar(d, k);
       fn(d.leistungen.find((x) => x.id === id), d);
     }, text, danach);
 
@@ -379,7 +379,7 @@ function korrekturSeite(ziel, id, neuZeichnen) {
       try {
         await tresor.sicherungspunktAnlegen("Vor dem Löschen einer Korrektur");
         await tresor.aendern((d) => {
-          m.pruefeBeschreibbar(d, k.schuljahr);
+          m.pruefeKursBeschreibbar(d, k);
           const l = d.leistungen.find((x) => x.id === id);
           delete l.korrektur;
           for (const e of Object.values(l.eintraege || {})) {
@@ -764,7 +764,7 @@ export function aufgabenPopup(id, danach) {
     try {
       if (neuRechnen) await tresor.sicherungspunktAnlegen("Vor dem Neuberechnen einer Korrektur");
       await notenAendern((d) => {
-        m.pruefeBeschreibbar(d, k.schuljahr);
+        m.pruefeKursBeschreibbar(d, k);
         const x = d.leistungen.find((y) => y.id === id);
         x.korrektur = { ...x.korrektur, aufgabenAn: true, aufgaben: entwurf.aufgaben.filter((a) => Number(a.max) > 0).map((a, i) => ({ ...a, name: a.name.trim() || String(i + 1) })), schluessel: entwurf.schluessel, tendenzen: !sekII && !!entwurf.tendenzen };
         // Berechnete Noten aktualisieren; Noten ändern sich nur, wenn du „Neu berechnen“ bestätigt hast

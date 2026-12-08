@@ -36,7 +36,7 @@ export function zeigeSitzplanEditor(ziel, { params }) {
     anhaengen(ziel, ueberschrift("Sitzplan", "Nicht gefunden"), h("div", { class: "karte" }, h("p", {}, "Diesen Kurs gibt es nicht mehr.")));
     return;
   }
-  const lesen = m.schuljahr(z, kurs.schuljahr).archiviert;
+  const lesen = m.kursNurLesen(z, kurs);
   const start = sitzplanFuer(kurs.id, { raum: raumParam || null });
   document.title = `Sitzplan ${kurs.name} · Noten-App`;
 

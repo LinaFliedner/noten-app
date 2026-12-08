@@ -70,6 +70,18 @@ export function zeigeKurse(ziel, { neuZeichnen, param, params }) {
   const z = tresor.daten();
   const lesen = nurLesen();
   const kurse = m.kurseSortiert(m.kurseImJahr(z, sj.id));
+  const archiviert = m.kurseSortiert(m.kurseImJahr(z, sj.id, { mitArchiv: true }).filter((k) => k.archiviert));
+  // Einzeln archivierte Kurse (Auftrag 14, Nachtrag): unten, nur lesen
+  const archivTeil = () =>
+    archiviert.length
+      ? h(
+          "details",
+          { class: "karte kurs-archiv" },
+          h("summary", {}, `Archivierte Kurse (${archiviert.length})`),
+          h("p", { class: "klein leise" }, "Nur lesen. Noten, Listen und Sitzpläne bleiben erhalten. Zurückholen: Kurs öffnen → Einstellungen → „Wieder aktivieren“."),
+          h("ul", { class: "liste" }, archiviert.map((k) => h("li", {}, h("a", { href: `#/kurse/${k.id}`, class: "textlink" }, h("span", { class: `kurs-punkt kf-${k.farbe}`, "aria-hidden": "true" }), k.name), h("span", { class: "wert klein leise" }, `${k.kursart} · Jahrgang ${k.jahrgang}`))))
+        )
+      : null;
 
   anhaengen(ziel, 
     h(
@@ -87,7 +99,8 @@ export function zeigeKurse(ziel, { neuZeichnen, param, params }) {
         { class: "karte" },
         h("p", {}, lesen ? "In diesem Schuljahr gab es keine Kurse." : "Du hast in diesem Schuljahr noch keine Kurse angelegt."),
         lesen ? null : h("p", { class: "klein leise" }, "Tippe oben auf „Kurs“. Kurse aus dem Vorjahr kannst du dort übernehmen.")
-      )
+      ),
+      archivTeil()
     );
     return;
   }
@@ -119,6 +132,7 @@ export function zeigeKurse(ziel, { neuZeichnen, param, params }) {
       )
     );
   }
+  anhaengen(ziel, archivTeil());
 }
 
 // =====================================================================
@@ -151,7 +165,7 @@ function kursSeite(ziel, id, neuZeichnen, reiter = "schueler") {
     return;
   }
   const sj = m.schuljahr(z, k.schuljahr);
-  const lesen = sj.archiviert;
+  const lesen = m.kursNurLesen(z, k);
   const sekII = m.istSekII(k);
   const zeiten = unterrichtszeiten(z, k, heuteIso());
   document.title = `${k.name} · Noten-App`;
@@ -173,7 +187,10 @@ function kursSeite(ziel, id, neuZeichnen, reiter = "schueler") {
       knopf: lesen ? null : { text: "Schnellbewertung", symbolName: "schnellbewertung", onclick: () => schnellbewertungOeffnen(k) },
       bearbeiten: () => (location.hash = `#/kurse/${k.id}/einstellungen`),
       bearbeitenText: "Kurs bearbeiten",
-    })
+    }),
+    k.archiviert && !sj.archiviert
+      ? hinweis(h("span", {}, "Dieser Kurs ist archiviert – nur lesen. ", h("a", { href: `#/kurse/${k.id}/einstellungen`, class: "textlink" }, "Wieder aktivieren")), { art: "hinweis-butter" })
+      : null
   );
 
   // Reiter: Schüler · Noten (Tracker | Tabelle) · Beobachtungen · Korrekturen · Listen · Sitzplan (bestehende Ansichten, eingebettet)
@@ -386,17 +403,72 @@ function kursEinstellungen(ziel, k, sj, lesen, neuZeichnen) {
           });
         }, { gesperrt: lesen, hilfe: "Aus: Stunden dieses Kurses erscheinen nicht in der Erinnerung." })
       ),
-      lesen
+      sj.archiviert
         ? null
-        : h(
-            "section",
-            { class: "karte" },
-            ueberschrift("Kurs", "Löschen", "h2"),
-            h("p", { class: "klein leise" }, "Kurse werden zusammen mit dem Schuljahr archiviert (Schuljahre und Ferien). Löschen entfernt den Kurs mit allen Noten, Listen und Sitzplänen – vorher siehst du eine Vorschau."),
-            h("div", { class: "aktionen" }, textlink("Kurs löschen …", () => kursLoeschenPopup(k, { danach: () => (location.hash = "#/start") }), { symbolName: "loeschen", pfeil: false, klasse: "textlink-warnung" }))
-          )
+        : k.archiviert
+          ? h(
+              "section",
+              { class: "karte" },
+              ueberschrift("Kurs", "Archiviert", "h2"),
+              h("p", { class: "klein leise" }, "Dieser Kurs ist archiviert: nur lesen, nicht im Stundenplan, nicht in der Schnellbewertung und nicht in der Erinnerung. Es ist nichts verloren gegangen."),
+              h("div", { class: "aktionen" }, knopfHaupt("Wieder aktivieren", () => archivSetzen(k, false), { symbolName: "archiv" }))
+            )
+          : h(
+              "section",
+              { class: "karte" },
+              ueberschrift("Kurs", "Archivieren oder löschen", "h2"),
+              h("p", { class: "klein leise" }, "Archivieren nimmt den Kurs aus Menü, Stundenplan, Schnellbewertung und Erinnerung. Noten, Listen und Sitzpläne bleiben lesbar, und du kannst ihn jederzeit wieder aktivieren. Löschen entfernt den Kurs mit allen Noten, Listen und Sitzplänen – vorher siehst du eine Vorschau."),
+              h(
+                "div",
+                { class: "aktionen" },
+                textlink("Kurs archivieren …", () => archivPopup(k), { symbolName: "archiv", pfeil: false }),
+                textlink("Kurs löschen …", () => kursLoeschenPopup(k, { danach: () => (location.hash = "#/start") }), { symbolName: "loeschen", pfeil: false, klasse: "textlink-warnung" })
+              )
+            )
     )
   );
+}
+
+/** „Kurs archivieren?“ mit kurzer Erklärung (Auftrag 14, Nachtrag). */
+function archivPopup(k) {
+  const popup = oeffnePopup({ kicker: k.name, titel: "Kurs archivieren?" });
+  anhaengen(
+    popup.koerper,
+    h(
+      "ul",
+      { class: "liste" },
+      h("li", {}, h("span", {}, "Kurse-Menü, Stundenplan, Schnellbewertung, Erinnerung"), h("span", { class: "wert" }, "nicht mehr sichtbar")),
+      h("li", {}, h("span", {}, "Noten, Listen, Sitzpläne, Beobachtungen"), h("span", { class: "wert" }, "bleiben erhalten, nur lesen")),
+      h("li", {}, h("span", {}, "Zurückholen"), h("span", { class: "wert" }, "jederzeit: Einstellungen → Wieder aktivieren"))
+    ),
+    h("p", { class: "klein leise" }, "Vorher legt die App einen Sicherungspunkt an."),
+    h(
+      "div",
+      { class: "aktionen" },
+      knopfHaupt("Archivieren", async () => {
+        popup.schliessen();
+        await archivSetzen(k, true);
+      }, { symbolName: "archiv" }),
+      textlink("Abbrechen", () => popup.schliessen(), { pfeil: false, klasse: "textlink-leise" })
+    )
+  );
+}
+
+async function archivSetzen(k, an) {
+  try {
+    await tresor.sicherungspunktAnlegen(an ? "Vor dem Archivieren eines Kurses" : "Vor dem Wiederaktivieren eines Kurses");
+    await tresor.aendern((d) => {
+      const x = d.kurse.find((y) => y.id === k.id);
+      m.pruefeBeschreibbar(d, x.schuljahr);
+      if (an) x.archiviert = true;
+      else delete x.archiviert;
+    });
+    meldung(an ? `${k.name} ist archiviert.` : `${k.name} ist wieder aktiv.`);
+  } catch (f) {
+    protokolliere("Kurs archivieren", f);
+    meldung("Das hat nicht geklappt.", { fehler: true });
+  }
+  neuZeichnenAnOrt();
 }
 
 /** Schnellbewertung für diesen Kurs: laufende bzw. letzte Stunde, sonst Auswahl. */
@@ -421,7 +493,7 @@ function standardRaumPopup(k, anker) {
     try {
       await tresor.aendern((d) => {
         const kurs = d.kurse.find((x) => x.id === k.id);
-        m.pruefeBeschreibbar(d, kurs.schuljahr);
+        m.pruefeKursBeschreibbar(d, kurs);
         kurs.standardRaum = id;
       });
     } catch (f) {

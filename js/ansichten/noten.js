@@ -75,7 +75,7 @@ function notenSeite(ziel, kursId, { eingebettet = false } = {}) {
   const z = tresor.daten();
   const kurs = m.kurs(z, kursId);
   if (!kurs) return anhaengen(ziel, ueberschrift("Noten", "Nicht gefunden"));
-  const lesen = m.schuljahr(z, kurs.schuljahr).archiviert;
+  const lesen = m.kursNurLesen(z, kurs);
   document.title = `Noten ${kurs.name} · Noten-App`;
   const bereich = h("div", { class: "noten-bereich" });
   const kopfAktionen = h("div", { class: "aktionen" });
@@ -229,7 +229,7 @@ export function notePopup(k, l, p, anker, zeichne) {
   const ein = () => ((m.kurs(tresor.daten(), k.id) && (tresor.daten().leistungen.find((x) => x.id === l.id) || {}).eintraege) || {})[p.id] || {};
   const setzen = (aenderung, text) =>
     notenAendern((d) => {
-      m.pruefeBeschreibbar(d, k.schuljahr);
+      m.pruefeKursBeschreibbar(d, k);
       const ld = d.leistungen.find((x) => x.id === l.id);
       // die EINE Schreibstelle (auch für den Korrekturtracker): Note, NB, nachschreiben
       if ("note" in aenderung && aenderung.note !== null && ld.korrektur) korr.noteSetzen(ld, p.id, aenderung.note);
@@ -356,7 +356,7 @@ function ueberschreibenLinks(e, p, teilId, t, popup, zeichne) {
           knopfHaupt("Überschreiben", () => {
             if (wert === null || wert === undefined) return meldung("Bitte eine Note wählen.");
             notenAendern((d) => {
-              m.pruefeBeschreibbar(d, e.kurs.schuljahr);
+              m.pruefeKursBeschreibbar(d, e.kurs);
               pfad(d)[teilId] = { wert, grund: grund.value.trim(), berechnet: n.wertKurz(e.sekII, t.berechnet, e.halbe) };
             }, "Note überschrieben", fertig);
           }),
@@ -370,7 +370,7 @@ function ueberschreibenLinks(e, p, teilId, t, popup, zeichne) {
     t.ueberschrieben
       ? textlink("Überschreibung entfernen", () =>
           notenAendern((d) => {
-            m.pruefeBeschreibbar(d, e.kurs.schuljahr);
+            m.pruefeKursBeschreibbar(d, e.kurs);
             delete pfad(d)[teilId];
           }, "Überschreibung entfernt", fertig), { pfeil: false, klasse: "textlink-warnung" })
       : null,
@@ -385,7 +385,7 @@ function zeugnisPopup(e, p, anker, zeichne) {
   const popup = oeffnePopup({ kicker: `Zeugnis · ${zeitraumName(e.zeitraum)}`, titel: `${p.vorname} ${p.nachname}`, anker });
   const setzen = (wert, text) =>
     notenAendern((d) => {
-      m.pruefeBeschreibbar(d, e.kurs.schuljahr);
+      m.pruefeKursBeschreibbar(d, e.kurs);
       d.zeugnis = d.zeugnis || {};
       const k = (d.zeugnis[e.kurs.id] = d.zeugnis[e.kurs.id] || {});
       const hj = (k[e.zeitraum] = k[e.zeitraum] || {});
@@ -427,7 +427,7 @@ function alleUebernehmen(e, zeichne) {
           protokolliere("Sicherungspunkt", f);
         }
         await notenAendern((d) => {
-          m.pruefeBeschreibbar(d, e.kurs.schuljahr);
+          m.pruefeKursBeschreibbar(d, e.kurs);
           d.zeugnis = d.zeugnis || {};
           const k = (d.zeugnis[e.kurs.id] = d.zeugnis[e.kurs.id] || {});
           const hj = (k[e.zeitraum] = k[e.zeitraum] || {});
@@ -539,7 +539,7 @@ export function gewichtungPopup(k, zeichne) {
         if (vorlage.bereiche.some((b) => !b.name.trim())) return meldung("Jeder Bereich braucht einen Namen.", { fehler: true });
         try {
           await tresor.aendern((d) => {
-            m.pruefeBeschreibbar(d, k.schuljahr);
+            m.pruefeKursBeschreibbar(d, k);
             d.kurse.find((x) => x.id === k.id).noten = vorlage;
           });
         } catch (f) {
@@ -597,7 +597,7 @@ export function leistungPopup(k, l, zeichne) {
       const id = l ? l.id : m.neueId();
       try {
         await tresor.aendern((d) => {
-          m.pruefeBeschreibbar(d, k.schuljahr);
+          m.pruefeKursBeschreibbar(d, k);
           d.leistungen = d.leistungen || [];
           if (l) Object.assign(d.leistungen.find((x) => x.id === l.id), { bereich, titel: titel.value.trim(), datum: datum.value, gewicht: g });
           else d.leistungen.push({ id, kurs: k.id, bereich, titel: titel.value.trim(), datum: datum.value, gewicht: g, eintraege: {} });
@@ -629,7 +629,7 @@ function leistungLoeschen(k, l, zeichne) {
     try {
       await tresor.sicherungspunktAnlegen("Vor dem Löschen einer Leistung");
       await tresor.aendern((d) => {
-        m.pruefeBeschreibbar(d, k.schuljahr);
+        m.pruefeKursBeschreibbar(d, k);
         d.leistungen = d.leistungen.filter((x) => x.id !== l.id);
       });
     } catch (f) {
@@ -654,7 +654,7 @@ export function zeigeSchnelleingabe(ziel, { param }) {
   if (!l0) return anhaengen(ziel, ueberschrift("Leistung", "Nicht gefunden"), h("div", { class: "karte" }, h("p", {}, "Diese Leistung gibt es nicht mehr.")));
   const k = m.kurs(z, l0.kurs);
   const sekII = m.istSekII(k);
-  const lesen = m.schuljahr(z, k.schuljahr).archiviert;
+  const lesen = m.kursNurLesen(z, k);
   const bereichName = l0.bereich === "schriftlich" ? (sekII ? "Klausur" : "Klassenarbeit") : (k.noten.bereiche.find((b) => b.id === l0.bereich) || {}).name || "Leistung";
   const status = h("p", { class: "sb-status" });
   const liste = h("ul", { class: "sb-liste ne-liste" });
@@ -705,7 +705,7 @@ export function zeigeSchnelleingabe(ziel, { param }) {
 
     const speichern = (p, aenderung, text) =>
       notenAendern((d) => {
-        m.pruefeBeschreibbar(d, k.schuljahr);
+        m.pruefeKursBeschreibbar(d, k);
         const ld = d.leistungen.find((x) => x.id === l.id);
         if ("note" in aenderung && aenderung.note !== null && ld.korrektur) korr.noteSetzen(ld, p.id, aenderung.note);
         else n.eintragSetzen(ld, p.id, aenderung);

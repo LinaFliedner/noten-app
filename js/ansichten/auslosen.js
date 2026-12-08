@@ -167,32 +167,39 @@ function gluecksrad(k, lesen, neu) {
   const schonDranText = () => `Schon dran gewesen: ${(((tresor.daten().auslosen || {})[k.id] || {}).gezogen || []).filter((id) => alle.some((p) => p.id === id)).length} / ${alle.length}`;
   const zaehler = h("span", { class: "klein" }, schonDranText());
 
-  const vollbildKnopf = textlink("Vollbild", () => vollbild(buehne), { symbolName: "kurse", pfeil: false, klasse: "textlink-leise" });
+  const vollbildKnopf = textlink("Vollbild", () => vollbild(buehne), { symbolName: "kurse", pfeil: false, klasse: "textlink-leise al-nur-normal" });
+  const steuerung = h(
+    "div",
+    { class: "aktionen al-steuerung" },
+    n ? knopf : null,
+    vollbildKnopf,
+    h("span", { class: "al-nur-normal" }, zaehler),
+    textlink("Alle wieder rein", async () => {
+      await tresor.aendern((d) => void (d.auslosen = { ...(d.auslosen || {}), [k.id]: { gezogen: [] } }));
+      zustand.ergebnis = null;
+      neu();
+    }, { pfeil: false, klasse: "textlink-leise al-nur-normal" })
+  );
+  const schalterTeil = h(
+    "div",
+    { class: "al-schalter al-nur-normal" },
+    schalter("Gezogene herausnehmen", zustand.herausnehmen, (an) => ((zustand.herausnehmen = an), neu())),
+    schalter("Fehlende ausschließen", zustand.fehlendeRaus, (an) => ((zustand.fehlendeRaus = an), neu()), { hilfe: fehlen.size ? `heute ${fehlen.size} mit „fehlt“` : "„fehlt“ aus der Schnellbewertung dieser Stunde" })
+  );
+  // Quer: Rad links, Ergebnis und Bedienung rechts daneben – alles ohne Scrollen sichtbar (Nachtrag zu Auftrag 14).
+  // Im Vollbild bleiben nur Rad, Ergebnis und „Drehen“ (al-nur-normal wird ausgeblendet).
   const buehne = h(
     "div",
-    { class: "al-buehne" },
-    h("h2", { class: "al-ueberschrift" }, h("mark", { class: "textmarker" }, "Who's next?")),
-    h("div", { class: "al-rad-rahmen" }, h("span", { class: "al-zeiger", "aria-hidden": "true" }), rad, nabe),
-    ergebnis,
-    bewerten
+    { class: "al-buehne al-rad-buehne" },
+    h("div", { class: "al-rad-spalte" }, h("h2", { class: "al-ueberschrift" }, h("mark", { class: "textmarker" }, "Who's next?")), h("div", { class: "al-rad-rahmen" }, h("span", { class: "al-zeiger", "aria-hidden": "true" }), rad, nabe)),
+    h("div", { class: "al-seite" }, ergebnis, bewerten, steuerung, schalterTeil)
   );
   return h(
     "section",
     { class: "karte journal al-karte" },
     n
       ? buehne
-      : h("p", { class: "liste-leer" }, alle.length ? "Alle waren schon dran (oder fehlen heute). Mit „Alle wieder rein“ geht es von vorn los." : "Noch niemand in diesem Kurs."),
-    h("div", { class: "aktionen al-steuerung" }, n ? knopf : null, vollbildKnopf, zaehler, textlink("Alle wieder rein", async () => {
-      await tresor.aendern((d) => void (d.auslosen = { ...(d.auslosen || {}), [k.id]: { gezogen: [] } }));
-      zustand.ergebnis = null;
-      neu();
-    }, { pfeil: false, klasse: "textlink-leise" })),
-    h(
-      "div",
-      { class: "al-schalter" },
-      schalter("Gezogene herausnehmen", zustand.herausnehmen, (an) => ((zustand.herausnehmen = an), neu())),
-      schalter("Fehlende ausschließen", zustand.fehlendeRaus, (an) => ((zustand.fehlendeRaus = an), neu()), { hilfe: fehlen.size ? `heute ${fehlen.size} mit „fehlt“` : "„fehlt“ aus der Schnellbewertung dieser Stunde" })
-    )
+      : [h("p", { class: "liste-leer" }, alle.length ? "Alle waren schon dran (oder fehlen heute). Mit „Alle wieder rein“ geht es von vorn los." : "Noch niemand in diesem Kurs."), steuerung, schalterTeil]
   );
 }
 

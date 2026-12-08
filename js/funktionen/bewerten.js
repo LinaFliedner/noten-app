@@ -20,8 +20,10 @@ tresor.beiSperre(() => {
 });
 
 const nurLesen = (stunde) => {
-  const sj = m.schuljahr(tresor.daten(), stunde.schuljahr);
-  return !sj || sj.archiviert;
+  const z = tresor.daten();
+  const sj = m.schuljahr(z, stunde.schuljahr);
+  const k = stunde.kurs ? m.kurs(z, stunde.kurs) : null;
+  return !sj || !!sj.archiviert || !!(k && k.archiviert);
 };
 
 /**

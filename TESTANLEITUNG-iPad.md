@@ -310,6 +310,13 @@ Beispieldateien (erfunden) liegen im Projekt unter `testdaten/`. Zum Testen auf 
 - [ ] 204. Zufallsgruppen: Anzahl oder Größe, Sitzregeln beachten, „Neu mischen“, Namen auf andere Gruppe ziehen, „Als Liste speichern“. Gruppen planen: Name antippen, dann Gruppe antippen.
 - [ ] 205. Klassenleitung → „Listen“: dieselben Listen für die ganze Klasse (ohne Noten). Alte Abhaklisten sind als „Abhaken“ übernommen (verspätet → ✓ mit Freitext).
 
+## AG. Kurs archivieren, Glücksrad ohne Scrollen (Version 0.16.1)
+
+- [ ] 206. Kurs → Einstellungen → „Kurs archivieren …“ → „Archivieren“. Der Kurs verschwindet aus dem Kurse-Menü, dem Stundenplan, der Schnellbewertung und der Erinnerung.
+- [ ] 207. Kurse-Übersicht → unten „Archivierte Kurse“ → Kurs öffnen: gelber Hinweis „nur lesen“, Noten, Listen und Sitzplan sind sichtbar, aber nicht änderbar.
+- [ ] 208. Einstellungen → „Wieder aktivieren“: Der Kurs ist wieder überall da, alle Daten unverändert.
+- [ ] 209. Auslosen auf dem iPad quer: Rad links, Ergebnis, „Drehen“ und Schalter rechts daneben – alles ohne Scrollen. Hochkant: alles untereinander, ebenfalls ohne Scrollen.
+
 ## Nach dem Test
 
 Wenn du die Test-Einrichtung löschen und mit echten Daten neu beginnen willst: App-Symbol lange drücken → „App entfernen“. Dabei werden alle Daten **dieser** App gelöscht. Den Passkey „Noten-App“ kannst du unter Einstellungen → Passwörter löschen.

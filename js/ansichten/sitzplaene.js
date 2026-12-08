@@ -176,7 +176,7 @@ function raumLoeschen(raum, neuZeichnen) {
       ? h(
           "ul",
           { class: "liste" },
-          plaene.map(({ kurs }) => h("li", {}, h("span", {}, kurs.name), h("span", { class: "wert" }, m.schuljahr(z, kurs.schuljahr).archiviert ? `${m.schuljahr(z, kurs.schuljahr).name} · Archiv, bleibt lesbar` : "aktives Schuljahr")))
+          plaene.map(({ kurs }) => h("li", {}, h("span", {}, kurs.name), h("span", { class: "wert" }, m.kursNurLesen(z, kurs) ? `${m.schuljahr(z, kurs.schuljahr).name} · Archiv, bleibt lesbar` : "aktives Schuljahr")))
         )
       : h("p", {}, "Kein Sitzplan nutzt diesen Raum."),
     imAktiven.length

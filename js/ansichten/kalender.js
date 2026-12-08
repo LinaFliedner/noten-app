@@ -305,7 +305,7 @@ function kaPopup(z, ka, anker) {
     anhaengen(popup.fuss, textlink("Zur schriftlichen Leistung", () => (popup.schliessen(), (location.hash = `#/leistung/${leistung.id}`))));
     return;
   }
-  const lesen = m.schuljahr(z, k.schuljahr).archiviert;
+  const lesen = m.kursNurLesen(z, k);
   if (lesen) return;
   anhaengen(
     popup.fuss,
@@ -313,7 +313,7 @@ function kaPopup(z, ka, anker) {
       const id = m.neueId();
       try {
         await tresor.aendern((d) => {
-          m.pruefeBeschreibbar(d, k.schuljahr);
+          m.pruefeKursBeschreibbar(d, k);
           if ((d.leistungen || []).some((l) => l.kurs === k.id && l.bereich === "schriftlich" && l.datum === ka.datum)) return;
           d.leistungen.push({ id, kurs: k.id, bereich: "schriftlich", titel: ka.titel, datum: ka.datum, gewicht: 1, eintraege: {} });
         });

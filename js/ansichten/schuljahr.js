@@ -154,7 +154,7 @@ export function zeigeSchuljahre(ziel, { neuZeichnen }) {
         h(
           "li",
           {},
-          h("span", {}, s.name, h("br"), h("span", { class: "klein leise" }, s.archiviert ? `archiviert · ${kurseImJahr(z, s.id).length} Kurse` : "aktiv")),
+          h("span", {}, s.name, h("br"), h("span", { class: "klein leise" }, s.archiviert ? `archiviert · ${kurseImJahr(z, s.id, { mitArchiv: true }).length} Kurse` : "aktiv")),
           s.archiviert
             ? h(
                 "span",

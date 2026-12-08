@@ -40,7 +40,7 @@ async function aendern(fn, text, danach) {
   }
 }
 
-const lesbar = (z, kurs) => !m.schuljahr(z, kurs.schuljahr).archiviert;
+const lesbar = (z, kurs) => !m.kursNurLesen(z, kurs);
 
 // =====================================================================
 // Übersicht der Regeln und Wünsche

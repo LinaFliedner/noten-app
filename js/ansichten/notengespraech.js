@@ -69,7 +69,7 @@ export function gespraechBereich(p, sj, { startKurs = null, gespraech = false } 
 // ---------- 1. Gesamtnote und Teilnoten ----------
 function notenKarte(z, e, p, gespraech, zeichne) {
   const r = e.personen.get(p.id);
-  const lesen = gespraech || m.schuljahr(z, e.kurs.schuljahr).archiviert;
+  const lesen = gespraech || m.kursNurLesen(z, e.kurs);
   const balken = (name, t, { unter = false } = {}) =>
     h(
       "div",

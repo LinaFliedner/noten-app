@@ -22,7 +22,7 @@ export function zeigeSitzhistorie(ziel, { param, neuZeichnen }) {
   const z = tresor.daten();
   const kurs = m.kurs(z, param);
   if (!kurs) return anhaengen(ziel, ueberschrift("Historie", "Nicht gefunden"));
-  const lesen = m.schuljahr(z, kurs.schuljahr).archiviert;
+  const lesen = m.kursNurLesen(z, kurs);
   document.title = `Sitzplan-Historie ${kurs.name} · Noten-App`;
   const neu = () => {
     const y = window.scrollY;
