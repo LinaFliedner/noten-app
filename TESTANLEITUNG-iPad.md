@@ -379,6 +379,15 @@ Beispieldateien (erfunden) liegen im Projekt unter `testdaten/`. Zum Testen auf 
 - [ ] 252. Sitzplan: Tische in hellem Holz mit Maserung, Kante und grünen Beinen; Namen gut lesbar. Raum bearbeiten → Tisch antippen → Form: rechteckig / leicht geschwungen / trapezförmig.
 - [ ] 253. Kurs → Schüler*innen → „Angaben schnell setzen“: m / w / d und E / G pro Person, sofort gespeichert. Sitzplan → Vorschlag: „Jungen und Mädchen gemischt“ und „E- und G-Kurs gemischt“; darunter „Gemischt: … von … Tischen · … ohne Angabe“.
 
+## AN. Ausfälle aus Teacher Workspace, Washi-Tape „heute“ (Version 0.20.1)
+
+- [ ] 254. Teacher Workspace einlesen: In der Vorschau steht „Termine mit Unterrichtsausfall (sperrt): …“. Steht dort 0, obwohl Wandertage eingetragen sind, setzt Teacher Workspace das Feld nicht.
+- [ ] 255. Sperrender Termin (z. B. Wandertag): Die Stunden dieses Tages sind in der Woche grau, in „Wie lief's heute?“ grau gestrichelt, lange drücken zeigt „Ausgefallen: Wandertag“. Mit Uhrzeit nur die überschneidenden Stunden, mit Kurs nur dieser Kurs.
+- [ ] 256. Lange drücken → „Doch stattgefunden“. Dieselbe Datei erneut einlesen: Die Stunde bleibt „stattgefunden“.
+- [ ] 257. Stunde mit Bewertung im Termin: bleibt bestehen; die Vorschau nennt sie („… hat schon Einträge und bleibt bestehen“).
+- [ ] 258. Woche: Nur ein schräges Washi-Tape „heute“ über dem heutigen Tag, kein gelber Textmarker; in anderen Wochen, am Wochenende und in den Ferien kein Tape. Kalender-Monat: kleines Tape hinter der Tageszahl.
+- [ ] 259. Mac: Safari → „Ablage → Zum Dock hinzufügen“: Vorschlag „Grade Garden“ mit dem Logo-Icon. Die Dock-App ist zuerst leer → „Sicherung einlesen“.
+
 ## Nach dem Test
 
 Wenn du die Test-Einrichtung löschen und mit echten Daten neu beginnen willst: App-Symbol lange drücken → „App entfernen“. Dabei werden alle Daten **dieser** App gelöscht. Den Passkey „Noten-App“ kannst du unter Einstellungen → Passwörter löschen.

@@ -11,7 +11,7 @@ import * as tresor from "../speicher/tresor.js";
 import * as eh from "../speicher/erinnerungheute.js";
 import { STERN } from "./korrekturtracker.js";
 import { langDruck } from "./journal.js";
-import { aendern } from "./bewerten.js";
+import { ausfallAktionen } from "./bewerten.js";
 import { adresseVon } from "../ansichten/schnellbewertung.js";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -131,14 +131,7 @@ export async function zeigeWieLiefsHeute({ animiere = null } = {}) {
       },
       sternSvg(zustand, ploppen)
     );
-    const menue = (anker) =>
-      s.ausfallTw
-        ? aktionsMenue(anker, k.name, [{ text: "Ausfall laut Teacher Workspace – dort änderbar", symbolName: "info", aktion: () => {} }])
-        : aktionsMenue(anker, `${k.name} · ${st.text}`, [
-            zustand === "ausgefallen"
-              ? { text: "Doch stattgefunden", symbolName: "haken", aktion: () => aendern(s, (x) => ((x.ausgefallen = false), x), `${k.name}: doch stattgefunden`, () => zeichne()) }
-              : { text: "Stunde ist ausgefallen", symbolName: "schliessen", aktion: () => aendern(s, (x) => ((x.ausgefallen = true), x), `${k.name}: ausgefallen`, () => zeichne()) },
-          ]);
+    const menue = (anker) => aktionsMenue(anker, s.ausfallTw ? `${k.name} · Ausgefallen${s.ausfallTw.grund ? `: ${s.ausfallTw.grund}` : ""}` : `${k.name} · ${st.text}`, ausfallAktionen(s, k.name, () => zeichne()));
     langDruck(knopf, () => menue(knopf));
     return h(
       "li",

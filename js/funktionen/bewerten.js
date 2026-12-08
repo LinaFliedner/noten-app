@@ -179,3 +179,19 @@ export function bewertungsPopup(stunde, person, anker, danach) {
   zeichne();
   return popup;
 }
+
+/**
+ * Menüeinträge „ausgefallen / doch stattgefunden“ für eine Stunde (Woche, Heute, „Wie lief's heute?“, Schnellbewertung).
+ * Ausfall aus Teacher Workspace ist nur voreingestellt: „Doch stattgefunden“ merkt sich die App an der Stunde
+ * (stattgefunden: true) – spätere Übernahmen überschreiben das nie. Nichts wird gelöscht.
+ */
+export function ausfallAktionen(s, name, danach = () => {}) {
+  const e = eintragVon(tresor.daten(), s);
+  if (s.ausfallTw)
+    return [{ text: "Doch stattgefunden", symbolName: "haken", aktion: () => aendern(s, (x) => ((x.stattgefunden = true), (x.ausgefallen = false), x), `${name}: doch stattgefunden`, danach) }];
+  if (e && e.ausgefallen) return [{ text: "Doch stattgefunden", symbolName: "haken", aktion: () => aendern(s, (x) => ((x.ausgefallen = false), x), `${name}: doch stattgefunden`, danach) }];
+  const liste = [{ text: "Stunde ist ausgefallen", symbolName: "schliessen", aktion: () => aendern(s, (x) => ((x.ausgefallen = true), (x.stattgefunden = false), x), `${name}: ausgefallen`, danach) }];
+  if (s.ausfallTwRoh && e && e.stattgefunden)
+    liste.push({ text: `Doch ausgefallen (Teacher Workspace${s.ausfallTwRoh.grund ? `: ${s.ausfallTwRoh.grund}` : ""})`, symbolName: "verbindung", aktion: () => aendern(s, (x) => ((x.stattgefunden = false), x), `${name}: wie in Teacher Workspace`, danach) });
+  return liste;
+}

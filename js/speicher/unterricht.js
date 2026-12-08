@@ -93,7 +93,7 @@ export function stundenAm(datum, z = tresor.daten()) {
         raumText: !raumGueltig(z, feld.raum) && feld.raumText ? feld.raumText : "",
         kennung: stundenKennung(k.id, iso, s.nr),
         tw: !!plan.tw,
-        ausfallTw: ausfall ? { grund: ausfall.grund || "" } : null,
+        ausfallTw: ausfall ? { grund: ausfall.grund || "", id: ausfall.id, quelle: ausfall.quelle } : null,
       });
     }
   }
@@ -108,8 +108,20 @@ export function stundenAm(datum, z = tresor.daten()) {
  */
 export function istAusgefallen(e, stunde = null, z = null) {
   if (e && e.ausgefallen) return true;
-  if (stunde) return !!stunde.ausfallTw;
-  return !!(z && e && tw.ausfallFuerEintrag(z, e));
+  if (stunde) return !!stunde.ausfallTw; // schon wirksam berechnet (bewertung.stundenEinesTages)
+  return !!(z && e && twAusfallGilt(e) && tw.ausfallFuerEintrag(z, e));
+}
+
+/**
+ * Gilt ein Ausfall aus Teacher Workspace für diesen Eintrag? Nein, wenn ich „Doch stattgefunden“ gewählt habe
+ * oder die Stunde schon Einträge hat (Bewertung, Zwischenstand, Beobachtung) – dann bleibt sie, nichts wird gelöscht.
+ */
+export function twAusfallGilt(e) {
+  if (!e) return true;
+  if (e.stattgefunden) return false;
+  const eintraege = e.eintraege && Object.keys(e.eintraege).length;
+  const beob = e.beobachtungen && Object.keys(e.beobachtungen).length;
+  return !(eintraege || beob || e.abgeschlossen || e.keineBewertung);
 }
 
 /** Raum-id, wenn es den Raum gibt (nicht gelöscht), sonst null. */

@@ -17,6 +17,7 @@ import * as aufgaben from "../speicher/aufgaben.js";
 import { standardNoten } from "../speicher/format.js";
 import { ausgeben } from "../funktionen/wochensicherung.js";
 import { twZeichen } from "../funktionen/twzeichen.js";
+import { ausfallVorschau } from "../speicher/twausfaelle.js";
 
 const fWochentag = new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "numeric", month: "numeric" });
 const fTag = new Intl.DateTimeFormat("de-DE", { day: "numeric", month: "numeric" });
@@ -159,6 +160,12 @@ export function uebernahmeStarten({ danach = () => {} } = {}) {
   function vorschauZeigen(datei, sj, zuordnung) {
     const z = tresor.daten();
     const v = tw.vorschau(z, sj, datei, zuordnung);
+    let av = null;
+    try {
+      av = ausfallVorschau(z, sj.id, datei, { zuordnung });
+    } catch (f) {
+      protokolliere("Ausfall-Vorschau", f);
+    }
     const anlegen = new Set();
     let aelterOk = !v.aelter;
     const knopf = knopfHaupt(v.nichtsZuTun ? "Fertig" : "Übernehmen", () => uebernehmen(datei, sj, zuordnung, [...anlegen], v), { symbolName: "haken" });
@@ -190,6 +197,7 @@ export function uebernahmeStarten({ danach = () => {} } = {}) {
           )
         : null,
       h("p", { class: "tw-summe" }, `Neu: ${s.neu} · Geändert: ${s.geaendert} · Gelöscht: ${s.geloescht} · Unverändert: ${s.unveraendert}`),
+      ausfallZeilen(av),
       h("p", { class: "klein leise" }, `Datei vom ${zeitpunktText(datei.erstellt)} · Schuljahr ${datei.schuljahr.name || sj.name}`),
       v.nichtsZuTun && !neuAnzahl ? hinweis("Alles ist schon aktuell. Es ändert sich nichts.") : null,
       v.raster.neu.length
@@ -493,4 +501,27 @@ export function doppelteAufraeumen(danach = () => {}) {
   }, { symbolName: "loeschen" });
   knopf.classList.add("knopf-warnung");
   anhaengen(popup.fuss, knopf, textlink("Abbrechen", () => popup.schliessen(), { pfeil: false, klasse: "textlink-leise" }));
+}
+
+/** Vorschau-Zeilen zu Ausfällen (Nachtrag „Ausfälle übernehmen“): neue Ausfälle, aufgehobene, Stunden mit Einträgen. */
+function ausfallZeilen(av) {
+  if (!av) return null;
+  const n = av.neu.length;
+  return h(
+    "div",
+    { class: "tw-ausfaelle" },
+    h("p", { class: "klein leise" }, `Termine mit Unterrichtsausfall (sperrt): ${av.sperrend}`),
+    n
+      ? h(
+          "details",
+          {},
+          h("summary", {}, `Ausfälle: ${n === 1 ? "1 Stunde" : `${n} Stunden`} – ${av.gruppen.map((g) => g.text).join(", ")}`),
+          h("ul", { class: "liste" }, av.neu.map((x) => h("li", {}, h("span", {}, x.text), h("span", { class: "wert klein leise" }, x.grund || ""))))
+        )
+      : null,
+    av.aufgehoben.length ? h("p", { class: "klein" }, `Wieder normal: ${av.aufgehoben.length === 1 ? "1 Stunde" : `${av.aufgehoben.length} Stunden`} (${av.aufgehoben.map((x) => x.text).join("; ")})`) : null,
+    av.bleibt.length
+      ? hinweis(`${av.bleibt.length === 1 ? "1 Stunde hat" : `${av.bleibt.length} Stunden haben`} schon Einträge und ${av.bleibt.length === 1 ? "bleibt" : "bleiben"} bestehen: ${av.bleibt.map((x) => x.text).join("; ")}. Ausfall bei Bedarf selbst setzen (lange drücken).`, { art: "hinweis-butter" })
+      : null
+  );
 }

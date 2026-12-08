@@ -433,7 +433,8 @@ export async function zeigeEinstellungen(ziel, { neuZeichnen, param }) {
       h("li", {}, "In Safari linafliedner.github.io/noten-app öffnen → Teilen → „Zum Home-Bildschirm“."),
       h("li", {}, "Die neue App öffnen → „Sicherung einlesen“ → die Datei per AirDrop zurückschicken und auswählen → mit dem Code dieser Sicherung öffnen.")
     ),
-    h("p", { class: "klein leise" }, "Die App löscht dabei selbst nie etwas. Adresse und Speicher bleiben gleich – nur Name und Bild sind neu.")
+    h("p", { class: "klein leise" }, "Die App löscht dabei selbst nie etwas. Adresse und Speicher bleiben gleich – nur Name und Bild sind neu."),
+    h("p", { class: "klein" }, h("strong", {}, "Mac-Dock: "), "In Safari „Ablage → Zum Dock hinzufügen“ – der Name lautet schon „Grade Garden“. Die Dock-App hat einen eigenen Speicher und ist zuerst leer: Dort „Sicherung einlesen“ wählen und die übertragene Datei öffnen. Eine schon vorhandene Dock-App erst entfernen, nachdem du gesichert hast – auch auf dem Mac kann das Entfernen ihre Daten löschen.")
   );
 
   anhaengen(ziel, h("div", { class: "raster" }, sicherheit, sicherung), h("div", { class: "raster" }, sicherungspunkte, speicher), h("div", { class: "raster" }, datenschutz, notenKarte(neuZeichnen)), h("div", { class: "raster" }, vorlagenKarte(neuZeichnen), wordKarte(neuZeichnen)), h("div", { class: "raster" }, ueber));

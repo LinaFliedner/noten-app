@@ -21,7 +21,7 @@ import { twZeichen } from "../funktionen/twzeichen.js";
 import { tagesZellen } from "../funktionen/wochenraster.js";
 import { adresseVon } from "./schnellbewertung.js";
 import { uebernahmeStarten, zuletztText } from "./teacherworkspace.js";
-import { twAusfallHinweis } from "./start.js";
+import { twAusfallHinweis, washiHeute, istHeuteMarke } from "./start.js";
 import { neuZeichnenAnOrt } from "../kern/seite.js";
 
 const TAGE_LANG = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
@@ -215,7 +215,7 @@ function monat(z, bezug, heute, alleTermine) {
         h(
           "button",
           { type: "button", class: "kal-tagnr", "aria-label": `${datumLang(iso)} – Woche ansehen`, onclick: () => (location.hash = `#/kalender/woche/${iso}`) },
-          iso === heute ? h("mark", { class: "textmarker heute" }, String(d.getDate())) : String(d.getDate())
+          istHeuteMarke(z, iso, heute) ? [washiHeute({ klein: true }), h("span", { class: "kal-tageszahl" }, String(d.getDate()))] : String(d.getDate())
         ),
         freiName ? h("button", { type: "button", class: "kal-frei-name", onclick: (ev) => freiPopup(e.frei, iso, ev.currentTarget) }, freiName, e.frei.tw ? twZeichen("tw-mini") : null) : null,
         e.klassenarbeiten.map((ka) => kaZeile(z, ka)),
@@ -238,7 +238,7 @@ function woche(z, bezug, heute, alleTermine) {
   tage.forEach((iso, i) => {
     const spalte = i + 2;
     const e = eintraegeAm(z, iso, alleTermine);
-    zellen.push(h("span", { class: "sw-tag", style: `grid-row:1;grid-column:${spalte}` }, iso === heute ? h("mark", { class: "textmarker heute" }, WOCHENTAGE[i]) : WOCHENTAGE[i], h("small", {}, ` ${m.tagMonat(iso)}`)));
+    zellen.push(h("span", { class: "sw-tag", style: `grid-row:1;grid-column:${spalte}` }, istHeuteMarke(z, iso, heute) ? washiHeute() : null, WOCHENTAGE[i], h("small", {}, ` ${m.tagMonat(iso)}`)));
     // Ganztägiges und Termine oben
     zellen.push(
       h(
@@ -274,7 +274,7 @@ function woche(z, bezug, heute, alleTermine) {
             class: `sw-stunde kf-${k.farbe}` + (aus ? " ausgefallen" : ""),
             href: s.ausfallTw ? null : iso <= heute ? adresseVon(s) : `#/kurse/${k.id}`,
             type: s.ausfallTw ? "button" : null,
-            onclick: s.ausfallTw ? (ev) => twAusfallHinweis(ev.currentTarget, k.name, s.ausfallTw) : null,
+            onclick: s.ausfallTw ? (ev) => twAusfallHinweis(ev.currentTarget, k.name, s.ausfallTw, s) : null,
             title: `${k.name} · ${s.von}–${s.bis}${aus ? " · ausgefallen" : ""}`,
           },
           h("span", { class: "sw-name" }, ka ? h("span", { class: "ka-stern" }, "★ ") : null, k.name),

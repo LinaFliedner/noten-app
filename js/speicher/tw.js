@@ -139,11 +139,34 @@ export function twPlanAm(z, sj, iso) {
 }
 
 /** Ausfall aus Teacher Workspace für eine Stunde (Kurs der Noten-App, Datum, Stundennummer) oder null. */
+/**
+ * Fällt diese Stunde laut Teacher Workspace aus? → { grund, id, quelle: "ausfall" | "termin" } oder null.
+ * Quellen (Nachtrag „Ausfälle übernehmen“):
+ *   1. Einträge in `ausfaelle` (genau die genannten Stunden des Kurses; ohne Stunden = alle des Tages)
+ *   2. Termine mit `sperrt: true`: ganztägig = alle Stunden (mehrtägig: jeder Tag zwischen datum und ende),
+ *      mit Uhrzeit = Stunden, deren Zeit sich mit von–bis überschneidet, mit `stunden` = genau diese;
+ *      `kursId` = nur dieser Kurs, ohne = alle Kurse. Grund = Termintitel.
+ * Wird immer aus der zuletzt übernommenen Datei berechnet (keine Kopie) – Verschieben/Löschen zieht so von selbst nach.
+ * Ob die Stunde dann wirklich als ausgefallen gilt (Einträge, „Doch stattgefunden“), entscheidet bewertung/unterricht.
+ */
 export function ausfallAm(z, kursId, iso, nr) {
   const sj = m.schuljahrAm(z, iso);
   const j = sj && jahr(z, sj.id);
   if (!j) return null;
-  return werte(j.ausfaelle).find((a) => a.datum === iso && kursVonTw(z, a.kursId) === kursId && (!(a.stunden || []).length || a.stunden.includes(nr))) || null;
+  const a = werte(j.ausfaelle).find((x) => x.datum === iso && kursVonTw(z, x.kursId) === kursId && (!(x.stunden || []).length || x.stunden.includes(nr)));
+  if (a) return { grund: a.grund || "", id: a.id, quelle: "ausfall" };
+  const zeit = (sj.stundenraster || []).find((s) => s.nr === nr);
+  const t = werte(j.termine).find((x) => {
+    if (!x.sperrt || !(x.datum <= iso && iso <= (x.ende || x.datum))) return false;
+    if (x.kursId && kursVonTw(z, x.kursId) !== kursId) return false;
+    if ((x.stunden || []).length) return x.stunden.includes(nr);
+    if (x.ganztaegig || !x.von || !x.bis) return true;
+    // Uhrzeit: nur am ersten/letzten Tag eingeschränkt, dazwischen ganztägig
+    const von = iso === x.datum ? x.von : "00:00";
+    const bis = iso === (x.ende || x.datum) ? x.bis : "23:59";
+    return !!zeit && zeit.von < bis && von < zeit.bis;
+  });
+  return t ? { grund: t.titel || "", id: t.id, quelle: "termin" } : null;
 }
 
 /** Ausfall für einen Unterrichtseintrag (kurs, datum, stunden[]) – gilt, wenn eine seiner Stunden ausfällt. */
@@ -219,6 +242,7 @@ const SAEUBERN = {
           bis: ZEIT.test(t.bis || "") ? t.bis : "",
           kursId: t.kursId ? text(t.kursId, 120) : null,
           sperrt: !!t.sperrt,
+          stunden: zahlen(t.stunden),
         }
       : null,
   ausfaelle: (a) => (istDatum(a.datum) && a.kursId ? { id: idVon(a), kursId: text(a.kursId, 120), datum: a.datum, stunden: zahlen(a.stunden), grund: text(a.grund) } : null),

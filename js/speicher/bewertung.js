@@ -9,7 +9,7 @@
 // Leer = nicht bewertet (nie schlecht). Leistung, Anwesenheit und Material sind getrennt.
 // ===================================================================
 import * as m from "./modell.js";
-import { stundenAm, bloecke, stundenKennung, istAusgefallen } from "./unterricht.js";
+import { stundenAm, bloecke, stundenKennung, istAusgefallen, twAusfallGilt } from "./unterricht.js";
 import * as tw from "./tw.js";
 
 // Fünf Stufen mit festem Notenwert. Gespeichert wird nur der Schlüssel ("1" … "5").
@@ -90,10 +90,11 @@ function ausEintrag(z, kennung, e) {
     raum: k ? k.standardRaum : null,
     zusaetzlich: !!e.zusaetzlich,
     schuljahr: k ? k.schuljahr : null,
-    ausfallTw: ausfallTwVon(tw.ausfallFuerEintrag(z, e)),
+    ausfallTwRoh: ausfallTwVon(tw.ausfallFuerEintrag(z, e)),
+    ausfallTw: twAusfallGilt(e) ? ausfallTwVon(tw.ausfallFuerEintrag(z, e)) : null,
   };
 }
-const ausfallTwVon = (a) => (a ? { grund: a.grund || "" } : null);
+const ausfallTwVon = (a) => (a ? { grund: a.grund || "", id: a.id, quelle: a.quelle } : null);
 
 // Schnellzugriff: gespeicherte Einträge nach Datum (pro Datenstand einmal berechnet)
 const datumsIndex = new WeakMap();
@@ -130,10 +131,12 @@ export function stundenEinesTages(z, datum) {
       zusaetzlich: false,
       schuljahr: k.schuljahr,
       tw: !!block[0].tw,
-      // Ausfall aus Teacher Workspace: gilt für den Block, wenn eine seiner Stunden ausfällt
-      ausfallTw: (block.find((s) => s.ausfallTw) || {}).ausfallTw || null,
+      // Ausfall aus Teacher Workspace: gilt für den Block, wenn eine seiner Stunden ausfällt –
+      // außer „Doch stattgefunden“ oder die Stunde hat schon Einträge (ausfallTwRoh bleibt für Vorschau/Menü)
+      ausfallTwRoh: (block.find((s) => s.ausfallTw) || {}).ausfallTw || null,
     };
   });
+  for (const s of liste) s.ausfallTw = s.ausfallTwRoh && twAusfallGilt(eintragVon(z, s)) ? s.ausfallTwRoh : null;
   // Gespeicherte Einträge dieses Tages, die nicht (mehr) im Stundenplan stehen
   const bekannt = new Set(liste.map((s) => s.kennung));
   for (const [kennung, e] of nachDatum(z).get(iso) || []) if (!bekannt.has(kennung) && m.kurs(z, e.kurs)) liste.push(ausEintrag(z, kennung, e));
@@ -227,13 +230,14 @@ export function aufraeumen(e) {
   if (!e.ausgefallen) delete e.ausgefallen;
   if (!e.keineBewertung) delete e.keineBewertung;
   if (!e.abgeschlossen) delete e.abgeschlossen;
+  if (!e.stattgefunden) delete e.stattgefunden;
   if (!e.zusaetzlich) delete e.zusaetzlich;
   // Beobachtungen (eigenes Fach, keine Leistung): leere Listen entfernen
   if (e.beobachtungen) {
     for (const [pid, liste] of Object.entries(e.beobachtungen)) if (!liste || !liste.length) delete e.beobachtungen[pid];
     if (!Object.keys(e.beobachtungen).length) delete e.beobachtungen;
   }
-  return Object.keys(e.eintraege).length || e.ausgefallen || e.keineBewertung || e.abgeschlossen || e.beobachtungen ? e : null;
+  return Object.keys(e.eintraege).length || e.ausgefallen || e.keineBewertung || e.abgeschlossen || e.stattgefunden || e.beobachtungen ? e : null;
 }
 
 /** Ein Tipp: Änderung an einer Person. art: "leistung" | "fehlt" | "material". */

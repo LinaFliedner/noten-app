@@ -6,7 +6,7 @@ import { h, ueberschrift, textlink, knopfHaupt, anhaengen, ersetze } from "../ke
 import { symbol } from "../kern/symbole.js";
 import { oeffnePopup, aktionsMenue } from "../kern/popup.js";
 import * as bw from "../speicher/bewertung.js";
-import { aendern } from "../funktionen/bewerten.js";
+import { aendern, ausfallAktionen } from "../funktionen/bewerten.js";
 import { adresseVon } from "./schnellbewertung.js";
 import { zeigeWieLiefsHeute } from "../funktionen/wieliefsheute.js";
 import * as sz from "../speicher/startzaehler.js";
@@ -87,13 +87,11 @@ function klassenarbeit(z, s, k) {
 function stundenMenue(anker, s, k, { keineBewertung = false } = {}) {
   const z = tresor.daten();
   const e = bw.eintragVon(z, s);
-  const titel = `${k.name} · ${s.von}–${s.bis}`;
-  if (s.ausfallTw) return twAusfallHinweis(anker, titel, s.ausfallTw);
-  const aus = !!(e && e.ausgefallen);
+  // Grund im Titel: „Ausgefallen: Wandertag“ (Ausfall aus Teacher Workspace ist nur voreingestellt)
+  const titel = s.ausfallTw ? `${k.name} · Ausgefallen${s.ausfallTw.grund ? `: ${s.ausfallTw.grund}` : ""}` : `${k.name} · ${s.von}–${s.bis}`;
+  const aus = !!(e && e.ausgefallen) || !!s.ausfallTw;
   aktionsMenue(anker, titel, [
-    m.kursNurLesen(z, k) ? null : aus
-      ? { text: "Doch nicht ausgefallen", symbolName: "haken", aktion: () => aendern(s, (x) => ((x.ausgefallen = false), x), `${k.name}: nicht ausgefallen`, neuZeichnenAnOrt) }
-      : { text: "Ausgefallen", symbolName: "schliessen", aktion: () => aendern(s, (x) => ((x.ausgefallen = true), x), `${k.name}: ausgefallen`, neuZeichnenAnOrt) },
+    ...(m.kursNurLesen(z, k) ? [] : ausfallAktionen(s, k.name, neuZeichnenAnOrt)),
     keineBewertung && !aus && !m.kursNurLesen(z, k)
       ? e && e.keineBewertung
         ? { text: "Doch bewerten", symbolName: "schnellbewertung", aktion: () => aendern(s, (x) => ((x.keineBewertung = false), x), `${k.name}: wird bewertet`, neuZeichnenAnOrt) }
@@ -101,6 +99,14 @@ function stundenMenue(anker, s, k, { keineBewertung = false } = {}) {
       : null,
     { text: "Zur Kursseite", symbolName: "kurse", aktion: () => (location.hash = `#/kurse/${k.id}`) },
   ]);
+}
+
+/** Washi-Tape „heute“ (Nachtrag): nur heute, nur an Schultagen (nicht in Ferien/an freien Tagen). */
+export const washiHeute = ({ klein = false } = {}) => h("span", { class: "washi-heute" + (klein ? " washi-klein" : ""), "aria-label": "heute" }, klein ? null : "heute");
+export function istHeuteMarke(z, iso, heuteIso) {
+  if (iso !== heuteIso) return false;
+  const t = stundenAm(iso, z);
+  return t.art !== "ferien" && t.art !== "frei" && t.art !== "wochenende" && t.art !== "ausserhalb";
 }
 
 // =====================================================================
@@ -123,7 +129,7 @@ function zeichneWoche(karte) {
   // Kopf: Tagesnamen (heute mit gelbem Textmarker)
   zellen.push(h("span", { class: "sw-ecke", style: "grid-row:1;grid-column:1" }));
   tage.forEach((iso, i) =>
-    zellen.push(h("span", { class: "sw-tag", style: `grid-row:1;grid-column:${i + 2}` }, iso === heuteIso ? h("mark", { class: "textmarker heute" }, WOCHENTAGE[i]) : WOCHENTAGE[i], h("small", {}, ` ${m.tagMonat(iso)}`)))
+    zellen.push(h("span", { class: "sw-tag", style: `grid-row:1;grid-column:${i + 2}` }, istHeuteMarke(z, iso, heuteIso) ? washiHeute() : null, WOCHENTAGE[i], h("small", {}, ` ${m.tagMonat(iso)}`)))
   );
   zeilen.forEach((nr, k) => zellen.push(h("span", { class: "sw-nr", style: `grid-row:${k + 2};grid-column:1` }, String(nr))));
   tage.forEach((iso, i) => {
@@ -250,12 +256,14 @@ function zeichneHeute(karte) {
 }
 
 /** Ausfall aus Teacher Workspace: nur Hinweis, in der Noten-App nicht zurücknehmbar. */
-export function twAusfallHinweis(anker, titel, ausfall) {
+export function twAusfallHinweis(anker, titel, ausfall, stunde = null) {
   const popup = oeffnePopup({ kicker: "Ausfall", titel, anker });
   anhaengen(
     popup.koerper,
-    h("p", {}, "Diese Stunde fällt laut Teacher Workspace aus", ausfall && ausfall.grund ? `: ${ausfall.grund}` : "", ". ", twZeichen()),
-    h("p", { class: "klein leise" }, "Das kannst du nur in Teacher Workspace ändern. Danach die Daten neu übernehmen.")
+    h("p", {}, `Ausgefallen${ausfall && ausfall.grund ? `: ${ausfall.grund}` : ""} – voreingestellt aus Teacher Workspace `, twZeichen()),
+    stunde
+      ? h("div", { class: "aktionen" }, textlink("Doch stattgefunden", () => (popup.schliessen(), aendern(stunde, (x) => ((x.stattgefunden = true), (x.ausgefallen = false), x), "Doch stattgefunden", neuZeichnenAnOrt)), { symbolName: "haken", pfeil: false }))
+      : h("p", { class: "klein leise" }, "Lange auf die Stunde drücken → „Doch stattgefunden“.")
   );
 }
 

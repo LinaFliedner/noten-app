@@ -41,7 +41,7 @@
 // Ab Version 4:
 // einstellungen.erinnerungBewerten  { an: true, tage: 7 } – ab 19: { an: true, zeitraum: "heute" | "heute-gestern" } („Wie lief's heute?“)
 // unterricht         { <Schuljahr-id>: { <Kennung Kurs|Datum|erste Stunde>: {
-//                        kurs, datum, stunden: [3, 4], zusaetzlich, ausgefallen, keineBewertung, abgeschlossen (ab 17),
+//                        kurs, datum, stunden: [3, 4], zusaetzlich, ausgefallen, keineBewertung, abgeschlossen (ab 17), stattgefunden (ab 21),
 //                        eintraege: { <Person-id>: { leistung: "++"|"+"|"o"|"-"|"--", anwesenheit: "e"|"u"|"v", minuten, material } }
 //                    } } }
 //                      Leere Felder fehlen einfach (leer = nicht bewertet, nie schlecht).
@@ -180,7 +180,7 @@ function ausAbhaklisteAlt(alt) {
 /** Bereich „EVA / OLZ / Hausaufgaben“ der sonstigen Mitarbeit (Auftrag 14). */
 export const EVA_BEREICH = (prozent = 0) => ({ id: "eva", name: "EVA / OLZ / Hausaufgaben", prozent, art: "eva", ausgeblendet: false });
 
-export const FORMAT_VERSION = 20;
+export const FORMAT_VERSION = 21;
 export const STANDARD_SMILEY_PUNKTE = { "1": 14, "2": 11, "3": 8, "4": 5, "5": 2 };
 
 export class FormatFehler extends Error {
@@ -392,6 +392,9 @@ const UMWANDLUNGEN = {
   // Version 19 → 20 (Auftrag 16): eigene Termine (nur Art „Noteneintragung“), Tischformen im Raum (Standard „rechteckig“),
   // Word-Einstellungen. Nichts Vorhandenes wird verändert.
   19: (z) => ({ ...z, formatVersion: 20, eigeneTermine: z.eigeneTermine || [] }),
+  // Version 20 → 21: Ausfälle aus Teacher Workspace (sperrende Termine) sind nur voreingestellt; neu am Unterrichtseintrag
+  // „stattgefunden: true“ = meine Entscheidung „Doch stattgefunden“ (wird von Übernahmen nie überschrieben). Nichts zu ändern.
+  20: (z) => ({ ...z, formatVersion: 21 }),
 };
 
 /** Standard-Notenvorlage eines Kurses (Abschnitt 2 von Auftrag 5). */

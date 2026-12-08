@@ -137,9 +137,9 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
           "div",
           { class: "karte sb-ausgefallen" },
           h("p", { class: "heute-frei" }, "Diese Stunde ist ausgefallen."),
-          ausTw ? h("p", { class: "klein" }, `Laut Teacher Workspace${ausTw.grund ? ` (${ausTw.grund})` : ""}. `, twZeichen(), h("br"), h("span", { class: "leise" }, "Das kannst du nur in Teacher Workspace ändern.")) : null,
+          ausTw ? h("p", { class: "klein" }, `Ausgefallen${ausTw.grund ? `: ${ausTw.grund}` : ""} – voreingestellt aus Teacher Workspace `, twZeichen()) : null,
           hatEintraegeText(e),
-          lesen || ausTw || !(e && e.ausgefallen) ? null : h("div", { class: "aktionen" }, knopfHaupt("Doch nicht ausgefallen", () => aendern(stunde, (x) => ((x.ausgefallen = false), x), "Stunde nicht ausgefallen", zeichne)))
+          lesen ? null : h("div", { class: "aktionen" }, knopfHaupt("Doch stattgefunden", () => aendern(stunde, (x) => (ausTw ? (x.stattgefunden = true) : null, (x.ausgefallen = false), x), "Doch stattgefunden", neuZeichnenAnOrt), { symbolName: "haken" }))
         )
       );
       return;
@@ -460,7 +460,7 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
     aktionsMenue(anker, "Diese Stunde", [
       { text: "Noten-Tracker des Kurses", symbolName: "verlauf", aktion: () => (location.hash = `#/kurse/${kurs.id}/noten`) },
       lesen ? null : kannRueckgaengig() ? { text: "Letzte Änderung rückgängig", symbolName: "wiederherstellen", aktion: () => rueckgaengig(zeichne) } : null,
-      lesen || stunde.ausfallTw ? null : e && e.ausgefallen ? { text: "Doch nicht ausgefallen", symbolName: "haken", aktion: () => aendern(stunde, (x) => ((x.ausgefallen = false), x), "Stunde nicht ausgefallen", zeichne) } : { text: "Stunde fiel aus", symbolName: "schliessen", aktion: () => ausfallen() },
+      lesen ? null : stunde.ausfallTw || (e && e.ausgefallen) ? { text: "Doch stattgefunden", symbolName: "haken", aktion: () => aendern(stunde, (x) => (stunde.ausfallTw ? (x.stattgefunden = true) : null, (x.ausgefallen = false), x), "Doch stattgefunden", neuZeichnenAnOrt) } : { text: "Stunde fiel aus", symbolName: "schliessen", aktion: () => ausfallen() },
       lesen || !b.hatEintraege(e) ? null : { text: "Alle Bewertungen dieser Stunde zurücksetzen", symbolName: "loeschen", warnung: true, aktion: () => zuruecksetzen() },
     ]);
   }
