@@ -69,6 +69,12 @@ export function zeigeNotenrechner(ziel, { param } = {}) {
   titelFeld.addEventListener("input", () => (p.titel = titelFeld.value));
   const gesamtFeld = zahlFeld(p.gesamt, (w) => ((p.gesamt = w === null ? null : nr.halb(Math.max(0, w))), neuRechnen()), { class: "nr-gross", "aria-label": "Gesamtpunktzahl", placeholder: "z. B. 60" });
 
+  const anzahl = (z.notenrechner || []).length;
+  const reiterLeiste = h(
+    "nav",
+    { class: "kurs-reiter nr-reiter", "aria-label": "Bereiche des Notenrechners" },
+    REITER.map(([r, text]) => h("button", { type: "button", class: "kurs-reiter-tab", "data-reiter": r, onclick: () => reiterZeigen(r) }, r === "gespeichert" && anzahl ? `${text} (${anzahl})` : text))
+  );
   anhaengen(
     ziel,
     h(
@@ -90,28 +96,29 @@ export function zeigeNotenrechner(ziel, { param } = {}) {
           p.englisch.inhalt = nr.INHALT_STANDARD(p.sekII);
           zeichneAlles();
         }, { beschriftung: "Stufe", klasse: "chips-klein" })),
-        feld("Gesamtpunktzahl", gesamtFeld, "Oder unten die Punkte einer Kategorie eintippen."),
+        feld("Gesamtpunktzahl", gesamtFeld, "Oder im Reiter „Bepunktung“ die Punkte einer Kategorie eintippen."),
       ),
+    ),
+    reiterLeiste
+  );
+  // Reiter (Nachtrag): die Blöcke einzeln, damit die Seite ruhig bleibt. Alle Teile bleiben im Hintergrund aktuell.
+  const tafeln = {
+    bepunktung: h(
+      "div",
+      { class: "kurs-reiter-inhalt" },
+      h("section", { class: "karte nr-karte" }, ueberschrift("Anforderungsbereiche", "Bepunktung nach AFB", "h2"), afbBereich, afbHinweis),
+      h("section", { class: "karte nr-karte" }, ueberschrift("Aufgaben", "Punkte je Aufgabe", "h2"), aufgabenBereich),
+      h("div", { class: "aktionen" }, textlink("Als Aufgaben in eine Korrektur übernehmen", () => inKorrektur(), { symbolName: "korrekturen", pfeil: false }))
+    ),
+    englisch: h("div", { class: "kurs-reiter-inhalt" }, englischBereich),
+    schluessel: h(
+      "div",
+      { class: "kurs-reiter-inhalt" },
       h(
-        "div",
-        { class: "nr-schalter" },
-        schalter("Englisch: Anteile und Schreibaufgabe", p.englisch.an, (an) => ((p.englisch.an = an), zeichneEnglisch(true))),
-        p.sekII ? null : schalter("Tendenzen (+ / −) im Notenschlüssel", p.tendenzen, (an) => ((p.tendenzen = an), zeichneSchluessel(), zeigeErgebnis()))
-      )
-    ),
-    h(
-      "section",
-      { class: "karte nr-karte" },
-      ueberschrift("Anforderungsbereiche", "Bepunktung nach AFB", "h2"),
-      afbBereich,
-      afbHinweis
-    ),
-    h("section", { class: "karte nr-karte" }, ueberschrift("Aufgaben", "Punkte je Aufgabe", "h2"), aufgabenBereich),
-    englischBereich,
-    h(
       "section",
       { class: "karte nr-karte" },
       h("div", { class: "nr-kopf-zeile" }, ueberschrift("Punkte → Note", "Notenschlüssel", "h2"), textlink("PDF", () => pdf(), { symbolName: "datei", pfeil: false, klasse: "textlink-leise" })),
+      p.sekII ? null : schalter("Tendenzen (+ / −)", p.tendenzen, (an) => ((p.tendenzen = an), zeichneSchluessel(), zeigeErgebnis())),
       h(
         "div",
         { class: "nr-erreicht" },
@@ -120,10 +127,16 @@ export function zeigeNotenrechner(ziel, { param } = {}) {
       ),
       schluesselBereich,
       h("p", { class: "klein leise" }, "Grundlage ist dein Notenschlüssel aus den Einstellungen der Korrekturen (sonst der Vorschlag). Halbe Punkte zählen.")
+      )
     ),
-    gespeichertListe(z),
-    h("div", { class: "aktionen nr-unten" }, textlink("Als Aufgaben in eine Korrektur übernehmen", () => inKorrektur(), { symbolName: "korrekturen", pfeil: false }))
-  );
+    gespeichert: h("div", { class: "kurs-reiter-inhalt" }, gespeichertListe(z)),
+  };
+  anhaengen(ziel, Object.values(tafeln));
+  function reiterZeigen(r) {
+    reiterWahl = r;
+    for (const [id, el] of Object.entries(tafeln)) el.hidden = id !== r;
+    for (const b of reiterLeiste.querySelectorAll("button")) b.setAttribute("aria-current", b.dataset.reiter === r ? "page" : "false");
+  }
 
   // ---------- AFB ----------
   function zeichneAfb() {
@@ -204,8 +217,6 @@ export function zeigeNotenrechner(ziel, { param } = {}) {
 
   // ---------- Englisch ----------
   function zeichneEnglisch(ganz = true) {
-    englischBereich.hidden = !p.englisch.an;
-    if (!p.englisch.an) return;
     const teile = nr.teilePunkte(p);
     const s = nr.schreibAufteilung(p);
     const summe = (p.englisch.teile || []).reduce((x, t) => x + (Number(t.prozent) || 0), 0);
@@ -407,15 +418,24 @@ export function zeigeNotenrechner(ziel, { param } = {}) {
   }
 
   zeichneAlles();
+  reiterZeigen(reiterWahl);
 }
+
+const REITER = [
+  ["bepunktung", "Bepunktung"],
+  ["englisch", "Englisch"],
+  ["schluessel", "Notenschlüssel"],
+  ["gespeichert", "Gespeichert"],
+];
+let reiterWahl = "bepunktung";
 
 function gespeichertListe(z) {
   const liste = z.notenrechner || [];
-  if (!liste.length) return null;
+  if (!liste.length) return h("section", { class: "karte nr-karte" }, h("p", { class: "liste-leer" }, "Noch keine gespeicherten Planungen. Oben rechts: „Planung speichern“."));
   return h(
-    "details",
+    "section",
     { class: "karte nr-karte nr-gespeichert" },
-    h("summary", {}, `Gespeicherte Planungen (${liste.length})`),
+    ueberschrift("Notenrechner", "Gespeicherte Planungen", "h2"),
     h(
       "ul",
       { class: "liste" },
