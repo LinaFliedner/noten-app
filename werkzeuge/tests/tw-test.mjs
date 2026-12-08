@@ -165,11 +165,11 @@ za.leistungen.push({ id: "l-ohne", kurs: "k6", bereich: "schriftlich", titel: "T
 za.klassen = [{ ...k8a, id: "kl8" }];
 za.gespraeche = [{ id: "g1", klasse: "kl8", personen: ["p1"], datum: "2026-12-01", art: "eltern", inhalt: "Vertraulich", wiedervorlage: "2026-12-15", erledigt: false }];
 const aufg = a.berechnen(za);
-gleich("Korrektur mit Rückgabetermin → Aufgabe (ohne Termin keine)", aufg.filter((x) => x.art === "korrektur").map((x) => [x.text, x.faelligAm, x.twKursId]), [["Korrektur 8A Englisch – Klassenarbeit 2 zurückgeben", "2027-01-12", "kurs-tw-8a-en"]]);
+gleich("Jede Korrektur → Aufgabe (ohne Rückgabetermin ohne Datum, am Ende)", aufg.filter((x) => x.art === "korrektur").map((x) => [x.text, x.faelligAm, x.twKursId]), [["Korrektur 8A Englisch – Klassenarbeit 2 zurückgeben", "2027-01-12", "kurs-tw-8a-en"], ["Korrektur Mathe 6c – Test zurückgeben", null, "kurs-tw-6c-ma"]]);
 gleich("Wiedervorlage ohne Namen", aufg.filter((x) => x.art === "wiedervorlage").map((x) => [x.text, x.twKursId]), [["Wiedervorlage Gespräch 8A", null]]);
 const d1 = a.dateiErstellen(za, new Date("2026-12-06T08:30:00"));
 const inhalt1 = JSON.parse(d1.text);
-gleich("Aufgaben-Datei: Format, Richtung, Anzahl", [inhalt1.format, inhalt1.richtung, inhalt1.aufgaben.length, d1.dateiname], ["tw-noten-austausch", "noten-app->teacher-workspace", 2, "noten-app-aufgaben_2026-12-06.json"]);
+gleich("Aufgaben-Datei: Format, Richtung, Anzahl", [inhalt1.format, inhalt1.richtung, inhalt1.aufgaben.length, d1.dateiname], ["tw-noten-austausch", "noten-app->teacher-workspace", 3, "noten-app-aufgaben_2026-12-06.json"]);
 gleich("Keine Schülerdaten in der Datei", ["Erfunden", "Eins", "Vertraulich", "p1", '"2"'].some((x) => d1.text.includes(x)), false);
 gleich("Die Datei lässt sich nicht als Übernahme einlesen (Richtung)", tw.pruefen(d1.text).ok, false);
 a.uebergabeMerken(za, d1.stand, d1.erstellt);
@@ -181,7 +181,10 @@ za.gespraeche = [];
 const d2 = JSON.parse(a.dateiErstellen(za, new Date("2026-12-07T08:30:00")).text);
 gleich("Gelöschte Wiedervorlage → in „geloescht“", d2.geloescht.map((g) => g.id), ["na-aufgabe-wiedervorlage-g1"]);
 a.uebergabeMerken(za, a.dateiErstellen(za, new Date("2026-12-07T08:30:00")).stand, "x");
-gleich("Erledigte Aufgabe wird danach nicht noch einmal übergeben", a.naechsteUebergabe(za).aufgaben.length, 0);
+gleich("Erledigte Aufgabe wird danach nicht noch einmal übergeben (nur die offene ohne Datum bleibt)", a.naechsteUebergabe(za).aufgaben.map((x) => x.id), ["na-aufgabe-korrektur-l-ohne"]);
+za.leistungen = za.leistungen.filter((l) => l.id !== "l-ohne");
+gleich("Korrektur gelöscht → in „geloescht“", JSON.parse(a.dateiErstellen(za, new Date("2026-12-08T08:30:00")).text).geloescht.map((g) => g.id), ["na-aufgabe-korrektur-l-ohne"]);
+za.leistungen.find((l) => l.id === "l-korr").titel = "KA 2 (neu)";
 za.tw.aufgaben.korrekturen = false;
 gleich("Schalter „Korrekturen“ aus → keine Korrektur-Aufgaben", a.berechnen(za).length, 0);
 

@@ -313,7 +313,7 @@ export function aufgabenUebergeben({ danach = () => {} } = {}) {
   anhaengen(
     popup.koerper,
     h("p", {}, liste.length || geloescht.length ? `${liste.length} ${liste.length === 1 ? "Aufgabe" : "Aufgaben"}${geloescht.length ? ` und ${geloescht.length} ${geloescht.length === 1 ? "gelöschte" : "gelöschte"}` : ""} – seit der letzten Übergabe neu oder geändert: ${neuOderGeaendert}.` : "Zurzeit gibt es keine Aufgaben zu übergeben."),
-    liste.length ? h("ul", { class: "tw-details-liste" }, liste.slice(0, 12).map((a) => h("li", { class: a.erledigt ? "leise" : "" }, `${a.erledigt ? "erledigt · " : ""}${a.text} · fällig ${m.datumDeutsch(a.faelligAm)}`)), liste.length > 12 ? h("li", { class: "leise" }, `… und ${liste.length - 12} weitere`) : null) : null,
+    liste.length ? h("ul", { class: "tw-details-liste" }, liste.slice(0, 12).map((a) => h("li", { class: a.erledigt ? "leise" : "" }, `${a.erledigt ? "erledigt · " : ""}${a.text}${a.faelligAm ? ` · fällig ${m.datumDeutsch(a.faelligAm)}` : " · ohne Termin"}`)), liste.length > 12 ? h("li", { class: "leise" }, `… und ${liste.length - 12} weitere`) : null) : null,
     h("p", { class: "klein leise" }, "In der Datei stehen keine Schülernamen, keine Noten und keine Kontakte. In Teacher Workspace dann „Aus Noten-App übernehmen“ wählen."),
     status
   );

@@ -8,7 +8,7 @@ import { h, ersetze, anhaengen, ueberschrift, knopfHaupt, textlink, hinweis, fel
 import { symbol } from "../kern/symbole.js";
 import { oeffnePopup, meldung, aktionsMenue } from "../kern/popup.js";
 import { aufgabenUebergeben } from "./teacherworkspace.js";
-import { korrekturTracker, korrekturVorschau, vorschauReihenfolge } from "../funktionen/korrekturtracker.js";
+import { korrekturTracker, korrekturVorschau, vorschauReihenfolge, stapelBenoten } from "../funktionen/korrekturtracker.js";
 import { jetzt, datumKurz } from "../kern/zeit.js";
 import { protokolliere } from "../kern/geraet.js";
 import { ziehenAktivieren } from "../kern/ziehen.js";
@@ -17,10 +17,12 @@ import * as tresor from "../speicher/tresor.js";
 import * as m from "../speicher/modell.js";
 import * as n from "../speicher/noten.js";
 import * as korr from "../speicher/korrekturen.js";
+import * as tw from "../speicher/tw.js";
 import { angezeigtesSchuljahr } from "./schuljahrwahl.js";
 import { ohneSchuljahr } from "./kurse.js";
 import { notenAuswahl, notenAendern } from "../funktionen/notenauswahl.js";
 import { wordTabelleKopieren, wordEinstellungen } from "../funktionen/wordtabelle.js";
+import { langDruck } from "../funktionen/journal.js";
 import { wordZeilen as nrWordZeilen } from "../speicher/notenrechner.js";
 
 const heuteIso = () => m.isoDatum(jetzt());
@@ -183,84 +185,124 @@ export function kursKorrekturen(ziel, kurs) {
 // =====================================================================
 // Korrektur anlegen
 // =====================================================================
-export function korrekturAnlegenPopup({ kursId = null, leistungId = null }) {
+/**
+ * „Neu auf dem Stapel“ (Nachtrag „Korrektur schnell anlegen“): wenige kompakte Felder.
+ * Es entsteht eine normale Leistung (schriftlich bzw. ein eigener Bereich wie „Tests“) mit Korrekturdaten –
+ * Noten stehen nur an einer Stelle. Danach öffnet sich sofort die Korrektur.
+ */
+export function korrekturAnlegenPopup({ kursId = null, leistungId = null } = {}) {
   const z = tresor.daten();
   const sj = angezeigtesSchuljahr() || m.aktivesSchuljahr(z);
-  const kurse = sj ? m.kurseSortiert(m.kurseImJahr(z, sj.id)).filter((k) => (Number((k.noten || {}).schriftlich) || 0) > 0) : [];
+  const artenVon = (k) => {
+    if (!k || !k.noten) return [];
+    const sekII = m.istSekII(k);
+    return [
+      ...((Number(k.noten.schriftlich) || 0) > 0 ? [["schriftlich", sekII ? "Klausur" : "Klassenarbeit"]] : []),
+      ...(k.noten.bereiche || []).filter((b) => b.art !== "muendlich" && b.art !== "eva" && !b.ausgeblendet).map((b) => [b.id, b.name]),
+    ];
+  };
+  const kurse = sj ? m.kurseSortiert(m.kurseImJahr(z, sj.id)).filter((k) => artenVon(k).length) : [];
   let kurs = kursId || (kurse[0] && kurse[0].id) || null;
+  let art = null;
+  let bewertung = "note"; // „Note direkt“ (Standard) oder „punkte“ (mit Aufgabenpunkten)
+  let vorhandeneZeigen = !!leistungId;
   let leistung = leistungId || null;
-  let neu = false;
-  const popup = oeffnePopup({ kicker: "Korrekturen", titel: "Neue Korrektur", breit: true });
-  const titel = eingabe("text", "", { placeholder: "z. B. Klassenarbeit 2", autocomplete: "off" });
-  const datum = eingabe("date", heuteIso());
-  const gewicht = eingabe("number", "1", { min: 0.5, max: 10, step: 0.5, inputmode: "decimal" });
-  const rueckgabe = eingabe("date", "");
-  let aufgabenAn = false;
+  const popup = oeffnePopup({ kicker: "Korrektur", titel: "Neu auf dem Stapel" });
+  popup.fenster.classList.add("neue-korrektur");
+  const titel = eingabe("text", "", { placeholder: "z. B. Klassenarbeit 2", autocomplete: "off", "aria-label": "Titel", enterkeyhint: "done" });
+  const datum = eingabe("date", heuteIso(), { "aria-label": "Geschrieben am" });
+  const rueckgabe = eingabe("date", "", { "aria-label": "Rückgabe bis" });
   const status = h("p", { class: "klein fehlertext", role: "status" });
-  const bereich = h("div", { class: "formular" });
+  const bereich = h("div", { class: "formular nk-formular" });
+  titel.addEventListener("keydown", (ev) => ev.key === "Enter" && (ev.preventDefault(), anlegen()));
+
+  /** Klassenarbeitstermine aus Teacher Workspace für diesen Kurs, die noch keine Leistung haben (nächste zuerst). */
+  function twVorschlaege(zd, k) {
+    const twId = tw.twVonKurs(zd, k.id);
+    if (!twId) return [];
+    const alle = Object.values(tw.bereich(zd).jahre || {}).flatMap((j) => Object.values(j.klassenarbeiten || {}));
+    return alle.filter((ka) => ka.kursId === twId && !tw.leistungZuKlassenarbeit(zd, ka)).sort((a, b) => Math.abs(new Date(a.datum) - new Date(heuteIso())) - Math.abs(new Date(b.datum) - new Date(heuteIso()))).slice(0, 2);
+  }
 
   function zeichne() {
     const zd = tresor.daten();
     const k = kurs && m.kurs(zd, kurs);
-    const sekII = k && m.istSekII(k);
-    const vorhandene = k ? (zd.leistungen || []).filter((l) => l.kurs === k.id && l.bereich === "schriftlich" && !korr.istVerfolgt(l)).sort((a, b) => (a.datum < b.datum ? 1 : -1)) : [];
-    if (!neu && leistung && !vorhandene.some((l) => l.id === leistung)) leistung = null;
-    if (!neu && !leistung && !vorhandene.length) neu = true;
+    const arten = artenVon(k);
+    if (!arten.some(([id]) => id === art)) art = arten[0] ? arten[0][0] : null;
+    const vorhandene = k ? (zd.leistungen || []).filter((l) => l.kurs === k.id && !korr.istVerfolgt(l)).sort((a, b) => (a.datum < b.datum ? 1 : -1)) : [];
+    const kursWahl = h("select", { class: "nr-auswahl-kompakt", "aria-label": "Kurs" }, kurse.map((x) => h("option", { value: x.id, selected: x.id === kurs }, x.name)));
+    kursWahl.addEventListener("change", () => ((kurs = kursWahl.value), (leistung = null), zeichne()));
+    const artWahl = h("select", { class: "nr-auswahl-kompakt", "aria-label": "Art" }, arten.map(([id, name]) => h("option", { value: id, selected: id === art }, name)));
+    artWahl.addEventListener("change", () => (art = artWahl.value));
     ersetze(
       bereich,
-      kurse.length
-        ? h("div", { class: "feld" }, h("span", { class: "feld-name" }, "Kurs"), h("div", { class: "chips chips-klein" }, kurse.map((x) => h("button", { type: "button", class: `kurs-chip kf-${x.farbe}`, "aria-pressed": String(x.id === kurs), onclick: () => ((kurs = x.id), (leistung = null), (neu = false), zeichne()) }, x.name))))
-        : hinweis("Kein Kurs mit schriftlichem Anteil. Lege in der Notenverwaltung unter „Gewichtung“ einen schriftlichen Anteil fest."),
+      !kurse.length ? hinweis("Kein Kurs mit schriftlichem Anteil oder eigenem Leistungsbereich. Lege in der Notenverwaltung unter „Gewichtung“ einen fest.") : null,
       k
+        ? twVorschlaege(zd, k).map((ka) =>
+            h("button", { type: "button", class: "nk-vorschlag", onclick: () => ((titel.value = ka.titel || ""), (datum.value = ka.datum), (art = arten.some(([id]) => id === "schriftlich") ? "schriftlich" : art), zeichne(), titel.focus()) }, symbol("verbindung"), `${ka.titel || "Klassenarbeit"} vom ${m.tagMonat(ka.datum)} übernehmen?`)
+          )
+        : null,
+      h("div", { class: "nk-zeile" }, h("label", { class: "nr-kompakt-feld" }, h("span", {}, "Kurs"), kursWahl), arten.length ? h("label", { class: "nr-kompakt-feld" }, h("span", {}, "Art"), artWahl) : null),
+      vorhandeneZeigen
         ? h(
             "div",
             { class: "feld" },
-            h("span", { class: "feld-name" }, sekII ? "Klausur" : "Klassenarbeit"),
-            h(
-              "div",
-              { class: "chips chips-klein" },
-              vorhandene.map((l) => h("button", { type: "button", class: "chip", "aria-pressed": String(!neu && l.id === leistung), onclick: () => ((leistung = l.id), (neu = false), zeichne()) }, `${l.titel} (${m.tagMonat(l.datum)})`)),
-              h("button", { type: "button", class: "chip", "aria-pressed": String(neu), onclick: () => ((neu = true), (leistung = null), zeichne()) }, "＋ neu anlegen")
-            )
+            h("span", { class: "feld-name" }, "Vorhandene Arbeit"),
+            vorhandene.length
+              ? h("div", { class: "chips chips-klein" }, vorhandene.map((l) => h("button", { type: "button", class: "chip", "aria-pressed": String(l.id === leistung), onclick: () => ((leistung = l.id), zeichne()) }, `${l.titel} (${m.tagMonat(l.datum)})`)))
+              : h("p", { class: "klein leise" }, "Keine Arbeit ohne Korrektur in diesem Kurs.")
           )
-        : null,
-      k && neu ? h("div", { class: "formular-zeile" }, feld("Titel", titel), feld("Geschrieben am", datum), feld("Gewicht", gewicht, "wie in der Notenverwaltung")) : null,
-      k ? feld("Rückgabe geplant am (optional)", rueckgabe) : null,
-      k ? schalter("Aufgabenpunkte verwenden", aufgabenAn, (an) => (aufgabenAn = an), { hilfe: "Punkte je Aufgabe, Note über einen Notenschlüssel. Lässt sich später ändern." }) : null
+        : h("label", { class: "nk-titel" }, h("span", { class: "feld-name" }, "Titel"), titel),
+      h(
+        "div",
+        { class: "nk-zeile" },
+        vorhandeneZeigen ? null : h("label", { class: "nr-kompakt-feld" }, h("span", {}, "Geschrieben am"), datum),
+        h("label", { class: "nr-kompakt-feld" }, h("span", {}, "Rückgabe bis"), rueckgabe)
+      ),
+      h("div", { class: "nk-zeile" }, h("span", { class: "nr-kompakt-feld" }, h("span", {}, "Bewertung")), chipAuswahl([["note", "Note direkt"], ["punkte", "mit Aufgabenpunkten"]], bewertung, (w) => (bewertung = w), { beschriftung: "Bewertung", klasse: "chips-klein" })),
+      textlink(vorhandeneZeigen ? "Doch neu anlegen" : "Vorhandene Arbeit verwenden", () => ((vorhandeneZeigen = !vorhandeneZeigen), (leistung = null), zeichne()), { pfeil: false, klasse: "textlink-leise" })
     );
   }
+
+  async function anlegen() {
+    const zd = tresor.daten();
+    const k = kurs && m.kurs(zd, kurs);
+    if (!k) return (status.textContent = "Bitte einen Kurs wählen.");
+    if (vorhandeneZeigen && !leistung) return (status.textContent = "Bitte eine Arbeit wählen.");
+    if (!vorhandeneZeigen && !titel.value.trim()) return (status.textContent = "Bitte einen Titel eingeben."), titel.focus();
+    const id = vorhandeneZeigen ? leistung : m.neueId();
+    const aufgabenAn = bewertung === "punkte";
+    try {
+      await tresor.aendern((d) => {
+        m.pruefeKursBeschreibbar(d, k);
+        d.leistungen = d.leistungen || [];
+        if (!vorhandeneZeigen) d.leistungen.push({ id, kurs: k.id, bereich: art || "schriftlich", titel: titel.value.trim(), datum: datum.value || heuteIso(), gewicht: 1, eintraege: {} });
+        const l = d.leistungen.find((x) => x.id === id);
+        if (l.korrektur) throw new Error("SCHON_VERFOLGT");
+        l.korrektur = korr.neueKorrektur(d, k, { rueckgabe: rueckgabe.value || null, aufgabenAn, angelegt: jetzt().toISOString() });
+      });
+    } catch (f) {
+      if (f && f.message === "SCHON_VERFOLGT") return (status.textContent = "Für diese Arbeit gibt es schon eine Korrektur.");
+      protokolliere("Korrektur anlegen", f);
+      return (status.textContent = "Das hat nicht geklappt.");
+    }
+    popup.schliessen();
+    location.hash = `#/korrekturen/${id}`;
+    if (aufgabenAn) setTimeout(() => aufgabenPopup(id, () => neuZeichnenAnOrt()), 300);
+  }
+
   zeichne();
   anhaengen(popup.koerper, bereich, status);
-  anhaengen(
-    popup.fuss,
-    knopfHaupt("Korrektur anlegen", async () => {
-      const zd = tresor.daten();
-      const k = kurs && m.kurs(zd, kurs);
-      if (!k) return (status.textContent = "Bitte einen Kurs wählen.");
-      if (!neu && !leistung) return (status.textContent = "Bitte eine Arbeit wählen oder neu anlegen.");
-      if (neu && !titel.value.trim()) return (status.textContent = "Bitte einen Titel eingeben.");
-      if (neu && !datum.value) return (status.textContent = "Bitte das Datum eingeben.");
-      const id = neu ? m.neueId() : leistung;
-      try {
-        await tresor.aendern((d) => {
-          m.pruefeKursBeschreibbar(d, k);
-          d.leistungen = d.leistungen || [];
-          if (neu) d.leistungen.push({ id, kurs: k.id, bereich: "schriftlich", titel: titel.value.trim(), datum: datum.value, gewicht: Number(gewicht.value) || 1, eintraege: {} });
-          const l = d.leistungen.find((x) => x.id === id);
-          if (l.korrektur) throw new Error("SCHON_VERFOLGT");
-          l.korrektur = korr.neueKorrektur(d, k, { rueckgabe: rueckgabe.value || null, aufgabenAn, angelegt: jetzt().toISOString() });
-        });
-      } catch (f) {
-        if (f && f.message === "SCHON_VERFOLGT") return (status.textContent = "Für diese Arbeit gibt es schon eine Korrektur.");
-        protokolliere("Korrektur anlegen", f);
-        return (status.textContent = "Das hat nicht geklappt.");
-      }
-      popup.schliessen();
-      location.hash = `#/korrekturen/${id}`;
-      if (aufgabenAn) setTimeout(() => aufgabenPopup(id, () => neuZeichnenAnOrt()), 300);
-    }),
-    textlink("Abbrechen", () => popup.schliessen(), { pfeil: false, klasse: "textlink-leise" })
-  );
+  anhaengen(popup.fuss, knopfHaupt("Speichern", () => anlegen(), { symbolName: "diskette" }), textlink("Abbrechen", () => popup.schliessen(), { pfeil: false, klasse: "textlink-leise" }));
+  setTimeout(() => titel.focus(), 60);
+}
+
+/** Langer Druck auf eine Zeile öffnet das Menü (angefangen, nachschreiben, NB, zurück auf offen). */
+function mitLangDruck(zeile) {
+  const mehr = zeile.querySelector(".symbolknopf");
+  const name = zeile.querySelector(".kt-name");
+  if (mehr && name) langDruck(name, () => mehr.click());
+  return zeile;
 }
 
 // =====================================================================
@@ -419,7 +461,7 @@ function korrekturSeite(ziel, id, neuZeichnen) {
       const e = eintrag(p.id);
       const st = korr.stand(e);
       const nachgeschrieben = !!(e.korrektur && e.korrektur.nachgeschrieben && st === "korrigiert");
-      return h(
+      return mitLangDruck(h(
         "li",
         { class: "kt-zeile" + (p.id === wahl.person ? " gewaehlt" : ""), "data-person": p.id, "data-ablage": wahl.sortierung === "stapel" ? "zeile" : null },
         wahl.sortierung === "stapel" && !lesen ? h("span", { class: "kt-griff", "data-ziehen": p.id, "aria-label": "Ziehen zum Verschieben", title: "Ziehen zum Verschieben" }, symbol("menue")) : null,
@@ -428,15 +470,16 @@ function korrekturSeite(ziel, id, neuZeichnen) {
           {
             type: "button",
             class: "kt-stand-knopf",
-            disabled: lesen || !["offen", "angefangen"].includes(st),
-            "aria-label": `${p.vorname} ${p.nachname}: ${korr.STAENDE[st].name}${["offen", "angefangen"].includes(st) ? " – antippen zum Umschalten" : ""}`,
-            onclick: () => speichern((d) => n.eintragSetzen(d, p.id, { korrektur: { ...(e.korrektur || {}), angefangen: st === "offen" } }), `${p.vorname}: ${st === "offen" ? "angefangen" : "offen"}`),
+            disabled: lesen,
+            "aria-label": `${p.vorname} ${p.nachname}: ${korr.STAENDE[st].name} – antippen zum Benoten`,
+            // Nachtrag: ein Tipp öffnet sofort die Notenauswahl (kein Zwischenschritt „angefangen“)
+            onclick: () => stapelBenoten(l.id, { startPid: p.id, neu: alles }),
           },
           standZeichen(st, nachgeschrieben)
         ),
         h(
           "button",
-          { type: "button", class: "kt-name", onclick: () => ((wahl.person = p.id), zeichneListe(), zeichneEingabe(), eingabeBereich.scrollIntoView({ block: "nearest", behavior: "smooth" })) },
+          { type: "button", class: "kt-name", disabled: lesen, onclick: () => ((wahl.person = p.id), stapelBenoten(l.id, { startPid: p.id, neu: alles })) },
           h("strong", {}, p.nachname),
           `, ${p.vorname}`,
           nachgeschrieben ? h("small", { class: "leise" }, " · nachgeschrieben") : null,
@@ -453,6 +496,8 @@ function korrekturSeite(ziel, id, neuZeichnen) {
                 "aria-label": `Weitere Möglichkeiten: ${p.vorname} ${p.nachname}`,
                 onclick: (ev) =>
                   aktionsMenue(ev.currentTarget, `${p.vorname} ${p.nachname}`, [
+                    st === "offen" ? { text: "angefangen", symbolName: "bearbeiten", aktion: () => speichern((d) => n.eintragSetzen(d, p.id, { korrektur: { ...(e.korrektur || {}), angefangen: true } }), `${p.vorname}: angefangen`) } : null,
+                    st !== "offen" ? { text: "zurück auf offen", symbolName: "wiederherstellen", aktion: () => speichern((d) => (n.eintragSetzen(d, p.id, { note: null, nb: null, nachschreiben: null }), n.eintragSetzen(d, p.id, { korrektur: { ...((d.eintraege[p.id] || {}).korrektur || {}), angefangen: false } })), `${p.vorname}: offen`) } : null,
                     { text: e.nb ? "NB zurücknehmen" : "NB – nicht bewertbar", symbolName: "schliessen", aktion: () => speichern((d) => n.eintragSetzen(d, p.id, { nb: !e.nb, note: null, nachschreiben: null }), `${p.vorname}: ${e.nb ? "NB zurückgenommen" : "NB"}`) },
                     { text: e.nachschreiben ? "Nachschreiben zurücknehmen" : "fehlt – nachschreiben", symbolName: "uhr", aktion: () => speichern((d) => n.eintragSetzen(d, p.id, { nachschreiben: !e.nachschreiben, note: null, nb: null }), `${p.vorname}: ${e.nachschreiben ? "zurückgenommen" : "nachschreiben"}`) },
                     { text: "Aus dieser Korrektur herausnehmen", symbolName: "person", aktion: () => speichern((d) => (d.korrektur.ausgenommen = [...new Set([...(d.korrektur.ausgenommen || []), p.id])]), `${p.vorname} herausgenommen`) },
@@ -460,7 +505,7 @@ function korrekturSeite(ziel, id, neuZeichnen) {
               },
               symbol("mehr")
             )
-      );
+      ));
     });
     const naechste = naechsteOffene();
     ersetze(

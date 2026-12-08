@@ -2504,3 +2504,14 @@ button.stk-linie { cursor: pointer; width: 100%; }
 .kal-tag { position: relative; }
 .washi-heute.washi-klein { position: absolute; left: 2px; top: 2px; bottom: auto; width: 30px; height: 12px; transform: rotate(-8deg); z-index: 0; }
 .kal-tageszahl { position: relative; z-index: 1; }
+/* Nachtrag: „Neu auf dem Stapel“ – kompakte Felder */
+.nk-formular { gap: var(--a3); }
+.nk-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: var(--a2) var(--a4); }
+.nk-titel { display: flex; flex-direction: column; gap: 4px; }
+.nk-titel input { font-size: 17px; }
+.nk-vorschlag { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; min-height: 40px; padding: 0 12px; border: 1px dashed var(--accent); border-radius: 999px; background: var(--accent-soft); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }
+.nk-vorschlag .symbol { width: 16px; height: 16px; }
+.nr-kompakt-feld input[type="date"] { height: 32px; min-height: 32px; font-size: 14px; padding: 0 8px; width: auto; }
+/* Startseite: Kopfzeile des Bereichs Korrekturen mit „+ Korrektur“ */
+.start-tracker-kopf { display: flex; align-items: center; justify-content: space-between; gap: var(--a3); }
+.start-tracker-kopf .kicker { margin: 0; }

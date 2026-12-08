@@ -7,7 +7,7 @@
 // ===================================================================
 import { h, anhaengen, ersetze, textlink, knopfHaupt, eingabe } from "../kern/dom.js";
 import { symbol } from "../kern/symbole.js";
-import { oeffnePopup } from "../kern/popup.js";
+import { oeffnePopup, meldung } from "../kern/popup.js";
 import * as m from "../speicher/modell.js";
 import * as n from "../speicher/noten.js";
 import * as korr from "../speicher/korrekturen.js";
@@ -99,7 +99,8 @@ export function korrekturTracker(z, l, { neu, menue = null, zusatz = null, mitLi
       );
     }),
     ...Array.from({ length: offen }, (_, i) =>
-      h("button", { type: "button", class: "stern stern-offen", disabled: lesen, "aria-label": `Offener Stern ${i + 1}: Wer ist fertig?`, onclick: (ev) => werIstFertig(ev.currentTarget) }, h("span", { class: "stern-form" }, sternBild("offen")), h("span", { class: "stern-name" }, " "))
+      // Nachtrag: ein Tipp öffnet sofort die Notenauswahl für die nächste offene Person (Stapel-Durchgang)
+      h("button", { type: "button", class: "stern stern-offen", disabled: lesen, "aria-label": `Offener Stern ${i + 1}: Note für die nächste Person`, onclick: () => stapelBenoten(l.id, { neu }) }, h("span", { class: "stern-form" }, sternBild("offen")), h("span", { class: "stern-name" }, " "))
     ),
   ];
 
@@ -343,3 +344,116 @@ function journalAuge(neu) {
   return kopf.querySelector(".jr-auge");
 }
 
+
+// =====================================================================
+// Noten direkt zuweisen – der Stapel in einem Durchgang (Nachtrag „Korrektur schnell anlegen“).
+// Ein Tipp öffnet sofort die Notenauswahl (bzw. bei Aufgabenpunkten die Punkte-Eingabe) für eine Person;
+// nach der Note geht es automatisch zur nächsten offenen Person in der Stapelreihenfolge („Nächste: …“).
+// Gespeichert wird sofort (mit „Rückgängig“), die Note steht nur an einer Stelle (in der Leistung).
+// =====================================================================
+const istOffen = (e) => ["offen", "angefangen"].includes(korr.stand(e));
+
+/** Nächste offene Person in der Stapelreihenfolge nach `nachPid` (von vorn, falls dahinter keine mehr ist). */
+export function naechsteOffenePerson(z, l, nachPid = null, ausser = new Set()) {
+  const reihe = korr.reihenfolge(z, l, "stapel");
+  const ein = (pid) => (l.eintraege || {})[pid] || {};
+  const i = nachPid ? reihe.findIndex((p) => p.id === nachPid) : -1;
+  const danach = [...reihe.slice(i + 1), ...reihe.slice(0, Math.max(0, i + 1))];
+  return danach.find((p) => p.id !== nachPid && !ausser.has(p.id) && istOffen(ein(p.id))) || null;
+}
+
+export function stapelBenoten(leistungId, { startPid = null, neu = () => {} } = {}) {
+  const popup = oeffnePopup({ beimSchliessen: () => neu() });
+  popup.fenster.classList.add("noten-popup", "stapel-popup");
+  const daten = () => {
+    const z = tresor.daten();
+    const l = (z.leistungen || []).find((x) => x.id === leistungId);
+    const k = l && m.kurs(z, l.kurs);
+    return { z, l, k, sekII: m.istSekII(k) };
+  };
+  const uebersprungen = new Set();
+  let aktuell = startPid || ((naechsteOffenePerson(daten().z, daten().l) || {}).id ?? null);
+  let erster = true;
+
+  const speichern = (fn, text, danach) => {
+    const { k } = daten();
+    return notenAendern((d) => {
+      m.pruefeKursBeschreibbar(d, k);
+      fn(d.leistungen.find((x) => x.id === leistungId));
+    }, text, danach);
+  };
+  function weiter() {
+    const { z, l } = daten();
+    const naechste = naechsteOffenePerson(z, l, aktuell, uebersprungen);
+    if (!naechste) {
+      popup.schliessen();
+      return meldung(uebersprungen.size ? "Keine weitere offene Person – Übersprungene sind noch offen." : "Alle eingetragen.");
+    }
+    aktuell = naechste.id;
+    erster = false;
+    zeige();
+  }
+  function zeige() {
+    const { z, l, k, sekII } = daten();
+    if (!l || !k) return popup.schliessen();
+    if (!aktuell) {
+      popup.setzeTitel(`${k.name} · ${l.titel}`, "Alle eingetragen");
+      return ersetze(popup.koerper, h("p", {}, "Es gibt keine offene Person mehr."), h("div", { class: "aktionen" }, textlink("Fertig", () => popup.schliessen(), { pfeil: false })));
+    }
+    const personen = korr.reihenfolge(z, l, "stapel");
+    const namen = anzeigeNamen(personen);
+    const p = m.person(z, aktuell);
+    const name = namen.get(aktuell) || (p ? p.vorname : "");
+    popup.setzeTitel(`${k.name} · ${l.titel}`, erster ? name : `Nächste: ${name}`);
+    const e = (l.eintraege || {})[aktuell] || {};
+    const klein = (text, fn) => textlink(text, fn, { pfeil: false, klasse: "textlink-leise" });
+    const zusatz = h(
+      "div",
+      { class: "noten-extras stapel-extras" },
+      klein("angefangen", () => speichern((ld) => n.eintragSetzen(ld, aktuell, { korrektur: { ...((ld.eintraege[aktuell] || {}).korrektur || {}), angefangen: true } }), `${name}: angefangen`, weiter)),
+      klein("nachschreiben", () => speichern((ld) => n.eintragSetzen(ld, aktuell, { nachschreiben: true, note: null, nb: null }), `${name}: nachschreiben`, weiter)),
+      klein("NB", () => speichern((ld) => n.eintragSetzen(ld, aktuell, { nb: true, note: null, nachschreiben: null }), `${name}: NB`, weiter)),
+      klein("überspringen", () => (uebersprungen.add(aktuell), weiter())),
+      klein("andere Person", () => personWaehlen()),
+      textlink("Fertig", () => popup.schliessen(), { pfeil: false })
+    );
+    if (l.korrektur && l.korrektur.aufgabenAn && (l.korrektur.aufgaben || []).length) {
+      // Aufgabenpunkte: Punkte-Eingabe dieser Person, die Note ergibt sich aus dem Schlüssel
+      const punkte = { ...((e.korrektur || {}).punkte || {}) };
+      const anzeige = h("p", { class: "stern-berechnet" });
+      const zeigeSumme = () => {
+        const b = korr.berechnung(l.korrektur, sekII, { punkte });
+        anzeige.textContent = b.vollstaendig ? `${komma(b.summe, 1).replace(",0", "")} / ${b.max} Punkte · Note ${b.note}` : `${b.ausgefuellt} von ${(l.korrektur.aufgaben || []).length} Aufgaben eingetragen`;
+      };
+      const felder = (l.korrektur.aufgaben || []).map((a, i) => {
+        const f = eingabe("number", punkte[a.id] ?? "", { min: 0, max: a.max, step: 0.5, inputmode: "decimal", "aria-label": `${a.name} (max. ${a.max})` });
+        f.addEventListener("input", () => ((punkte[a.id] = f.value === "" ? undefined : Number(f.value)), zeigeSumme()));
+        f.addEventListener("keydown", (ev) => ev.key === "Enter" && (ev.preventDefault(), i === (l.korrektur.aufgaben || []).length - 1 ? sichernUndWeiter() : felder[i + 1].querySelector("input").focus()));
+        return h("label", { class: "stern-punkt-feld" }, h("span", {}, a.name, h("small", { class: "leise" }, ` / ${a.max}`)), f);
+      });
+      const sichernUndWeiter = () => speichern((ld) => {
+        for (const a of l.korrektur.aufgaben || []) korr.punkteSetzen(ld, aktuell, a.id, punkte[a.id] ?? null, sekII);
+      }, `${name}: Punkte gespeichert`, weiter);
+      zeigeSumme();
+      ersetze(popup.koerper, h("div", { class: "stern-punkte" }, felder), anzeige, h("div", { class: "aktionen" }, knopfHaupt("Weiter zur nächsten Person", sichernUndWeiter, { symbolName: "pfeil" })), zusatz);
+      setTimeout(() => felder[0] && felder[0].querySelector("input").focus(), 50);
+      return;
+    }
+    ersetze(
+      popup.koerper,
+      notenAuswahl(sekII, e.note ?? null, (w) => speichern((ld) => korr.noteSetzen(ld, aktuell, w), `${name}: Note ${w}`, weiter)),
+      zusatz
+    );
+  }
+  function personWaehlen() {
+    const { z, l, k } = daten();
+    const personen = korr.reihenfolge(z, l, "stapel");
+    const namen = anzeigeNamen(personen);
+    popup.setzeTitel(`${k.name} · ${l.titel}`, "Wer ist fertig?");
+    ersetze(
+      popup.koerper,
+      h("div", { class: "chips stern-namen" }, personen.map((p) => h("button", { type: "button", class: `chip kurs-chip kf-${k.farbe}`, "aria-pressed": String(p.id === aktuell), onclick: () => ((aktuell = p.id), (erster = true), zeige()) }, namen.get(p.id) || p.vorname)))
+    );
+  }
+  zeige();
+}

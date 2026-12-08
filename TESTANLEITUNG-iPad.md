@@ -388,6 +388,16 @@ Beispieldateien (erfunden) liegen im Projekt unter `testdaten/`. Zum Testen auf 
 - [ ] 258. Woche: Nur ein schräges Washi-Tape „heute“ über dem heutigen Tag, kein gelber Textmarker; in anderen Wochen, am Wochenende und in den Ferien kein Tape. Kalender-Monat: kleines Tape hinter der Tageszahl.
 - [ ] 259. Mac: Safari → „Ablage → Zum Dock hinzufügen“: Vorschlag „Grade Garden“ mit dem Logo-Icon. Die Dock-App ist zuerst leer → „Sicherung einlesen“.
 
+## AO. Korrektur schnell anlegen und Noten direkt zuweisen (Version 0.21.0)
+
+- [ ] 260. Startseite → Korrekturen → „+ Korrektur“ (auch wenn gerade keine Korrektur offen ist): Pop-up „Neu auf dem Stapel“ mit Kurs, Art, Titel, „Geschrieben am“ (heute), „Rückgabe bis“, Bewertung.
+- [ ] 261. Titel eingeben, Enter oder Diskette → die neue Korrektur öffnet sich, die Arbeit steht auch in der Notentabelle des Kurses. Mit „mit Aufgabenpunkten“ öffnet sich zuerst das Aufgaben-Fenster.
+- [ ] 262. Gibt es in Teacher Workspace einen Klassenarbeitstermin für den Kurs, erscheint er als Vorschlag-Knopf und füllt Titel und Datum.
+- [ ] 263. Testperson antippen (oder einen leeren Stern): Notenauswahl öffnet sich. Note antippen → gespeichert, oben steht „Nächste: …“. Drei Noten hintereinander, dann „Fertig“: Karte zeigt 3/28 und drei gefüllte Sterne.
+- [ ] 264. In der Notenauswahl: „angefangen“, „nachschreiben“, „NB“, „überspringen“ und „andere Person“ funktionieren; „Rückgängig“ in der Meldung nimmt die letzte Note zurück.
+- [ ] 265. Namen in der Liste lange drücken → Menü mit „angefangen“ / „zurück auf offen“.
+- [ ] 266. Aufgaben an Teacher Workspace: Die neue Korrektur steht dort, ohne Rückgabe als „ohne Termin“ am Ende.
+
 ## Nach dem Test
 
 Wenn du die Test-Einrichtung löschen und mit echten Daten neu beginnen willst: App-Symbol lange drücken → „App entfernen“. Dabei werden alle Daten **dieser** App gelöscht. Den Passkey „Noten-App“ kannst du unter Einstellungen → Passwörter löschen.

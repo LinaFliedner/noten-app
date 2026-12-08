@@ -1,6 +1,11 @@
 // Automatische Tests: Auftrag 16 – Sicherungsregel, Übertragungs-Dateiname, Word-Tabelle, Generator-Mischung,
 // Weiterarbeiten (gültige Stelle), Datenformat 20. Nur erfundene Daten („Testkind A“ …).
 globalThis.self = globalThis;
+// Kleine Ersatz-Umgebung für Module, die beim Laden auf „document“ zugreifen (es wird nichts angezeigt)
+globalThis.document ??= { addEventListener() {}, removeEventListener() {}, querySelector: () => null, querySelectorAll: () => [], documentElement: { classList: { add() {}, remove() {}, toggle() {} } }, createElement: () => ({ style: {}, setAttribute() {}, append() {}, addEventListener() {} }), createElementNS: () => ({ setAttribute() {}, append() {} }), visibilityState: "visible" };
+globalThis.window ??= globalThis;
+globalThis.window.addEventListener ??= () => {};
+globalThis.navigator ??= { userAgent: "node" };
 const f = await import("../../js/speicher/format.js");
 const nr = await import("../../js/speicher/notenrechner.js");
 const sv = await import("../../js/speicher/sitzvorschlag.js");
@@ -34,7 +39,7 @@ const w = nr.wordZeilen(z, s2);
 gleich("Word: 16 Spalten in allen Zeilen", [w.noten.length, w.punkte.length, w.bereiche.length], [16, 16, 16]);
 gleich("Word: Zeile 1 und 2", [w.noten.join(" "), w.punkte.join(" ")], ["1+ 1 1- 2+ 2 2- 3+ 3 3- 4+ 4 4- 5+ 5 5- 6", "15 14 13 12 11 10 9 8 7 6 5 4 3 2 1 0"]);
 gleich("Word: Bereiche wie in der Vorlage (Sek II, 100 P.)", w.bereiche.join(" | "), "100 - 95 | 94 - 90 | 89 - 85 | 84 - 80 | 79 - 75 | 74 - 70 | 69 - 65 | 64 - 60 | 59 - 55 | 54 - 50 | 49 - 45 | 44 - 40 | 39 - 33 | 32 - 27 | 26 - 20 | 19 - 0");
-const wt = await import("../../js/funktionen/wordtabelle.js").catch(() => null);
+const wt = await import("../../js/funktionen/wordtabelle.js");
 if (wt) {
   const html = wt.wordHtml(w, wt.WORD_STANDARD, { schwarz: "black", grau: "silver", weiss: "white" });
   gleich("Word-HTML: 3 Zeilen, 48 Zellen, Rahmen 0,5 pt, Breite 100 %", [(html.match(/<tr>/g) || []).length, (html.match(/<td/g) || []).length, html.includes("0.5pt solid"), html.includes("width:100%")], [3, 48, true, true]);

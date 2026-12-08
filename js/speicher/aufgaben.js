@@ -21,14 +21,15 @@ export function berechnen(z) {
   const liste = [];
   if (e.korrekturen)
     for (const l of z.leistungen || []) {
-      if (!l.korrektur || !l.korrektur.rueckgabe) continue;
+      // Jede Korrektur ergibt eine Aufgabe – ohne Rückgabetermin eben ohne Datum (Nachtrag „Korrektur schnell anlegen“)
+      if (!l.korrektur) continue;
       const k = m.kurs(z, l.kurs);
       if (!k) continue;
       liste.push({
         id: `na-aufgabe-korrektur-${l.id}`,
         art: "korrektur",
         text: `Korrektur ${k.name} – ${l.titel || "Leistung"} zurückgeben`,
-        faelligAm: l.korrektur.rueckgabe,
+        faelligAm: l.korrektur.rueckgabe || null,
         twKursId: twVonKurs(z, k.id),
         erledigt: l.korrektur.abgeschlossen === true,
       });
@@ -47,7 +48,8 @@ export function berechnen(z) {
         erledigt: !!g.erledigt,
       });
     }
-  return liste.sort((a, b) => a.faelligAm.localeCompare(b.faelligAm) || a.id.localeCompare(b.id));
+  // Ohne Datum ans Ende
+  return liste.sort((a, b) => (a.faelligAm || "9999").localeCompare(b.faelligAm || "9999") || a.id.localeCompare(b.id));
 }
 
 const gleich = (a, b) => JSON.stringify(a) === JSON.stringify(b);

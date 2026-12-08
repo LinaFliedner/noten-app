@@ -18,6 +18,7 @@ import { stundenAm, WOCHENTAGE } from "../speicher/unterricht.js";
 import * as korr from "../speicher/korrekturen.js";
 import * as kl from "../speicher/klassen.js";
 import { korrekturVorschau, vorschauReihenfolge } from "../funktionen/korrekturtracker.js";
+import { korrekturAnlegenPopup } from "./korrekturen.js";
 import { listenStartZeilen } from "./abhaklisten.js";
 import * as tw from "../speicher/tw.js";
 import { tagesZellen } from "../funktionen/wochenraster.js";
@@ -281,12 +282,15 @@ function zeichneTracker(bereich) {
   const z = tresor.daten();
   const sj = m.aktivesSchuljahr(z);
   const offen = sj ? korr.offeneKorrekturen(z, sj.id) : [];
-  if (!offen.length) return ersetze(bereich);
+  // Kopfzeile mit „+ Korrektur“ – auch wenn gerade keine Korrektur offen ist (Nachtrag „Korrektur schnell anlegen“)
+  const kopf = sj && !sj.archiviert ? h("div", { class: "start-tracker-kopf" }, h("span", { class: "kicker" }, "Korrekturen"), textlink("Korrektur", () => korrekturAnlegenPopup({}), { symbolName: "hinzufuegen", pfeil: false, klasse: "textlink-leise" })) : null;
+  if (!offen.length) return ersetze(bereich, kopf);
   // Vorschau-Karten (Auftrag 15): offene nach Rückgabetermin, fertige blass dahinter; Antippen → große Karte als Pop-up.
   // Abgeschlossene Korrekturen erscheinen hier nicht mehr (offeneKorrekturen).
   const reihe = vorschauReihenfolge(z, offen);
   ersetze(
     bereich,
+    kopf,
     h("div", { class: "stv-raster" }, reihe.slice(0, 6).map((l) => korrekturVorschau(z, l, { neu: () => zeichneTracker(bereich) }))),
     offen.length > 6 ? h("div", { class: "aktionen" }, textlink(`Alle Korrekturen (${offen.length})`, () => (location.hash = "#/korrekturen"))) : null
   );
