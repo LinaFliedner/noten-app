@@ -50,8 +50,17 @@ pe.englisch.jahrgang = "9";
 pe.englisch.kurs = "E";
 pe.englisch.rest = 64;
 const re = nr.englischRechnung(pe);
-gleich("Klasse 9 E, Rest 64 → Schreibteil 64, Gesamt 128, Inhalt/Sprache 32/32", [re.schreiben, re.gesamt, re.inhalt, re.sprache], [64, 128, 32, 32]);
-gleich("Sprache 32 → Wortschatz/Grammatik/Rechtschreibung 11/11/10", [re.wortschatz, re.grammatik, re.rechtschreibung], [11, 11, 10]);
+gleich("Klasse 9 E, Rest 64 → Schreibteil 64, Gesamt 128, Inhalt/Sprache 26/38 (Standard 40/60)", [re.schreiben, re.gesamt, re.inhalt, re.sprache], [64, 128, 26, 38]);
+gleich("Sprache 38 → Wortschatz/Grammatik/Rechtschreibung 13/13/12", [re.wortschatz, re.grammatik, re.rechtschreibung], [13, 13, 12]);
+// Prüfbeispiel aus dem Nachtrag: 73 P. andere Aufgaben, Schreibanteil 40 % → 49 · Inhalt 20 · Sprache 29 (10 · 10 · 9) · Gesamt 122
+const pb = nr.neuePlanung({ id: "pb" });
+Object.assign(pb.englisch, { jahrgang: "8", kurs: "E", rest: 73 });
+const rb = nr.englischRechnung(pb);
+gleich("Prüfbeispiel 73 P. / 40 %", ["prozent", "schreiben", "inhalt", "sprache", "wortschatz", "grammatik", "rechtschreibung", "gesamt"].map((x) => rb[x]), [40, 49, 20, 29, 10, 10, 9, 122]);
+gleich("Standard 40/60 für alle Jahrgänge und Sek II", [...nr.JAHRGAENGE_SCHREIBEN.map((j) => nr.inhaltStandard({ englisch: { jahrgang: j } })), nr.inhaltStandard({ sekII: true, englisch: { jahrgang: "sek2" } })], [40, 40, 40, 40, 40, 40]);
+gleich("Neue Planung: Inhalt = Standard (nicht gespeichert)", nr.neuePlanung({ id: "n" }).englisch.inhalt, null);
+pb.englisch.inhalt = 50;
+gleich("„ändern“: Abweichung nur für diese Arbeit (50 → 25/24)", [nr.englischRechnung(pb).inhalt, nr.englischRechnung(pb).sprache, nr.englischRechnung(pb).inhaltAbweichend], [25, 24, true]);
 let englischOk = true;
 for (const jg of nr.JAHRGAENGE_SCHREIBEN) for (const kurs of ["G", "E"]) for (let rest = 1; rest <= 200; rest++) for (const inh of [40, 50, 55]) {
   const t = nr.neuePlanung({ id: "t" });

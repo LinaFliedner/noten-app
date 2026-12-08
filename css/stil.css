@@ -2368,3 +2368,5 @@ button.stk-linie { cursor: pointer; width: 100%; }
 .nr-zeile-gewaehlt td { background: var(--accent-soft); font-weight: 700; }
 .nr-auswahl { min-height: 44px; min-width: 280px; font: inherit; padding: 0 var(--a2); border: 1px solid var(--kante-stark); border-radius: var(--radius-klein); background: var(--karte); color: var(--text); }
 .nr-unterpunkt span:first-child { padding-left: var(--a3); color: var(--text-leise); }
+.nr-inhalt-wahl { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 200px; }
+.nr-inhalt-wahl p { margin: 0; }

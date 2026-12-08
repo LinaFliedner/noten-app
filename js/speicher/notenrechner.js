@@ -13,6 +13,7 @@ import * as korr from "./korrekturen.js";
 export const AFB = ["I", "II", "III"];
 export const AFB_STANDARD = { I: 30, II: 50, III: 20 };
 // Verbindliche Tabelle der Schule: Anteil des Schreibteils an der ganzen Englischarbeit (in %), je Jahrgang und Kurs.
+// Eine Zeile kann ausdrücklich eine eigene Aufteilung Inhalt/Sprache haben (inhalt: Prozent Inhalt) – sonst gilt INHALT_PROZENT (40 %).
 export const SCHREIBANTEIL = {
   "5-6": { G: 30, E: 30 },
   7: { G: 30, E: 30 },
@@ -35,8 +36,14 @@ export function schreibteil(rest, prozent) {
   return Math.round((r * pr) / (100 - pr));
 }
 
-/** Vorschlag Inhalt-Anteil der Schreibaufgabe (Rest = Sprache): Sek II 40/60, Sek I 50/50. */
-export const INHALT_STANDARD = (sekII) => (sekII ? 40 : 50);
+/** Aufteilung des Schreibteils: Inhalt 40 % / Sprache 60 % – Standard für alle Jahrgänge und Kursarten (Sek I und Sek II). */
+export const INHALT_PROZENT = 40;
+/** Inhalt-Anteil laut Schule für die gewählte Zeile (ausdrückliche Angabe der Tabelle, sonst 40 %). */
+export function inhaltStandard(p) {
+  const e = (p && p.englisch) || {};
+  const zeile = !p || p.sekII || e.jahrgang === "sek2" ? null : SCHREIBANTEIL[e.jahrgang];
+  return zeile && typeof zeile.inhalt === "number" ? zeile.inhalt : INHALT_PROZENT;
+}
 
 // Grundregel (Nachtrag): Alle Punkte sind GANZE Zahlen, und Teile ergeben IMMER genau ihre Summe.
 /** Auf ganze Punkte runden. */
@@ -70,7 +77,8 @@ export function neuePlanung({ id, sekII = false, englisch = false } = {}) {
     afb: AFB.map((a) => ({ id: a, prozent: AFB_STANDARD[a] })),
     aufgaben: [],
     tendenzen: !sekII,
-    englisch: { jahrgang: sekII ? "sek2" : "5-6", kurs: "G", rest: null, prozentSek2: 40, inhalt: INHALT_STANDARD(sekII) },
+    // inhalt: null = Standard der Schule; eine Zahl = Abweichung nur für diese Arbeit
+    englisch: { jahrgang: sekII ? "sek2" : "5-6", kurs: "G", rest: null, prozentSek2: 40, inhalt: null },
     geaendert: "",
   };
 }
@@ -121,7 +129,7 @@ export function englischRechnung(p) {
   const prozent = schreibProzent(p);
   const rest = zahl(e.rest) === null ? null : ganz(zahl(e.rest));
   const schreiben = schreibteil(rest, prozent);
-  const inhaltProzent = Math.max(0, Math.min(100, zahl(e.inhalt) ?? INHALT_STANDARD(p.sekII)));
+  const inhaltProzent = Math.max(0, Math.min(100, zahl(e.inhalt) ?? inhaltStandard(p)));
   // Inhalt + Sprache = Schreibteil; Sprache zu gleichen Teilen in Wortschatz, Grammatik, Rechtschreibung/Zeichensetzung
   const [inhalt, sprache] = schreiben === null ? [null, null] : verteilen(schreiben, [inhaltProzent, 100 - inhaltProzent]);
   const [wortschatz, grammatik, rechtschreibung] = sprache === null ? [null, null, null] : verteilen(sprache, [1, 1, 1]);
@@ -138,6 +146,7 @@ export function englischRechnung(p) {
     rechtschreibung,
     inhaltProzent,
     spracheProzent: 100 - inhaltProzent,
+    inhaltAbweichend: zahl(e.inhalt) !== null && zahl(e.inhalt) !== inhaltStandard(p),
   };
 }
 

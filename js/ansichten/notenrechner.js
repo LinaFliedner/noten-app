@@ -104,7 +104,7 @@ export function zeigeNotenrechner(ziel, { param } = {}) {
         h("div", { class: "feld" }, h("span", { class: "feld-name" }, "Stufe"), chipAuswahl([["sek1", "Sek I"], ["sek2", "Sek II"]], p.sekII ? "sek2" : "sek1", (w) => {
           p.sekII = w === "sek2";
           p.tendenzen = !p.sekII;
-          p.englisch.inhalt = nr.INHALT_STANDARD(p.sekII);
+          p.englisch.inhalt = null; // wieder Standard der Schule (40 / 60)
           p.englisch.jahrgang = p.sekII ? "sek2" : p.englisch.jahrgang === "sek2" ? "5-6" : p.englisch.jahrgang;
           zeichneAlles();
         }, { beschriftung: "Stufe", klasse: "chips-klein" })),
@@ -252,7 +252,21 @@ export function zeigeNotenrechner(ziel, { param } = {}) {
         h(
           "div",
           { class: "nr-kopf-zeile" },
-          feld("Inhalt %", zahlFeld(e.inhalt, (w) => ((e.inhalt = w === null ? 0 : Math.max(0, Math.min(100, w))), zeigeSchreiben()), { class: "nr-klein", "aria-label": "Anteil Inhalt in Prozent" }), `Vorschlag ${p.sekII ? "Sek II 40 / 60" : "Sek I 50 / 50"}`),
+          h(
+            "div",
+            { class: "nr-inhalt-wahl" },
+            // Standard der Schule (Inhalt 40 % / Sprache 60 %); „ändern“ erlaubt eine Abweichung nur für diese Arbeit
+            e.inhalt === null || e.inhalt === undefined
+              ? [
+                  h("p", { class: "nr-wert" }, `Inhalt ${nr.inhaltStandard(p)} % · Sprache ${100 - nr.inhaltStandard(p)} %`),
+                  h("p", { class: "klein leise" }, "Standard der Schule"),
+                  textlink("ändern", () => ((e.inhalt = nr.inhaltStandard(p)), zeichneEnglisch(true)), { symbolName: "bearbeiten", pfeil: false, klasse: "textlink-leise" }),
+                ]
+              : [
+                  feld("Inhalt % (nur diese Arbeit)", zahlFeld(e.inhalt, (w) => ((e.inhalt = w === null ? 0 : Math.max(0, Math.min(100, w))), zeigeSchreiben()), { class: "nr-klein", "aria-label": "Anteil Inhalt in Prozent" }), "Sprache = Rest"),
+                  textlink(`Standard ${nr.inhaltStandard(p)} / ${100 - nr.inhaltStandard(p)}`, () => ((e.inhalt = null), zeichneEnglisch(true)), { symbolName: "wiederherstellen", pfeil: false, klasse: "textlink-leise" }),
+                ]
+          ),
           h("div", { class: "nr-schreiben-werte" })
         )
       ),
