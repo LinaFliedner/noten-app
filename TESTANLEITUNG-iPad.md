@@ -340,6 +340,16 @@ Beispieldateien (erfunden) liegen im Projekt unter `testdaten/`. Zum Testen auf 
 - [ ] 222. Dieselbe Auswahl in: Korrekturliste, Schnelleingabe einer Leistung (Knopf mit der Note → Pop-up), Notentabelle/Noten-Tracker, „Überschreiben“ (Grund zuerst, dann Note antippen) und Zeugnisnote (nur ganze Noten).
 - [ ] 223. iPad quer und hochkant: Die Auswahl passt ohne Scrollen.
 
+## AK. Notenrechner (Version 0.18.0)
+
+- [ ] 224. Werkzeuge → Notenrechner. Gesamtpunktzahl 60 → AFB I 18 · II 30 · III 12. AFB II = 25 eintippen → Gesamt 50, I 15, III 10.
+- [ ] 225. „＋ Aufgabe“: Name, AFB (I/II/III) und Punkte. Die Balken bei den AFB zeigen den Ist-Stand („18 von 18“).
+- [ ] 226. Schalter „Englisch“: Anteile (Writing/Reading/Mediation, änderbar, ＋ Teil) mit Punkten; Schreibaufgabe Inhalt/Sprache (Sek I 50/50, Sek II 40/60).
+- [ ] 227. Notenschlüssel als Tabelle (Sek I mit oder ohne Tendenzen, Sek II 15 … 0). „Erreichte Punkte“ 41,5 von 60 → 3+.
+- [ ] 228. „Planung speichern“ → unten „Gespeicherte Planungen“; später wieder öffnen; „…“ → Löschen (mit Rückfrage).
+- [ ] 229. „Als Aufgaben in eine Korrektur übernehmen“ → Korrektur wählen → die Aufgaben stehen in der Korrektur (Korrekturen mit schon eingetragenen Aufgabenpunkten sind gesperrt).
+- [ ] 230. PDF des Notenschlüssels (weiß, ohne Schülerdaten).
+
 ## Nach dem Test
 
 Wenn du die Test-Einrichtung löschen und mit echten Daten neu beginnen willst: App-Symbol lange drücken → „App entfernen“. Dabei werden alle Daten **dieser** App gelöscht. Den Passkey „Noten-App“ kannst du unter Einstellungen → Passwörter löschen.

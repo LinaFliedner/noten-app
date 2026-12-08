@@ -136,6 +136,7 @@
 // zugehoerigkeiten[].niveau  "E" | "G" (Sek I, je Kurs)     personen[].nachteilsausgleich { an, notiz }
 // kurse[].ohneErinnerung     true = keine Erinnerung „Stunde bewerten“ für diesen Kurs
 // auslosen        { <Kurs-id>: { gezogen: [Person-ids] } }
+// notenrechner[]  (ab 18) Planungen des Notenrechners, siehe js/speicher/notenrechner.js – keine Schülerdaten
 // einstellungen.kursseite  { sensibel: true }   (Auge im Reiter Schüler*innen)
 //
 // Eine einzelne Unterrichtsstunde wird eindeutig benannt durch Kurs + Datum + Stunde
@@ -177,7 +178,7 @@ function ausAbhaklisteAlt(alt) {
 /** Bereich „EVA / OLZ / Hausaufgaben“ der sonstigen Mitarbeit (Auftrag 14). */
 export const EVA_BEREICH = (prozent = 0) => ({ id: "eva", name: "EVA / OLZ / Hausaufgaben", prozent, art: "eva", ausgeblendet: false });
 
-export const FORMAT_VERSION = 17;
+export const FORMAT_VERSION = 18;
 export const STANDARD_SMILEY_PUNKTE = { "1": 14, "2": 11, "3": 8, "4": 5, "5": 2 };
 
 export class FormatFehler extends Error {
@@ -209,6 +210,7 @@ export function neuerZustand(zeitpunkt) {
     },
     listen: [],
     auslosen: {},
+    notenrechner: [],
     sitzregeln: [],
     sitzwuensche: {},
     sitzpaare: {},
@@ -376,6 +378,8 @@ const UMWANDLUNGEN = {
   // Version 16 → 17: Kurs-Kürzel (Auftrag 15). Jeder Kurs bekommt einen änderbaren Vorschlag („8A E“), ohne Doppelte je Schuljahr.
   // Neu an Unterrichtseinträgen (nur bei Bedarf): abgeschlossen: true („Stunde abschließen“).
   16: (z) => ({ ...z, formatVersion: 17, kurse: kuerzelErgaenzen(z.kurse || []) }),
+  // Version 17 → 18: Notenrechner – gespeicherte Bepunktungs-Planungen (ohne Schülerdaten).
+  17: (z) => ({ ...z, formatVersion: 18, notenrechner: z.notenrechner || [] }),
 };
 
 /** Standard-Notenvorlage eines Kurses (Abschnitt 2 von Auftrag 5). */

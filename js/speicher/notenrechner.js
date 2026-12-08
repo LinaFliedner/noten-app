@@ -1,0 +1,146 @@
+// ===================================================================
+// Notenrechner: Bepunktung planen (AFB, Aufgaben, Englisch-Anteile) und Punkte → Note.
+// Die EINE Rechenstelle dafür. Der Notenschlüssel kommt aus korrekturen.js (Vorlage aus den
+// Einstellungen bzw. Standard) – nichts wird doppelt geführt. Keine Schülerdaten.
+//
+// Planung: { id, titel, sekII, gesamt, afb: [{ id: "I"|"II"|"III", prozent }],
+//            aufgaben: [{ id, name, afb, punkte }], tendenzen,
+//            englisch: { an, teile: [{ id, name, prozent, schreiben }], inhalt }, geaendert }
+// ===================================================================
+import * as korr from "./korrekturen.js";
+
+export const AFB = ["I", "II", "III"];
+export const AFB_STANDARD = { I: 30, II: 50, III: 20 };
+/** Vorschlag Inhalt-Anteil der Schreibaufgabe (Rest = Sprache): Sek II 40/60, Sek I 50/50. */
+export const INHALT_STANDARD = (sekII) => (sekII ? 40 : 50);
+
+/** Auf halbe Punkte runden. */
+export const halb = (x) => Math.round(x * 2) / 2;
+/** Auf halbe Punkte aufrunden (für „ab … Punkten“). Kleine Rechenungenauigkeiten werden vorher abgeschnitten. */
+const halbAuf = (x) => Math.ceil(Math.round(x * 2 * 1e6) / 1e6) / 2;
+const zahl = (x) => (x === null || x === undefined || x === "" || Number.isNaN(Number(x)) ? null : Number(x));
+
+export function neuePlanung({ id, sekII = false, englisch = false } = {}) {
+  return {
+    id,
+    titel: "",
+    sekII: !!sekII,
+    gesamt: null,
+    afb: AFB.map((a) => ({ id: a, prozent: AFB_STANDARD[a] })),
+    aufgaben: [],
+    tendenzen: !sekII,
+    englisch: {
+      an: !!englisch,
+      teile: [
+        { id: "writing", name: "Writing", prozent: 50, schreiben: true },
+        { id: "reading", name: "Reading", prozent: 25 },
+        { id: "mediation", name: "Mediation", prozent: 25 },
+      ],
+      inhalt: INHALT_STANDARD(sekII),
+    },
+    geaendert: "",
+  };
+}
+
+// ---------- AFB ----------
+/** Soll-Punkte je AFB aus der Gesamtpunktzahl (halbe Punkte) und der Rest, der durch das Runden entsteht. */
+export function afbPlan(p) {
+  const gesamt = zahl(p.gesamt);
+  const zeilen = p.afb.map((a) => ({ id: a.id, prozent: Number(a.prozent) || 0, soll: gesamt === null ? null : halb((gesamt * (Number(a.prozent) || 0)) / 100) }));
+  const summeProzent = zeilen.reduce((s, a) => s + a.prozent, 0);
+  const verteilt = zeilen.reduce((s, a) => s + (a.soll || 0), 0);
+  return { zeilen, summeProzent, rest: gesamt === null ? 0 : halb(gesamt - verteilt) };
+}
+
+/** Punkte einer Kategorie eingetippt → passende Gesamtpunktzahl (halbe Punkte). */
+export function gesamtAusAfb(p, afbId, punkte) {
+  const a = p.afb.find((x) => x.id === afbId);
+  const pr = a ? Number(a.prozent) || 0 : 0;
+  const w = zahl(punkte);
+  if (!pr || w === null) return null;
+  return halb((w * 100) / pr);
+}
+
+/** Ist-Stand je AFB aus den Aufgaben. */
+export function afbIst(p) {
+  const ist = Object.fromEntries(AFB.map((a) => [a, 0]));
+  let summe = 0;
+  for (const a of p.aufgaben || []) {
+    const w = zahl(a.punkte) || 0;
+    if (ist[a.afb] !== undefined) ist[a.afb] += w;
+    summe += w;
+  }
+  return { ist, summe };
+}
+
+// ---------- Englisch: Anteile und Schreibaufgabe ----------
+export function teilePunkte(p) {
+  const gesamt = zahl(p.gesamt);
+  return (p.englisch.teile || []).map((t) => ({ ...t, punkte: gesamt === null ? null : halb((gesamt * (Number(t.prozent) || 0)) / 100) }));
+}
+
+/** Punkte der Schreibaufgabe in Inhalt und Sprache (Sprache = Rest, damit die Summe stimmt). */
+export function schreibAufteilung(p) {
+  const schreiben = teilePunkte(p).find((t) => t.schreiben);
+  const w = schreiben ? schreiben.punkte : null;
+  const inhaltProzent = Number(p.englisch.inhalt) || 0;
+  if (w === null) return { schreiben: w, inhalt: null, sprache: null, inhaltProzent, spracheProzent: 100 - inhaltProzent };
+  const inhalt = halb((w * inhaltProzent) / 100);
+  return { schreiben: w, inhalt, sprache: halb(w - inhalt), inhaltProzent, spracheProzent: 100 - inhaltProzent };
+}
+
+// ---------- Punkte → Note ----------
+/** Notenschlüssel der Planung: Vorlage aus den Einstellungen (sonst Standard), Tendenzen nur Sek I. */
+export function schluesselVon(z, p) {
+  const v = korr.vorlageVon(z, p.sekII);
+  return { schluessel: v.schluessel, tendenzen: !p.sekII && !!p.tendenzen };
+}
+
+/**
+ * Notenschlüssel als Tabelle: [{ note, abProzent, abPunkte, bisPunkte }] von der besten Note abwärts.
+ * abPunkte = kleinste halbe Punktzahl, die die Note erreicht (gleiche Regel wie noteAusProzent).
+ */
+export function schluesselTabelle(z, p) {
+  const gesamt = zahl(p.gesamt);
+  const k = schluesselVon(z, p);
+  const schl = [...k.schluessel].sort((a, b) => b.ab - a.ab);
+  const zeilen = [];
+  schl.forEach((s, i) => {
+    const oben = i > 0 ? schl[i - 1].ab : 100;
+    const note = String(s.note);
+    if (!p.sekII && k.tendenzen && note !== "6") {
+      const d = (oben - s.ab) / 3;
+      zeilen.push({ note: note + "+", abProzent: s.ab + 2 * d });
+      zeilen.push({ note, abProzent: s.ab + d });
+      zeilen.push({ note: note + "−", abProzent: s.ab });
+    } else zeilen.push({ note: p.sekII ? Number(s.note) : note, abProzent: s.ab });
+  });
+  for (const zl of zeilen) {
+    if (gesamt === null) {
+      zl.abPunkte = null;
+      continue;
+    }
+    // Startwert rechnerisch, dann gegen die zentrale Notenberechnung prüfen (sie rundet Prozent auf 2 Stellen):
+    // Die Tabelle zeigt so genau die Punkte, die in der Korrektur wirklich zu dieser Note führen.
+    let ab = Math.min(gesamt, halbAuf((gesamt * zl.abProzent) / 100));
+    while (ab < gesamt && String(korr.noteAusProzent(k, p.sekII, (ab / gesamt) * 100)) !== String(zl.note)) ab += 0.5;
+    zl.abPunkte = ab;
+  }
+  // „bis“ = knapp unter der nächstbesseren Stufe
+  zeilen.forEach((zl, i) => (zl.bisPunkte = gesamt === null ? null : i === 0 ? gesamt : Math.max(zl.abPunkte, zeilen[i - 1].abPunkte - 0.5)));
+  return zeilen;
+}
+
+/** Erreichte Punkte → { prozent, note } (dieselbe Funktion wie in der Korrektur). */
+export function noteFuerPunkte(z, p, punkte) {
+  const gesamt = zahl(p.gesamt);
+  const w = zahl(punkte);
+  if (!gesamt || w === null || w < 0 || w > gesamt) return null;
+  const prozent = (w / gesamt) * 100;
+  return { prozent, note: korr.noteAusProzent(schluesselVon(z, p), p.sekII, prozent) };
+}
+
+/** Aufgaben der Planung als Korrektur-Aufgaben ({ id, name, max }) – nur Aufgaben mit Punkten. */
+export function alsKorrekturAufgaben(p, neueId) {
+  return (p.aufgaben || []).filter((a) => (zahl(a.punkte) || 0) > 0).map((a, i) => ({ id: neueId(), name: (a.name || "").trim() || String(i + 1), max: zahl(a.punkte) }));
+}

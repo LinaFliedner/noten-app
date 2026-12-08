@@ -29,7 +29,7 @@ gleich("Ohne Kürzel: berechnet (nie leer)", m.kuerzelVon({ name: "Kunst", fach:
 // ---------- Datenformat 17 ----------
 const alt = { formatVersion: 16, einstellungen: {}, kurse: structuredClone(kurse) };
 const neu = f.aufAktuellenStand(alt);
-gleich("Umwandlung 16 → 17 ergänzt Kürzel ohne Verlust", [neu.formatVersion, neu.kurse.map((k) => k.kuerzel), neu.kurse.map((k) => k.name)], [17, ["8A E", "6C M", "EF B", "Q1 D", "8A Er"], kurse.map((k) => k.name)]);
+gleich("Umwandlung 16 → 17 ergänzt Kürzel ohne Verlust", [neu.formatVersion, neu.kurse.map((k) => k.kuerzel), neu.kurse.map((k) => k.name)], [f.FORMAT_VERSION, ["8A E", "6C M", "EF B", "Q1 D", "8A Er"], kurse.map((k) => k.name)]);
 gleich("Alte Sicherung (Version 1) läuft durch", f.aufAktuellenStand({ formatVersion: 1, einstellungen: {} }).formatVersion, f.FORMAT_VERSION);
 
 // ---------- Zentraler Stundenstatus ----------

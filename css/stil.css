@@ -2322,3 +2322,38 @@ button.stk-linie { cursor: pointer; width: 100%; }
   html, body { background: var(--surface) !important; }
   body::before { display: none !important; }
 }
+
+/* ---------- Notenrechner ---------- */
+.nr-karte { display: flex; flex-direction: column; gap: var(--a3); }
+.nr-kopf-zeile { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--a3) var(--a5); }
+.nr-schalter { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--a2); }
+.nr-gross { font-size: 22px; font-weight: 700; width: 140px; }
+.nr-klein { width: 84px; text-align: right; }
+.nr-tabelle { display: grid; gap: 6px var(--a3); align-items: center; }
+.nr-afb { grid-template-columns: 70px 90px 90px minmax(0, 1fr); }
+.nr-aufgaben { grid-template-columns: minmax(0, 1fr) auto 90px 44px; }
+.nr-teile { grid-template-columns: minmax(0, 1fr) 90px 80px auto; }
+.nr-th { font-size: 12px; color: var(--text-leise); font-weight: 600; }
+.nr-afb-name { font-weight: 700; }
+.nr-ist { display: flex; align-items: center; gap: var(--a2); font-size: 13px; }
+.nr-balken { flex: 1; max-width: 160px; height: 8px; border-radius: 4px; background: var(--neutral-flaeche); overflow: hidden; }
+.nr-balken-fuellung { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+.nr-balken-fuellung.ok { background: var(--accent-dark); }
+.nr-wert { font-weight: 600; }
+.nr-teil-aktionen { display: inline-flex; align-items: center; gap: 4px; }
+.nr-afb-wahl { flex-wrap: nowrap; }
+.nr-summe { margin: 0; }
+.nr-schreiben { border-top: 1px dashed var(--kante-stark); padding-top: var(--a3); }
+.nr-schreiben-werte { flex: 1; min-width: 240px; }
+.nr-erreicht { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--a2) var(--a5); }
+.nr-ergebnis { margin: 0 0 6px; font-size: 16px; }
+.nr-note-gross { font-size: 22px; }
+.nr-schluessel { border-collapse: collapse; width: 100%; max-width: 420px; font-size: 14px; }
+.nr-schluessel th { text-align: left; font-size: 12px; color: var(--text-leise); padding: 4px 8px; border-bottom: 1px solid var(--kante-stark); }
+.nr-schluessel td { padding: 5px 8px; border-bottom: 1px dashed var(--kante); }
+.nr-note { font-weight: 700; width: 90px; }
+.nr-unten { margin-top: var(--a2); }
+@media (max-width: 700px) {
+  .nr-afb { grid-template-columns: 56px 76px 76px minmax(0, 1fr); }
+  .nr-klein { width: 72px; }
+}

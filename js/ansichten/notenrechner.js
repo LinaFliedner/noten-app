@@ -1,0 +1,456 @@
+// Notenrechner (Werkzeuge): Bepunktung planen (AFB I/II/III, Aufgaben, Englisch-Anteile) und Punkte → Note.
+// Rechnen nur über js/speicher/notenrechner.js. Gearbeitet wird an einem Entwurf im Arbeitsspeicher;
+// gespeichert wird erst mit „Speichern“ (verschlüsselt, Teil der Sicherung). Keine Schülerdaten.
+import { h, ersetze, anhaengen, ueberschrift, knopfHaupt, textlink, hinweis, feld, eingabe, schalter, chipAuswahl } from "../kern/dom.js";
+import { symbol } from "../kern/symbole.js";
+import { oeffnePopup, meldung, aktionsMenue } from "../kern/popup.js";
+import { protokolliere } from "../kern/geraet.js";
+import { jetzt } from "../kern/zeit.js";
+import { neuZeichnenAnOrt } from "../kern/seite.js";
+import * as m from "../speicher/modell.js";
+import * as tresor from "../speicher/tresor.js";
+import * as nr from "../speicher/notenrechner.js";
+import * as korr from "../speicher/korrekturen.js";
+import { druckenHoch } from "../funktionen/druckhoch.js";
+
+// Entwurf bleibt beim Seitenwechsel erhalten, wird beim Sperren verworfen
+let entwurf = null;
+tresor.beiSperre(() => (entwurf = null));
+
+const heuteIso = () => m.isoDatum(jetzt());
+const komma = (x) => (x === null || x === undefined ? "–" : String(Math.round(x * 100) / 100).replace(".", ","));
+const alsZahl = (v) => {
+  const t = String(v).trim().replace(",", ".");
+  return t === "" || Number.isNaN(Number(t)) ? null : Number(t);
+};
+const zahlFeld = (wert, beiEingabe, attr = {}) => {
+  const f = eingabe("text", wert === null || wert === undefined ? "" : komma(wert), { inputmode: "decimal", autocomplete: "off", ...attr });
+  f.addEventListener("input", () => beiEingabe(alsZahl(f.value), f));
+  return f;
+};
+
+export function zeigeNotenrechner(ziel, { param } = {}) {
+  const z = tresor.daten();
+  if (param) {
+    const gespeichert = (z.notenrechner || []).find((p) => p.id === param);
+    if (gespeichert && (!entwurf || entwurf.id !== param)) entwurf = structuredClone(gespeichert);
+  }
+  if (!entwurf) entwurf = nr.neuePlanung({ id: m.neueId() });
+  const p = entwurf;
+  const gespeichert = (z.notenrechner || []).some((x) => x.id === p.id);
+
+  // ---------- Bereiche, die sich beim Tippen neu berechnen (die Eingabefelder bleiben stehen) ----------
+  const afbBereich = h("div", {});
+  const afbHinweis = h("div", { class: "nr-hinweis" });
+  const aufgabenBereich = h("div", {});
+  const englischBereich = h("section", { class: "karte nr-karte" });
+  const schluesselBereich = h("div", {});
+  const ergebnis = h("p", { class: "nr-ergebnis", role: "status", "aria-live": "polite" });
+  const afbFelder = new Map();
+  let erreicht = null;
+
+  function neuRechnen() {
+    // AFB-Punkte: berechnete Werte in die Felder, die gerade nicht bearbeitet werden
+    const plan = nr.afbPlan(p);
+    for (const zl of plan.zeilen) {
+      const f = afbFelder.get(zl.id);
+      if (f && document.activeElement !== f.punkte) f.punkte.value = zl.soll === null ? "" : komma(zl.soll);
+    }
+    if (document.activeElement !== gesamtFeld) gesamtFeld.value = p.gesamt === null ? "" : komma(p.gesamt);
+    zeichneAfbStand(plan);
+    zeichneAufgabenSumme();
+    zeichneEnglisch(false);
+    zeichneSchluessel();
+    zeigeErgebnis();
+  }
+
+  // ---------- Kopf ----------
+  const titelFeld = eingabe("text", p.titel, { placeholder: "z. B. Klassenarbeit 2 · 8A Englisch", autocomplete: "off", maxlength: "80" });
+  titelFeld.addEventListener("input", () => (p.titel = titelFeld.value));
+  const gesamtFeld = zahlFeld(p.gesamt, (w) => ((p.gesamt = w === null ? null : nr.halb(Math.max(0, w))), neuRechnen()), { class: "nr-gross", "aria-label": "Gesamtpunktzahl", placeholder: "z. B. 60" });
+
+  anhaengen(
+    ziel,
+    h(
+      "div",
+      { class: "seitenkopf" },
+      ueberschrift("Werkzeuge", "Notenrechner"),
+      h("div", { class: "aktionen" }, textlink("Neue Planung", () => neu(), { symbolName: "hinzufuegen", pfeil: false, klasse: "textlink-leise" }), knopfHaupt(gespeichert ? "Speichern" : "Planung speichern", () => speichern(), { symbolName: "sicherung" }))
+    ),
+    h(
+      "section",
+      { class: "karte nr-karte nr-kopf" },
+      feld("Titel (optional)", titelFeld),
+      h(
+        "div",
+        { class: "nr-kopf-zeile" },
+        h("div", { class: "feld" }, h("span", { class: "feld-name" }, "Stufe"), chipAuswahl([["sek1", "Sek I"], ["sek2", "Sek II"]], p.sekII ? "sek2" : "sek1", (w) => {
+          p.sekII = w === "sek2";
+          p.tendenzen = !p.sekII;
+          p.englisch.inhalt = nr.INHALT_STANDARD(p.sekII);
+          zeichneAlles();
+        }, { beschriftung: "Stufe", klasse: "chips-klein" })),
+        feld("Gesamtpunktzahl", gesamtFeld, "Oder unten die Punkte einer Kategorie eintippen."),
+      ),
+      h(
+        "div",
+        { class: "nr-schalter" },
+        schalter("Englisch: Anteile und Schreibaufgabe", p.englisch.an, (an) => ((p.englisch.an = an), zeichneEnglisch(true))),
+        p.sekII ? null : schalter("Tendenzen (+ / −) im Notenschlüssel", p.tendenzen, (an) => ((p.tendenzen = an), zeichneSchluessel(), zeigeErgebnis()))
+      )
+    ),
+    h(
+      "section",
+      { class: "karte nr-karte" },
+      ueberschrift("Anforderungsbereiche", "Bepunktung nach AFB", "h2"),
+      afbBereich,
+      afbHinweis
+    ),
+    h("section", { class: "karte nr-karte" }, ueberschrift("Aufgaben", "Punkte je Aufgabe", "h2"), aufgabenBereich),
+    englischBereich,
+    h(
+      "section",
+      { class: "karte nr-karte" },
+      h("div", { class: "nr-kopf-zeile" }, ueberschrift("Punkte → Note", "Notenschlüssel", "h2"), textlink("PDF", () => pdf(), { symbolName: "datei", pfeil: false, klasse: "textlink-leise" })),
+      h(
+        "div",
+        { class: "nr-erreicht" },
+        feld("Erreichte Punkte", zahlFeld(erreicht, (w) => ((erreicht = w), zeigeErgebnis()), { "aria-label": "Erreichte Punkte", placeholder: "z. B. 41,5" })),
+        ergebnis
+      ),
+      schluesselBereich,
+      h("p", { class: "klein leise" }, "Grundlage ist dein Notenschlüssel aus den Einstellungen der Korrekturen (sonst der Vorschlag). Halbe Punkte zählen.")
+    ),
+    gespeichertListe(z),
+    h("div", { class: "aktionen nr-unten" }, textlink("Als Aufgaben in eine Korrektur übernehmen", () => inKorrektur(), { symbolName: "korrekturen", pfeil: false }))
+  );
+
+  // ---------- AFB ----------
+  function zeichneAfb() {
+    afbFelder.clear();
+    ersetze(
+      afbBereich,
+      h(
+        "div",
+        { class: "nr-tabelle nr-afb" },
+        h("span", { class: "nr-th" }, "AFB"),
+        h("span", { class: "nr-th" }, "Anteil %"),
+        h("span", { class: "nr-th" }, "Punkte"),
+        h("span", { class: "nr-th" }, "aus Aufgaben"),
+        p.afb.map((a) => {
+          const prozent = zahlFeld(a.prozent, (w) => ((a.prozent = w === null ? 0 : Math.max(0, Math.min(100, w))), neuRechnen()), { "aria-label": `AFB ${a.id} Anteil in Prozent`, class: "nr-klein" });
+          const punkte = zahlFeld(null, (w) => {
+            const g = nr.gesamtAusAfb(p, a.id, w);
+            if (g !== null) p.gesamt = g;
+            neuRechnen();
+          }, { "aria-label": `AFB ${a.id} Punkte`, class: "nr-klein" });
+          const ist = h("span", { class: "nr-ist" });
+          afbFelder.set(a.id, { punkte, ist });
+          return [h("span", { class: "nr-afb-name" }, `AFB ${a.id}`), prozent, punkte, ist];
+        })
+      )
+    );
+  }
+  function zeichneAfbStand(plan) {
+    const { ist, summe } = nr.afbIst(p);
+    for (const zl of plan.zeilen) {
+      const f = afbFelder.get(zl.id);
+      if (!f) continue;
+      const ok = zl.soll !== null && ist[zl.id] === zl.soll;
+      ersetze(f.ist, h("span", { class: "nr-balken", "aria-hidden": "true" }, h("span", { class: "nr-balken-fuellung" + (ok ? " ok" : ""), style: `width:${zl.soll ? Math.min(100, (ist[zl.id] / zl.soll) * 100) : 0}%` })), `${komma(ist[zl.id])}${zl.soll !== null ? ` von ${komma(zl.soll)}` : ""}`);
+    }
+    ersetze(
+      afbHinweis,
+      plan.summeProzent !== 100 ? hinweis(`Die Anteile ergeben ${komma(plan.summeProzent)} % statt 100 %.`, { art: "hinweis-butter" }) : null,
+      plan.rest ? h("p", { class: "klein" }, `Durch das Runden auf halbe Punkte bleiben ${komma(plan.rest)} Punkt(e) übrig – bitte einer Kategorie zuschlagen.`) : null,
+      p.aufgaben.length && p.gesamt !== null ? h("p", { class: "klein leise" }, `In den Aufgaben verteilt: ${komma(summe)} von ${komma(p.gesamt)} Punkten.`) : null
+    );
+  }
+
+  // ---------- Aufgaben ----------
+  const summeAufgaben = h("p", { class: "klein nr-summe" });
+  function zeichneAufgaben() {
+    ersetze(
+      aufgabenBereich,
+      p.aufgaben.length
+        ? h(
+            "div",
+            { class: "nr-tabelle nr-aufgaben" },
+            h("span", { class: "nr-th" }, "Aufgabe"),
+            h("span", { class: "nr-th" }, "AFB"),
+            h("span", { class: "nr-th" }, "Punkte"),
+            h("span", { class: "nr-th" }),
+            p.aufgaben.map((a, i) => {
+              const name = eingabe("text", a.name, { autocomplete: "off", "aria-label": `Aufgabe ${i + 1}: Name`, maxlength: "40" });
+              name.addEventListener("input", () => (a.name = name.value));
+              return [
+                name,
+                chipAuswahl(nr.AFB, a.afb, (w) => ((a.afb = w), neuRechnen()), { beschriftung: `Aufgabe ${i + 1}: AFB`, klasse: "chips-klein nr-afb-wahl" }),
+                zahlFeld(a.punkte, (w) => ((a.punkte = w === null ? null : nr.halb(Math.max(0, w))), neuRechnen()), { "aria-label": `Aufgabe ${i + 1}: Punkte`, class: "nr-klein" }),
+                h("button", { type: "button", class: "symbolknopf", "aria-label": `Aufgabe ${i + 1} entfernen`, onclick: () => (p.aufgaben.splice(i, 1), zeichneAufgaben(), neuRechnen()) }, symbol("schliessen")),
+              ];
+            })
+          )
+        : h("p", { class: "klein leise" }, "Noch keine Aufgaben. Lege Aufgaben an und ordne sie einem AFB zu – oben siehst du dann, ob die Verteilung passt."),
+      summeAufgaben,
+      h("div", { class: "aktionen" }, textlink("Aufgabe", () => (p.aufgaben.push({ id: m.neueId(), name: String(p.aufgaben.length + 1), afb: "I", punkte: null }), zeichneAufgaben(), neuRechnen()), { symbolName: "hinzufuegen", pfeil: false }))
+    );
+    zeichneAufgabenSumme();
+  }
+  function zeichneAufgabenSumme() {
+    const { summe } = nr.afbIst(p);
+    summeAufgaben.textContent = p.aufgaben.length ? `Summe der Aufgaben: ${komma(summe)}${p.gesamt !== null ? ` von ${komma(p.gesamt)}` : ""} Punkten` : "";
+  }
+
+  // ---------- Englisch ----------
+  function zeichneEnglisch(ganz = true) {
+    englischBereich.hidden = !p.englisch.an;
+    if (!p.englisch.an) return;
+    const teile = nr.teilePunkte(p);
+    const s = nr.schreibAufteilung(p);
+    const summe = (p.englisch.teile || []).reduce((x, t) => x + (Number(t.prozent) || 0), 0);
+    if (!ganz && englischBereich.querySelector(".nr-teile")) {
+      // nur berechnete Werte erneuern
+      teile.forEach((t) => {
+        const el = englischBereich.querySelector(`[data-teil="${t.id}"]`);
+        if (el) el.textContent = t.punkte === null ? "–" : `${komma(t.punkte)} P.`;
+      });
+      zeigeSchreiben(s);
+      const hw = englischBereich.querySelector(".nr-teile-hinweis");
+      if (hw) hw.textContent = summe !== 100 ? `Die Anteile ergeben ${komma(summe)} % statt 100 %.` : "";
+      return;
+    }
+    ersetze(
+      englischBereich,
+      ueberschrift("Englisch", "Anteile der Arbeit", "h2"),
+      h(
+        "div",
+        { class: "nr-tabelle nr-teile" },
+        h("span", { class: "nr-th" }, "Teil"),
+        h("span", { class: "nr-th" }, "Anteil %"),
+        h("span", { class: "nr-th" }, "Punkte"),
+        h("span", { class: "nr-th" }, "Schreib­aufgabe"),
+        p.englisch.teile.map((t, i) => {
+          const name = eingabe("text", t.name, { autocomplete: "off", "aria-label": `Teil ${i + 1}: Name`, maxlength: "30" });
+          name.addEventListener("input", () => (t.name = name.value));
+          return [
+            name,
+            zahlFeld(t.prozent, (w) => ((t.prozent = w === null ? 0 : Math.max(0, Math.min(100, w))), zeichneEnglisch(false)), { "aria-label": `${t.name}: Anteil in Prozent`, class: "nr-klein" }),
+            h("span", { class: "nr-wert", "data-teil": t.id }, teile[i].punkte === null ? "–" : `${komma(teile[i].punkte)} P.`),
+            h(
+              "span",
+              { class: "nr-teil-aktionen" },
+              h("button", { type: "button", class: "chip chip-klein", "aria-pressed": String(!!t.schreiben), onclick: () => (p.englisch.teile.forEach((x) => (x.schreiben = x === t)), zeichneEnglisch(true)) }, "Writing"),
+              h("button", { type: "button", class: "symbolknopf", "aria-label": `Teil ${t.name} entfernen`, onclick: () => (p.englisch.teile.splice(i, 1), zeichneEnglisch(true)) }, symbol("schliessen"))
+            ),
+          ];
+        })
+      ),
+      h("p", { class: "klein nr-teile-hinweis" }, summe !== 100 ? `Die Anteile ergeben ${komma(summe)} % statt 100 %.` : ""),
+      h("div", { class: "aktionen" }, textlink("Teil", () => (p.englisch.teile.push({ id: m.neueId(), name: "Listening", prozent: 0 }), zeichneEnglisch(true)), { symbolName: "hinzufuegen", pfeil: false })),
+      h(
+        "div",
+        { class: "nr-schreiben" },
+        ueberschrift("Schreibaufgabe", "Inhalt und Sprache", "h3"),
+        h(
+          "div",
+          { class: "nr-kopf-zeile" },
+          feld("Inhalt %", zahlFeld(p.englisch.inhalt, (w) => ((p.englisch.inhalt = w === null ? 0 : Math.max(0, Math.min(100, w))), zeigeSchreiben(nr.schreibAufteilung(p))), { class: "nr-klein", "aria-label": "Anteil Inhalt in Prozent" }), `Vorschlag ${p.sekII ? "Sek II 40 / 60" : "Sek I 50 / 50"}`),
+          h("div", { class: "nr-schreiben-werte", role: "status" })
+        )
+      )
+    );
+    zeigeSchreiben(s);
+  }
+  function zeigeSchreiben(s) {
+    const el = englischBereich.querySelector(".nr-schreiben-werte");
+    if (!el) return;
+    ersetze(
+      el,
+      s.schreiben === null
+        ? h("p", { class: "klein leise" }, "Gesamtpunktzahl eintragen und einen Teil als „Writing“ markieren.")
+        : h(
+            "ul",
+            { class: "liste" },
+            h("li", {}, h("span", {}, "Schreibaufgabe gesamt"), h("span", { class: "wert" }, `${komma(s.schreiben)} P.`)),
+            h("li", {}, h("span", {}, `Inhalt (${komma(s.inhaltProzent)} %)`), h("span", { class: "wert" }, `${komma(s.inhalt)} P.`)),
+            h("li", {}, h("span", {}, `Sprache / Darstellung (${komma(s.spracheProzent)} %)`), h("span", { class: "wert" }, `${komma(s.sprache)} P.`))
+          )
+    );
+  }
+
+  // ---------- Notenschlüssel ----------
+  function schluesselTabelle(druck = false) {
+    const zeilen = nr.schluesselTabelle(tresor.daten(), p);
+    return h(
+      "table",
+      { class: druck ? "druck-tabelle nr-druck" : "nr-schluessel" },
+      h("thead", {}, h("tr", {}, h("th", {}, p.sekII ? "Punkte (Note)" : "Note"), h("th", {}, "Punkte"), h("th", {}, "ab %"))),
+      h(
+        "tbody",
+        {},
+        zeilen.map((zl) =>
+          h(
+            "tr",
+            {},
+            h("td", { class: "nr-note" }, String(zl.note)),
+            h("td", {}, zl.abPunkte === null ? "–" : zl.bisPunkte !== null && zl.bisPunkte !== zl.abPunkte ? `${komma(zl.abPunkte)} – ${komma(zl.bisPunkte)}` : komma(zl.abPunkte)),
+            h("td", { class: "leise" }, `${komma(zl.abProzent)} %`)
+          )
+        )
+      )
+    );
+  }
+  function zeichneSchluessel() {
+    ersetze(schluesselBereich, p.gesamt === null ? h("p", { class: "klein leise" }, "Trage oben die Gesamtpunktzahl ein – dann erscheint hier der Notenschlüssel.") : schluesselTabelle());
+  }
+  function zeigeErgebnis() {
+    const r = nr.noteFuerPunkte(tresor.daten(), p, erreicht);
+    ersetze(ergebnis, r ? [h("strong", { class: "nr-note-gross" }, p.sekII ? `${r.note} Punkte` : `Note ${r.note}`), h("span", { class: "leise" }, ` · ${komma(r.prozent)} %`)] : erreicht !== null && p.gesamt ? h("span", { class: "leise" }, "Zwischen 0 und der Gesamtpunktzahl eintragen.") : "");
+  }
+
+  function zeichneAlles() {
+    zeichneAfb();
+    zeichneAufgaben();
+    zeichneEnglisch(true);
+    neuRechnen();
+  }
+
+  // ---------- Speichern, Liste, Neu ----------
+  async function speichern() {
+    p.geaendert = heuteIso();
+    try {
+      await tresor.aendern((d) => {
+        d.notenrechner = d.notenrechner || [];
+        const i = d.notenrechner.findIndex((x) => x.id === p.id);
+        if (i >= 0) d.notenrechner[i] = structuredClone(p);
+        else d.notenrechner.unshift(structuredClone(p));
+      });
+      meldung("Planung gespeichert.");
+      location.hash = `#/notenrechner/${p.id}`;
+    } catch (f) {
+      protokolliere("Notenrechner speichern", f);
+      meldung("Das hat nicht geklappt.", { fehler: true });
+    }
+  }
+  function neu() {
+    entwurf = nr.neuePlanung({ id: m.neueId(), sekII: p.sekII, englisch: p.englisch.an });
+    if (location.hash === "#/notenrechner") neuZeichnenAnOrt();
+    else location.hash = "#/notenrechner";
+  }
+
+  function pdf() {
+    if (p.gesamt === null) return meldung("Bitte zuerst die Gesamtpunktzahl eintragen.");
+    druckenHoch(
+      h(
+        "div",
+        { class: "druck-seite" },
+        h("h1", {}, p.titel || "Notenschlüssel"),
+        h("p", {}, `${p.sekII ? "Sek II" : "Sek I"} · Gesamtpunktzahl ${komma(p.gesamt)}`),
+        schluesselTabelle(true),
+        p.aufgaben.length
+          ? h(
+              "table",
+              { class: "druck-tabelle nr-druck" },
+              h("thead", {}, h("tr", {}, h("th", {}, "Aufgabe"), h("th", {}, "AFB"), h("th", {}, "Punkte"))),
+              h("tbody", {}, p.aufgaben.map((a) => h("tr", {}, h("td", {}, a.name), h("td", {}, a.afb), h("td", {}, komma(a.punkte)))))
+            )
+          : null,
+        h("p", { class: "druck-fuss" }, "Erstellt mit der Noten-App – enthält keine Schülerdaten.")
+      )
+    );
+  }
+
+  function inKorrektur() {
+    const zd = tresor.daten();
+    const aufgaben = nr.alsKorrekturAufgaben(p, () => "");
+    if (!aufgaben.length) return meldung("Bitte zuerst Aufgaben mit Punkten anlegen.");
+    const sj = m.aktivesSchuljahr(zd);
+    const liste = sj ? korr.offeneKorrekturen(zd, sj.id).filter((l) => m.istSekII(m.kurs(zd, l.kurs)) === p.sekII) : [];
+    const popup = oeffnePopup({ kicker: "Notenrechner", titel: "In welche Korrektur?" });
+    const hatPunkte = (l) => Object.values(l.eintraege || {}).some((e) => e && e.korrektur && e.korrektur.punkte && Object.keys(e.korrektur.punkte).length);
+    anhaengen(
+      popup.koerper,
+      h("p", { class: "klein" }, `${aufgaben.length} Aufgabe(n), zusammen ${komma(aufgaben.reduce((s, a) => s + a.max, 0))} Punkte. Vorhandene Aufgaben der Korrektur werden ersetzt.`),
+      liste.length
+        ? h(
+            "div",
+            { class: "menue-liste" },
+            liste.map((l) => {
+              const k = m.kurs(zd, l.kurs);
+              const gesperrt = hatPunkte(l);
+              return h(
+                "button",
+                { type: "button", class: "menue-eintrag", disabled: gesperrt, onclick: () => (popup.schliessen(), uebernehmen(l)) },
+                h("span", { class: `kurs-punkt kf-${k.farbe}`, "aria-hidden": "true" }),
+                h("span", {}, `${k.name} · ${l.titel}`, gesperrt ? h("small", { class: "leise" }, " – schon Aufgabenpunkte eingetragen") : null)
+              );
+            })
+          )
+        : h("p", { class: "liste-leer" }, `Keine offene Korrektur in ${p.sekII ? "Sek II" : "Sek I"}. Lege zuerst die Korrektur an.`)
+    );
+  }
+  async function uebernehmen(l) {
+    try {
+      await tresor.sicherungspunktAnlegen("Vor dem Übernehmen von Aufgaben aus dem Notenrechner");
+      await tresor.aendern((d) => {
+        const x = d.leistungen.find((y) => y.id === l.id);
+        m.pruefeKursBeschreibbar(d, m.kurs(d, x.kurs));
+        x.korrektur = { ...x.korrektur, aufgabenAn: true, aufgaben: nr.alsKorrekturAufgaben(p, m.neueId) };
+      });
+      meldung("Aufgaben übernommen.");
+      location.hash = `#/korrekturen/${l.id}`;
+    } catch (f) {
+      protokolliere("Notenrechner übernehmen", f);
+      meldung("Das hat nicht geklappt.", { fehler: true });
+    }
+  }
+
+  zeichneAlles();
+}
+
+function gespeichertListe(z) {
+  const liste = z.notenrechner || [];
+  if (!liste.length) return null;
+  return h(
+    "details",
+    { class: "karte nr-karte nr-gespeichert" },
+    h("summary", {}, `Gespeicherte Planungen (${liste.length})`),
+    h(
+      "ul",
+      { class: "liste" },
+      liste.map((p) =>
+        h(
+          "li",
+          {},
+          h("a", { href: `#/notenrechner/${p.id}`, class: "textlink" }, p.titel || "Ohne Titel"),
+          h(
+            "span",
+            { class: "wert klein leise" },
+            `${p.sekII ? "Sek II" : "Sek I"} · ${p.gesamt === null ? "–" : `${String(p.gesamt).replace(".", ",")} P.`}${p.geaendert ? ` · ${m.datumDeutsch(p.geaendert)}` : ""} `,
+            h("button", { type: "button", class: "symbolknopf", "aria-label": `${p.titel || "Planung"}: weitere Aktionen`, onclick: (ev) => aktionsMenue(ev.currentTarget, p.titel || "Planung", [{ text: "Löschen", symbolName: "loeschen", warnung: true, aktion: () => loeschenFragen(p) }]) }, symbol("mehr"))
+          )
+        )
+      )
+    )
+  );
+}
+
+function loeschenFragen(p) {
+  const popup = oeffnePopup({ kicker: "Notenrechner", titel: "Planung löschen?" });
+  anhaengen(popup.koerper, h("p", {}, `„${p.titel || "Ohne Titel"}“ wird gelöscht. Korrekturen, in die du Aufgaben übernommen hast, bleiben unverändert.`));
+  const knopf = knopfHaupt("Löschen", () => (popup.schliessen(), loeschen(p)), { symbolName: "loeschen" });
+  knopf.classList.add("knopf-warnung");
+  anhaengen(popup.fuss, knopf, textlink("Abbrechen", () => popup.schliessen(), { pfeil: false, klasse: "textlink-leise" }));
+}
+
+async function loeschen(p) {
+  try {
+    await tresor.aendern((d) => void (d.notenrechner = (d.notenrechner || []).filter((x) => x.id !== p.id)));
+    if (entwurf && entwurf.id === p.id) entwurf = null;
+    meldung("Planung gelöscht.");
+    location.hash = "#/notenrechner";
+  } catch (f) {
+    protokolliere("Notenrechner löschen", f);
+  }
+}

@@ -24,6 +24,7 @@ import { zeigeSitzregeln } from "./sitzregeln.js";
 import { zeigeSitzhistorie } from "./sitzhistorie.js";
 import { zeigeKlassenleitung } from "./klassenleitung.js";
 import { zeigeKalender } from "./kalender.js";
+import { zeigeNotenrechner } from "./notenrechner.js";
 import { meineKlassen } from "../speicher/klassen.js";
 import { editorOffen, editorAbmelden, darfVerlassen } from "../funktionen/entwurf.js";
 import { registriereZeichnen, seitenwechsel } from "../kern/seite.js";
@@ -41,7 +42,7 @@ export const BEREICHE = [
   { id: "klassenleitung", name: "Klassenleitung", ansicht: zeigeKlassenleitung },
   { id: "kurse", name: "Kurse", ansicht: zeigeKurse },
   { id: "schnellbewertung", name: "Schnellbewertung", ansicht: zeigeSchnellbewertung },
-  { id: "notenrechner", name: "Notenrechner", bald: "Der Notenrechner folgt bald." },
+  { id: "notenrechner", name: "Notenrechner", ansicht: zeigeNotenrechner },
   { id: "sitzplaene", name: "Sitzplangenerator", ansicht: zeigeSitzplaene },
   { id: "arbeitszeit", name: "Arbeitszeiterfassung", bald: "Die Arbeitszeiterfassung folgt bald." },
   { id: "schueler", name: "Schülerverwaltung", ansicht: zeigeSchueler },
@@ -177,7 +178,7 @@ function zeichneNavigation(aktiv) {
     gruppe(
       "werkzeuge",
       "Werkzeuge",
-      [eintrag("notenrechner", "#/notenrechner", "Notenrechner", "noten", { bald: true }), eintrag("sitzplaene", "#/sitzplaene", "Sitzplangenerator", "sitzplaene"), eintrag("arbeitszeit", "#/arbeitszeit", "Arbeitszeiterfassung", "uhr", { bald: true })],
+      [eintrag("notenrechner", "#/notenrechner", "Notenrechner", "noten"), eintrag("sitzplaene", "#/sitzplaene", "Sitzplangenerator", "sitzplaene"), eintrag("arbeitszeit", "#/arbeitszeit", "Arbeitszeiterfassung", "uhr", { bald: true })],
       true
     ),
     gruppe(
