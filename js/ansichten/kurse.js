@@ -65,7 +65,7 @@ export function kursChip(k, { link = true, zusatz = "" } = {}) {
 export function zeigeKurse(ziel, { neuZeichnen, param, params }) {
   const sj = angezeigtesSchuljahr();
   if (!sj) return ohneSchuljahr(ziel, "Meine Kurse");
-  if (param) return kursSeite(ziel, param, neuZeichnen, params && params[1]);
+  if (param) return kursSeite(ziel, param, neuZeichnen, params && params[1], params && params[2]);
 
   const z = tresor.daten();
   const lesen = nurLesen();
@@ -148,7 +148,7 @@ export const REITER = [
   ["einstellungen", "Einstellungen"],
 ];
 
-function kursSeite(ziel, id, neuZeichnen, reiter = "schueler") {
+function kursSeite(ziel, id, neuZeichnen, reiter = "schueler", modus = "") {
   // „Mitarbeit“ ist im Noten-Tracker aufgegangen (Auftrag 12): alte Adressen führen dorthin
   // Korrekturen stehen jetzt im Reiter „Noten“ (Auftrag 14)
   if (reiter === "mitarbeit" || reiter === "korrekturen") {
@@ -218,6 +218,7 @@ function kursSeite(ziel, id, neuZeichnen, reiter = "schueler") {
   const sitzplan = sitzplanFuer(k.id);
   if (reiter === "sitzplan") return anhaengen(inhalt, h("section", { class: "karte" }, ueberschrift(sitzplan.raum ? `Raum ${sitzplan.raum.name}` : "Sitzplan", "Sitzplan", "h2"), sitzplanBereich(k, sitzplan, lesen)));
   ziel = inhalt;
+  if (modus === "angaben") return angabenSchnell(inhalt, k, sj, lesen);
 
   // ---------- Schüler*innen (Auftrag 14) ----------
   let mitglieder = m.mitgliedschaften(z, k.id)
@@ -343,6 +344,7 @@ function kursSeite(ziel, id, neuZeichnen, reiter = "schueler") {
           { class: "aktionen" },
           lesen ? null : textlink("Import", () => schuelerAnlegenPopup({ modus: "liste", kursId: k.id, danach: neuZeichnenAnOrt }), { pfeil: false, klasse: "textlink-leise", symbolName: "datei" }),
           textlink("Feedbackbögen für alle", () => (location.hash = `#/feedback/kurs/${k.id}`), { pfeil: false, klasse: "textlink-leise" }),
+          lesen ? null : textlink("Angaben schnell setzen", () => (location.hash = `#/kurse/${k.id}/schueler/angaben`), { pfeil: false, klasse: "textlink-leise" }),
           textlink("Beobachtungen im Kurs", () => (location.hash = `#/kurse/${k.id}/beobachtungen`), { klasse: "textlink-leise" })
         )
       ),
@@ -353,6 +355,60 @@ function kursSeite(ziel, id, neuZeichnen, reiter = "schueler") {
 }
 
 /** Reiter „Einstellungen“ (Auftrag 14): Kursdaten, Noten, Erinnerung, Löschen – gebündelt. */
+/**
+ * „Angaben schnell setzen“ (Auftrag 16, Teil J): alle Namen mit je zwei kleinen Umschaltern – Geschlecht (m / w / d)
+ * und Kursniveau (E / G). Ein Tipp pro Angabe, sofort gespeichert. Geschlecht steht in den Stammdaten der Person,
+ * E/G in der Kurszugehörigkeit (dieselben Felder wie überall). Bleibt lokal, geht nie an Teacher Workspace.
+ */
+function angabenSchnell(ziel, k, sj, lesen) {
+  const z = tresor.daten();
+  const sekII = m.istSekII(k);
+  const festesNiveau = k.kursart === "E-Kurs" ? "E" : k.kursart === "G-Kurs" ? "G" : null;
+  const mitglieder = m.mitgliedschaften(z, k.id)
+    .map((zu) => ({ zu, p: m.person(z, zu.person) }))
+    .filter((x) => x.p)
+    .sort((a, b) => a.p.nachname.localeCompare(b.p.nachname, "de") || a.p.vorname.localeCompare(b.p.vorname, "de"));
+  const umschalter = (werte, aktuell, setzen, name, gesperrt) =>
+    h(
+      "div",
+      { class: "angaben-umschalter", role: "group", "aria-label": name },
+      werte.map(([w, t]) => h("button", { type: "button", class: "angaben-knopf", "aria-pressed": String(aktuell === w), disabled: gesperrt, onclick: () => setzen(aktuell === w ? "" : w) }, t))
+    );
+  const speichern = async (fn) => {
+    await tresor.aendern((d) => void fn(d));
+    neuZeichnenAnOrt();
+  };
+  anhaengen(
+    ziel,
+    h("div", { class: "aktionen" }, textlink("Zurück zu Schüler*innen", () => (location.hash = `#/kurse/${k.id}`), { symbolName: "zurueck", pfeil: false, klasse: "textlink-leise" })),
+    h(
+      "section",
+      { class: "karte" },
+      ueberschrift(k.name, "Angaben schnell setzen", "h2"),
+      h("p", { class: "klein leise" }, `Für den Sitzplan-Generator (Jungen/Mädchen und E/G gemischt). Nochmal tippen nimmt die Angabe zurück.${festesNiveau ? ` Alle sind im ${k.kursart}.` : ""}`),
+      h(
+        "ul",
+        { class: "angaben-liste" },
+        mitglieder.map(({ zu, p }) =>
+          h(
+            "li",
+            {},
+            h("span", { class: "angaben-name" }, h("strong", {}, p.nachname), `, ${p.vorname}`),
+            umschalter([["m", "m"], ["w", "w"], ["d", "d"]], p.geschlecht || "", (w) => speichern((d) => (d.personen.find((x) => x.id === p.id).geschlecht = w)), `Geschlecht von ${m.anzeigeName(p)}`, lesen),
+            sekII
+              ? null
+              : umschalter([["E", "E"], ["G", "G"]], festesNiveau || zu.niveau || "", (w) => speichern((d) => {
+                  const x = d.zugehoerigkeiten.find((y) => y.id === zu.id);
+                  if (w) x.niveau = w;
+                  else delete x.niveau;
+                }), `Kursniveau von ${m.anzeigeName(p)}`, lesen || !!festesNiveau)
+          )
+        )
+      )
+    )
+  );
+}
+
 function kursEinstellungen(ziel, k, sj, lesen, neuZeichnen) {
   const z = tresor.daten();
   const raum = k.standardRaum && raumVon(z, k.standardRaum);

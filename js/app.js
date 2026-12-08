@@ -14,6 +14,8 @@ import { zeigeInstallHinweis } from "./funktionen/installhinweis.js";
 import { schuljahrAnlegen } from "./ansichten/schuljahr.js";
 import { entwurfZurueckholen } from "./funktionen/entwurf.js";
 import { wieLiefsHeuteAutomatisch } from "./funktionen/wieliefsheute.js";
+import { doppelteFinden as twDoppelteFinden } from "./speicher/tw.js";
+import { doppelteAufraeumen } from "./ansichten/teacherworkspace.js";
 import { weiterarbeitenAnmelden, ortWiederherstellen } from "./funktionen/weiterarbeiten.js";
 import { neuZeichnenAnOrt } from "./kern/seite.js";
 import { sicherungsErinnerungAutomatisch } from "./funktionen/sicherung.js";
@@ -23,6 +25,20 @@ const wurzel = document.getElementById("app");
 
 // Erinnerungen, die nach dem Entsperren im gemeinsamen Pop-up erscheinen (Reihenfolge = Reihenfolge im Pop-up).
 registriereErinnerung(zwischenstufenErinnerung);
+// Einmalig (Auftrag 16, Teil G): vorhandene doppelte Termine freundlich melden – nie selbst löschen
+registriereErinnerung({
+  id: "doppelte-termine",
+  istFaellig: async () => {
+    if (await tresor.geraetWertLesen("doppelte-geprueft").catch(() => true)) return false;
+    await tresor.geraetWertSchreiben("doppelte-geprueft", true).catch(() => {});
+    return twDoppelteFinden(tresor.daten()).length > 0;
+  },
+  inhalt: ({ erledigt }) => [
+    h("p", { class: "erinnerung-titel" }, "Einige Termine stehen doppelt im Kalender"),
+    h("p", { class: "leise" }, "Das kommt von früheren Übernahmen aus Teacher Workspace. Du kannst sie in Ruhe aufräumen – gelöscht wird erst nach deiner Bestätigung."),
+    h("div", { class: "aktionen" }, h("button", { type: "button", class: "knopf-haupt", onclick: () => (erledigt(), doppelteAufraeumen()) }, "Ansehen und aufräumen")),
+  ],
+});
 // „Stunde bewerten“ ist ab Datenformat 19 die eigene, ruhige Erinnerung „Wie lief's heute?“ (wieliefsheute.js)
 // Wochensicherung: ab Auftrag 16 die freundliche Sicherungs-Erinnerung (höchstens alle 3 Tage, sicherung.js)
 

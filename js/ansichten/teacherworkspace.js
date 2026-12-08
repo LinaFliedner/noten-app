@@ -366,7 +366,8 @@ export function zeigeTwEinstellungen(ziel, { neuZeichnen }) {
         )
       : null,
     h("div", { class: "aktionen" }, knopfHaupt("Aus Teacher Workspace übernehmen", () => uebernahmeStarten({ danach: neuZeichnen }), { symbolName: "wiederherstellen" })),
-    h("p", { class: "klein leise" }, "Teacher Workspace ist die führende Quelle für Stundenplan, Ferien, Termine, Ausfälle und Klassenarbeiten. Es gibt keine Verbindung über das Internet – nur Datei oder Zwischenablage.")
+    h("p", { class: "klein leise" }, "Teacher Workspace ist die führende Quelle für Stundenplan, Ferien, Termine, Ausfälle und Klassenarbeiten. Es gibt keine Verbindung über das Internet – nur Datei oder Zwischenablage."),
+    h("div", { class: "aktionen" }, textlink("Doppelte Termine aufräumen", () => doppelteAufraeumen(neuZeichnen), { symbolName: "kalender", pfeil: false, klasse: "textlink-leise" }))
   );
 
   // ---------- Verknüpfte Kurse ----------
@@ -446,4 +447,50 @@ export function zeigeTwEinstellungen(ziel, { neuZeichnen }) {
   );
 
   anhaengen(ziel, h("div", { class: "raster" }, uebernahme, kurse, aufgabenKarte));
+}
+
+// =====================================================================
+// Doppelte Termine aufräumen (Auftrag 16, Teil G): Liste zeigen, erst nach Bestätigung löschen, vorher Sicherungspunkt
+// =====================================================================
+const ART_TEXT = { freieZeiten: "Ferien / frei", termine: "Termin", eigeneFerien: "eigene Ferien (doppelt zu Teacher Workspace)" };
+const isoKurz = (iso) => (iso ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : "");
+export function doppelteAufraeumen(danach = () => {}) {
+  const funde = tw.doppelteFinden(tresor.daten());
+  const popup = oeffnePopup({ kicker: "Kalender", titel: "Doppelte Termine aufräumen" });
+  const anzahl = funde.reduce((n, f) => n + f.entfernen.length, 0);
+  if (!funde.length) {
+    anhaengen(popup.koerper, h("p", {}, "Keine Doppelungen gefunden – alles ist schon aufgeräumt."));
+    return;
+  }
+  anhaengen(
+    popup.koerper,
+    h("p", {}, `${anzahl === 1 ? "1 doppelter Eintrag" : `${anzahl} doppelte Einträge`} gefunden. Behalten wird jeweils der Eintrag aus Teacher Workspace:`),
+    h(
+      "ul",
+      { class: "liste" },
+      funde.map((f) => {
+        const x = f.eintrag;
+        const was = f.art === "termine" ? `${x.titel} · ${isoKurz(x.datum)}` : `${x.name || "Ferien"} · ${isoKurz(x.von)}${x.bis && x.bis !== x.von ? `–${isoKurz(x.bis)}` : ""}`;
+        return h("li", {}, h("span", {}, was), h("span", { class: "wert klein leise" }, `${ART_TEXT[f.art]} · ${f.entfernen.length}× doppelt`));
+      })
+    ),
+    h("p", { class: "klein leise" }, "Vorher legt die App automatisch einen Sicherungspunkt an.")
+  );
+  const knopf = knopfHaupt(`${anzahl} ${anzahl === 1 ? "Doppelung" : "Doppelungen"} entfernen`, async () => {
+    knopf.disabled = true;
+    try {
+      await tresor.sicherungspunktAnlegen("Vor dem Aufräumen doppelter Termine");
+      let n = 0;
+      await tresor.aendern((d) => void (n = tw.doppelteEntfernen(d, funde)));
+      popup.schliessen();
+      meldung(`${n} doppelte ${n === 1 ? "Eintrag" : "Einträge"} entfernt.`);
+      danach();
+    } catch (f) {
+      protokolliere("Doppelte Termine", f);
+      meldung("Das hat nicht geklappt. Es wurde nichts gelöscht.", { fehler: true });
+      knopf.disabled = false;
+    }
+  }, { symbolName: "loeschen" });
+  knopf.classList.add("knopf-warnung");
+  anhaengen(popup.fuss, knopf, textlink("Abbrechen", () => popup.schliessen(), { pfeil: false, klasse: "textlink-leise" }));
 }

@@ -364,6 +364,21 @@ Beispieldateien (erfunden) liegen im Projekt unter `testdaten/`. Zum Testen auf 
 - [ ] 240. Einstellungen → Schnellbewertung: Erinnerung an/aus, Zeitraum „nur heute“ / „heute und gestern“ (dann zweite kleine Linie „gestern“). Freitags mit ausstehender Wochensicherung: Zeile „Magst du noch kurz die Woche sichern?“.
 - [ ] 241. Im Flugmodus ist die Kaffeetasse trotzdem zu sehen.
 
+## AM. Grade Garden (Version 0.20.0, Auftrag 16)
+
+- [ ] 242. Überall „Grade Garden“: Seitentitel, Kopfzeile mit Pflanzen-Logo, Sperrbildschirm mit Logo. Alle bisherigen Daten sind da.
+- [ ] 243. Einstellungen → „Über Grade Garden“: Schritt-für-Schritt-Anleitung für neues Icon ohne Datenverlust (erst übertragen, dann entfernen, neu hinzufügen, einlesen).
+- [ ] 244. Sicherungsstern rechts neben dem Schriftzug: Terracotta, wenn eine Sicherung nötig ist, sonst grau. Antippen → Sicherungsfenster. Die Sicherungs-Erinnerung kommt höchstens alle 3 Tage (nie am selben Öffnen wie „Wie lief's heute?“).
+- [ ] 245. Disketten-Symbol an allen Speichern- und Sichern-Knöpfen.
+- [ ] 246. „Auf anderes Gerät übertragen“ öffnet das Teilen-Menü → AirDrop an den Mac. Auf dem Mac „Sicherung einlesen“: Vorschau mit Gerät, Datum, Kursen, Schüler*innen, Noten; Hinweis bei neueren Änderungen; danach liegt ein Sicherungspunkt vor.
+- [ ] 247. Klausurpunkte für 5 Testkinder eintippen, App aus dem App-Umschalter wischen, neu öffnen und entsperren: gleiche Seite, gleiche Werte. „Weiter, wo du warst“ mit „Entwurf verwerfen“.
+- [ ] 248. Notenrechner → Englisch: eine Zeile „Kurs [Klasse 8 · E-Kurs · 40 %] · Andere Aufgaben [73] P.“, Ergebnis erst nach der Eingabe (49 / 20 / 29, gesamt 122).
+- [ ] 249. Notenschlüssel → „Für Word kopieren“ → in Word (Mac und iPad) einfügen: 16 gleich breite Spalten, 3 Zeilen, zweite Zeile grau, Rahmen. Einstellungen: Schrift, Größe, Notenpunkte-Zeile.
+- [ ] 250. Teacher-Workspace-Datei zweimal einlesen → „Keine Neuerungen“. Einstellungen → Teacher Workspace → „Doppelte Termine aufräumen“ zeigt Doppelungen, löscht erst nach Bestätigung.
+- [ ] 251. Startseite: „Noch 10 Schultage bis zu den Weihnachtsferien“ (Sonne) und – wenn eingetragen – „Noch 23 Tage bis zur Noteneintragung (Do, 31.12.)“. Kalender → „Noteneintragung eintragen“.
+- [ ] 252. Sitzplan: Tische in hellem Holz mit Maserung, Kante und grünen Beinen; Namen gut lesbar. Raum bearbeiten → Tisch antippen → Form: rechteckig / leicht geschwungen / trapezförmig.
+- [ ] 253. Kurs → Schüler*innen → „Angaben schnell setzen“: m / w / d und E / G pro Person, sofort gespeichert. Sitzplan → Vorschlag: „Jungen und Mädchen gemischt“ und „E- und G-Kurs gemischt“; darunter „Gemischt: … von … Tischen · … ohne Angabe“.
+
 ## Nach dem Test
 
 Wenn du die Test-Einrichtung löschen und mit echten Daten neu beginnen willst: App-Symbol lange drücken → „App entfernen“. Dabei werden alle Daten **dieser** App gelöscht. Den Passkey „Noten-App“ kannst du unter Einstellungen → Passwörter löschen.

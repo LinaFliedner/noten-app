@@ -9,6 +9,7 @@ import * as bw from "../speicher/bewertung.js";
 import { aendern } from "../funktionen/bewerten.js";
 import { adresseVon } from "./schnellbewertung.js";
 import { zeigeWieLiefsHeute } from "../funktionen/wieliefsheute.js";
+import * as sz from "../speicher/startzaehler.js";
 import { neuZeichnenAnOrt } from "../kern/seite.js";
 import { jetzt, datumTagMonat, gruss } from "../kern/zeit.js";
 import * as tresor from "../speicher/tresor.js";
@@ -36,7 +37,7 @@ const plusTage = (iso, k) => {
 export async function zeigeStart(ziel) {
   const heute = jetzt();
   const z = tresor.daten();
-  anhaengen(ziel, ueberschrift(datumTagMonat(heute), gruss(heute)));
+  anhaengen(ziel, ueberschrift(datumTagMonat(heute), gruss(heute)), zaehlerZeilen(z, heute));
   if (!z.schuljahre.length) {
     anhaengen(
       ziel,
@@ -281,6 +282,17 @@ function zeichneTracker(bereich) {
     h("div", { class: "stv-raster" }, reihe.slice(0, 6).map((l) => korrekturVorschau(z, l, { neu: () => zeichneTracker(bereich) }))),
     offen.length > 6 ? h("div", { class: "aktionen" }, textlink(`Alle Korrekturen (${offen.length})`, () => (location.hash = "#/korrekturen"))) : null
   );
+}
+
+// =====================================================================
+// Ferientracker und Tage bis zur Noteneintragung (Auftrag 16, Teil H): zwei schlichte Zeilen
+// =====================================================================
+function zaehlerZeilen(z, heute) {
+  if (!z.schuljahre.length) return null;
+  const iso = m.isoDatum(heute);
+  const zeile = (symbolName, t) =>
+    t ? h("p", { class: "start-zaehler" }, symbol(symbolName), t.text ? h("span", {}, t.text) : h("span", {}, t.vor, h("strong", {}, t.fett), t.nach)) : null;
+  return h("div", { class: "start-zaehler-block" }, zeile("sonne", sz.ferientrackerText(sz.ferientracker(z, iso))), zeile("heft", sz.noteneintragungText(sz.naechsteNoteneintragung(z, iso))));
 }
 
 // =====================================================================

@@ -22,6 +22,7 @@ import { tagesZellen } from "../funktionen/wochenraster.js";
 import { adresseVon } from "./schnellbewertung.js";
 import { uebernahmeStarten, zuletztText } from "./teacherworkspace.js";
 import { twAusfallHinweis } from "./start.js";
+import { neuZeichnenAnOrt } from "../kern/seite.js";
 
 const TAGE_LANG = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
 const TAGE_KURZ = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
@@ -44,7 +45,47 @@ function eintraegeAm(z, iso, alleTermine) {
     rueckgaben: (z.leistungen || []).filter((l) => l.korrektur && l.korrektur.rueckgabe === iso && m.kurs(z, l.kurs)),
   };
 }
-const alleTermineVon = (z) => Object.values(tw.bereich(z).jahre || {}).flatMap((j) => Object.values(j.termine || {}));
+// Jeder Termin nur einmal (gleicher Titel + Datum = derselbe Termin, auch über Schuljahre hinweg – Auftrag 16, Teil G)
+const alleTermineVon = (z) => {
+  const gesehen = new Set();
+  return Object.values(tw.bereich(z).jahre || {})
+    .flatMap((j) => Object.values(j.termine || {}))
+    .concat(eigeneNoteneintragungen(z))
+    .filter((t) => {
+      const k = tw.inhaltsSchluessel("termine", t);
+      if (gesehen.has(k)) return false;
+      gesehen.add(k);
+      return true;
+    });
+};
+/** Eigene Noteneintragungen, die nicht schon aus Teacher Workspace kommen (gleiches Datum = verknüpft). */
+function eigeneNoteneintragungen(z) {
+  const twDaten = new Set(Object.values(tw.bereich(z).jahre || {}).flatMap((j) => Object.values(j.termine || {})).filter(tw.istNoteneintragung).map((t) => t.datum));
+  return (z.eigeneTermine || []).filter((e) => !twDaten.has(e.datum)).map((e) => ({ id: e.id, titel: e.titel || "Noteneintragung", art: "noteneintragung", datum: e.datum, ende: e.datum, ganztaegig: true, von: "", bis: "", kursId: null, eigen: true }));
+}
+
+/** „Noteneintragung eintragen“: Datum wählen, als eigener Termin speichern. */
+function noteneintragungPopup() {
+  const popup = oeffnePopup({ kicker: "Kalender", titel: "Noteneintragung eintragen" });
+  const datum = h("input", { type: "date", "aria-label": "Datum der Noteneintragung" });
+  anhaengen(
+    popup.koerper,
+    h("label", { class: "feld" }, h("span", { class: "feld-name" }, "Datum"), datum),
+    h("p", { class: "klein leise" }, "Kommt die Noteneintragung später auch aus Teacher Workspace (am selben Tag), gilt dieser Termin – doppelt steht sie nie im Kalender.")
+  );
+  anhaengen(popup.fuss, knopfHaupt("Eintragen", async () => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(datum.value)) return meldung("Bitte ein Datum wählen.");
+    try {
+      await tresor.aendern((d) => void (d.eigeneTermine = [...(d.eigeneTermine || []), { id: m.neueId(), art: "noteneintragung", titel: "Noteneintragung", datum: datum.value }]));
+      popup.schliessen();
+      meldung("Noteneintragung eingetragen.");
+      neuZeichnenAnOrt();
+    } catch (f) {
+      protokolliere("Noteneintragung", f);
+      meldung("Das hat nicht geklappt.", { fehler: true });
+    }
+  }, { symbolName: "hinzufuegen" }));
+}
 
 export function zeigeKalender(ziel, { params }) {
   const z = tresor.daten();
@@ -97,7 +138,12 @@ export function zeigeKalender(ziel, { params }) {
     )
   );
 
-  anhaengen(ziel, ansicht === "monat" ? monat(z, bezug, heute, alleTermine) : woche(z, bezug, heute, alleTermine));
+  anhaengen(
+    ziel,
+    // Teil H: eigene Noteneintragung (nur diese eine Art – alle anderen Termine kommen aus Teacher Workspace)
+    h("div", { class: "aktionen" }, textlink("Noteneintragung eintragen", () => noteneintragungPopup(), { symbolName: "heft", pfeil: false, klasse: "textlink-leise" })),
+    ansicht === "monat" ? monat(z, bezug, heute, alleTermine) : woche(z, bezug, heute, alleTermine)
+  );
 
   anhaengen(
     ziel,
@@ -283,7 +329,13 @@ function terminPopup(z, t, anker) {
       t.art ? h("li", {}, h("span", {}, "Art"), h("span", { class: "wert" }, t.art.charAt(0).toUpperCase() + t.art.slice(1))) : null,
       kursId ? h("li", {}, h("span", {}, "Kurs"), h("span", { class: "wert" }, m.kurs(z, kursId).name)) : null
     ),
-    h("p", { class: "klein leise" }, "Kommt aus Teacher Workspace ", twZeichen(), ". Termine pflegst du in Teacher Workspace.")
+    t.eigen
+      ? h("div", { class: "aktionen" }, textlink("Noteneintragung löschen", async () => {
+          await tresor.aendern((d) => void (d.eigeneTermine = (d.eigeneTermine || []).filter((e) => e.id !== t.id)));
+          popup.schliessen();
+          neuZeichnenAnOrt();
+        }, { symbolName: "loeschen", pfeil: false, klasse: "textlink-warnung" }))
+      : h("p", { class: "klein leise" }, "Kommt aus Teacher Workspace ", twZeichen(), ". Termine pflegst du in Teacher Workspace.")
   );
 }
 

@@ -137,6 +137,7 @@
 // zugehoerigkeiten[].niveau  "E" | "G" (Sek I, je Kurs)     personen[].nachteilsausgleich { an, notiz }
 // kurse[].ohneErinnerung     true = keine Erinnerung „Stunde bewerten“ für diesen Kurs
 // auslosen        { <Kurs-id>: { gezogen: [Person-ids] } }
+// eigeneTermine[] (ab 20) { id, art: "noteneintragung", titel, datum, twId? } – twId = verknüpfter Termin aus Teacher Workspace
 // notenrechner[]  (ab 18) Planungen des Notenrechners, siehe js/speicher/notenrechner.js – keine Schülerdaten
 // einstellungen.kursseite  { sensibel: true }   (Auge im Reiter Schüler*innen)
 //
@@ -179,7 +180,7 @@ function ausAbhaklisteAlt(alt) {
 /** Bereich „EVA / OLZ / Hausaufgaben“ der sonstigen Mitarbeit (Auftrag 14). */
 export const EVA_BEREICH = (prozent = 0) => ({ id: "eva", name: "EVA / OLZ / Hausaufgaben", prozent, art: "eva", ausgeblendet: false });
 
-export const FORMAT_VERSION = 19;
+export const FORMAT_VERSION = 20;
 export const STANDARD_SMILEY_PUNKTE = { "1": 14, "2": 11, "3": 8, "4": 5, "5": 2 };
 
 export class FormatFehler extends Error {
@@ -212,6 +213,7 @@ export function neuerZustand(zeitpunkt) {
     listen: [],
     auslosen: {},
     notenrechner: [],
+    eigeneTermine: [],
     sitzregeln: [],
     sitzwuensche: {},
     sitzpaare: {},
@@ -387,6 +389,9 @@ const UMWANDLUNGEN = {
     const alt = (z.einstellungen || {}).erinnerungBewerten || {};
     return { ...z, formatVersion: 19, einstellungen: { ...(z.einstellungen || {}), erinnerungBewerten: { an: alt.an !== false, zeitraum: "heute" } } };
   },
+  // Version 19 → 20 (Auftrag 16): eigene Termine (nur Art „Noteneintragung“), Tischformen im Raum (Standard „rechteckig“),
+  // Word-Einstellungen. Nichts Vorhandenes wird verändert.
+  19: (z) => ({ ...z, formatVersion: 20, eigeneTermine: z.eigeneTermine || [] }),
 };
 
 /** Standard-Notenvorlage eines Kurses (Abschnitt 2 von Auftrag 5). */

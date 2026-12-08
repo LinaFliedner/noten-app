@@ -94,9 +94,80 @@ export function auswerten(pr, pos, details = false) {
   else if (pr.frei === "rand") for (let s = 0; s < S; s++) frei += belegt[s] < 0 && !pr.rand[s] ? 1 : 0;
   else for (let s = 0; s < S; s++) if (belegt[s] < 0) for (const j of pr.nebenListe[s]) if (j > s && belegt[j] < 0) frei += 1;
 
-  const tupel = [hartVerletzt.length, empfOffen.length, -(mitEinem * 100 + wunschPunkte), wiederholt.length * 2 + schlecht - gut, frei];
+  // Mischungen (Auftrag 16, Teil J) – nach den Regeln aus Auftrag 8, vor Wünschen und Zufall
+  const misch = mischKosten(pr, pos, sitzt, belegt);
+
+  const tupel = [hartVerletzt.length, empfOffen.length, misch, -(mitEinem * 100 + wunschPunkte), wiederholt.length * 2 + schlecht - gut, frei];
   if (!details) return { tupel };
   return { tupel, hartVerletzt, empfOffen, wunsch: { gesamt: wunschGesamt, erfuellt: wunschErfuellt, mitEinem, ohne: ohneWunsch, personenMitWunsch: mitEinem + ohneWunsch.length }, wiederholt, gut, schlecht };
+}
+
+/**
+ * Mischungs-Kosten: Jungen/Mädchen = Anzahl gleichgeschlechtlicher Nachbarpaare (nur m/w zählt);
+ * E/G = Tische (Tischgruppen) mit mindestens zwei Personen mit Angabe, die nicht gemischt sind.
+ * „divers“ und „keine Angabe“ zählen nie als Verstoß.
+ */
+export function mischKosten(pr, pos, sitzt = (p) => pos[p] >= 0 && pos[p] < pr.S, belegt = null) {
+  const m = pr.mischen || {};
+  if (!m.geschlecht && !m.niveau) return 0;
+  let kosten = 0;
+  const S = pr.S;
+  if (m.geschlecht) for (let p = 0; p < pr.P; p++) {
+    const g = pr.geschlecht[p];
+    if (!g || !sitzt(p)) continue;
+    for (let q = p + 1; q < pr.P; q++) if (pr.geschlecht[q] === g && sitzt(q) && pr.rel[pos[p] * S + pos[q]] & 1) kosten += 1;
+  }
+  if (m.niveau) {
+    const gruppen = new Map();
+    for (let p = 0; p < pr.P; p++) {
+      if (!pr.niveau[p] || !sitzt(p)) continue;
+      const gid = pr.gruppeVon[pos[p]];
+      if (!gruppen.has(gid)) gruppen.set(gid, new Set());
+      gruppen.get(gid).add(pr.niveau[p]);
+    }
+    const anzahl = new Map();
+    for (let p = 0; p < pr.P; p++) if (pr.niveau[p] && sitzt(p)) anzahl.set(pr.gruppeVon[pos[p]], (anzahl.get(pr.gruppeVon[pos[p]]) || 0) + 1);
+    for (const [gid, set] of gruppen) if ((anzahl.get(gid) || 0) >= 2 && set.size < 2) kosten += 1;
+  }
+  void belegt;
+  return kosten;
+}
+
+/**
+ * Rückmeldung unter dem Ergebnis: { gemischt, tische, ohneAngabe } – Tische (Tischgruppen) mit mindestens
+ * zwei Personen; gemischt = keine gleichgeschlechtlichen Nachbarn (wenn gewählt) und E und G vertreten (wenn gewählt).
+ */
+export function mischBericht(pr, pos) {
+  const m = pr.mischen || {};
+  const S = pr.S;
+  const sitzt = (p) => pos[p] >= 0 && pos[p] < S;
+  const gruppen = new Map();
+  for (let p = 0; p < pr.P; p++) if (sitzt(p)) {
+    const gid = pr.gruppeVon[pos[p]];
+    if (!gruppen.has(gid)) gruppen.set(gid, []);
+    gruppen.get(gid).push(p);
+  }
+  let tische = 0;
+  let gemischt = 0;
+  for (const leute of gruppen.values()) {
+    if (leute.length < 2) continue;
+    tische += 1;
+    let ok = true;
+    if (m.geschlecht)
+      for (let i = 0; i < leute.length && ok; i++)
+        for (let j = i + 1; j < leute.length; j++) {
+          const [a, b] = [leute[i], leute[j]];
+          if (pr.geschlecht[a] && pr.geschlecht[a] === pr.geschlecht[b] && pr.rel[pos[a] * S + pos[b]] & 1) ok = false;
+        }
+    if (m.niveau && ok) {
+      const mit = leute.filter((p) => pr.niveau[p]);
+      if (mit.length >= 2 && new Set(mit.map((p) => pr.niveau[p])).size < 2) ok = false;
+    }
+    if (ok) gemischt += 1;
+  }
+  let ohneAngabe = 0;
+  for (let p = 0; p < pr.P; p++) if ((m.geschlecht && !pr.geschlecht[p]) || (m.niveau && !pr.niveau[p])) ohneAngabe += 1;
+  return { gemischt, tische, ohneAngabe };
 }
 
 /** a besser als b? (-1 besser, 0 gleich, 1 schlechter) */

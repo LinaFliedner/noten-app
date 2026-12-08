@@ -170,7 +170,7 @@ export function fixierungSetzen(d, kursId, raumId, platzId, an) {
  * Baut aus Kurs, Raum, Entwurf und Regeln ein „Problem“ für sitzvorschlag.js (reine Zahlen + Texte).
  * optionen: { belegung (Entwurf), fixiertBehalten, frei, abwechslung, ohneRegeln: Set(Regel-ids) }
  */
-export function problemBauen(z, kursId, raum, { belegung = {}, fixiertBehalten = true, frei = "gleichmaessig", abwechslung = abwechslungStandard(z), ohneRegeln = new Set() } = {}) {
+export function problemBauen(z, kursId, raum, { belegung = {}, fixiertBehalten = true, frei = "gleichmaessig", abwechslung = abwechslungStandard(z), ohneRegeln = new Set(), mischen = {} } = {}) {
   const nb = nachbarschaft(raum);
   const S = nb.plaetze.length;
   const personenObj = m.personenSortiert(m.mitgliederVon(z, kursId));
@@ -247,6 +247,25 @@ export function problemBauen(z, kursId, raum, { belegung = {}, fixiertBehalten =
     schlecht: paareAus(schlecht.filter(([a, b]) => !mitRegel.has(paarSchluessel(a, b)))),
     wiederholt: paareAus(letztePaare(z, kursId, raum.id, Number(abwechslung) || 0)),
     frei,
+    // Mischungen (Teil J): nur Zahlen, keine Namen. Angaben aus Stammdaten (Geschlecht) und Kurszugehörigkeit (E/G)
+    mischen: { geschlecht: !!mischen.geschlecht, niveau: !!mischen.niveau },
+    ...mischAngaben(z, kursId, personen),
+    gruppeVon: Array.from({ length: S }, (_, s) => {
+      let kleinster = s;
+      for (let j = 0; j < S; j++) if (rel[s * S + j] & 2 && j < kleinster) kleinster = j;
+      return kleinster;
+    }),
+  };
+}
+
+/** Geschlecht (1 = m, 2 = w, 0 = divers/keine Angabe) und Kursniveau (1 = E, 2 = G, 0 = keine Angabe) je Person. */
+export function mischAngaben(z, kursId, personen) {
+  const k = m.kurs(z, kursId) || {};
+  const fest = k.kursart === "E-Kurs" ? "E" : k.kursart === "G-Kurs" ? "G" : null;
+  const zu = new Map(m.mitgliedschaften(z, kursId).map((x) => [x.person, x]));
+  return {
+    geschlecht: personen.map((id) => ({ m: 1, w: 2 })[(m.person(z, id) || {}).geschlecht] || 0),
+    niveau: personen.map((id) => ({ E: 1, G: 2 })[fest || (zu.get(id) || {}).niveau] || 0),
   };
 }
 

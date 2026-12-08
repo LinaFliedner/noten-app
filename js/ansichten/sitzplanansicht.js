@@ -118,7 +118,10 @@ export function sitzplanAnsicht(ergebnis, { blickrichtung: richtung = blickricht
     return `grid-column:${Math.min(...xs)} / ${Math.max(...xs) + 1};grid-row:${Math.min(...ys)} / ${Math.max(...ys) + 1}`;
   };
 
-  if (ergebnis.pult) flaeche.append(h("div", { class: "sp-pult", "data-teil": "pult", style: bereich({ ...ergebnis.pult, typ: "pult" }) }, h("span", {}, "Pult")));
+  if (ergebnis.pult) {
+    const pc = zellen({ ...ergebnis.pult, typ: "pult" });
+    flaeche.append(h("div", { class: "sp-pult", "data-teil": "pult", style: bereich({ ...ergebnis.pult, typ: "pult" }) }, holzTisch(pc, { pult: true }), h("span", {}, "Pult")));
+  }
 
   const raumFuerSeiten = { tische: ergebnis.tische };
   for (const t of ergebnis.tische) {
@@ -132,7 +135,7 @@ export function sitzplanAnsicht(ergebnis, { blickrichtung: richtung = blickricht
         class: "sp-tisch" + klassen + (ausgewaehlt && ausgewaehlt.has(t.id) ? " ausgewaehlt" : ""),
         "data-teil": t.id,
         style: bereich(t),
-      })
+      }, modus === "mini" ? null : holzTisch(zellen(t), { form: t.form, vorne }))
     );
   }
 
@@ -247,4 +250,54 @@ function anpassen(wurzel, { breite, tiefe }, passend, reserve, maxZelle) {
   requestAnimationFrame(berechnen);
   window.addEventListener("resize", berechnen, { passive: true });
   wurzel.neuBerechnen = berechnen;
+}
+
+// =====================================================================
+// Tische wie echte Tische (Auftrag 16, Teil I): helles Holz mit Maserung, dunklere Kante, grüne Beine,
+// Plätze durch feine gestrichelte Linien getrennt. Als SVG – passt sich Größe und Platzzahl an.
+// Formen: rechteckig (Standard) · geschwungen (Vorderkante nach innen gebogen) · trapezförmig.
+// Farben nur über Klassen aus der Stil-Datei.
+// =====================================================================
+const NS_SVG = "http://www.w3.org/2000/svg";
+export const TISCHFORMEN = [["rechteckig", "Rechteckig"], ["geschwungen", "Leicht geschwungen"], ["trapez", "Trapezförmig"]];
+function holzTisch(zellenListe, { form = "rechteckig", pult = false, vorne = false } = {}) {
+  const xs = new Set(zellenListe.map((c) => c.x));
+  const ys = new Set(zellenListe.map((c) => c.y));
+  const quer = xs.size >= ys.size; // Plätze nebeneinander
+  const W = xs.size * 100;
+  const H = ys.size * 100;
+  const r = 16; // Ecken deutlich abgerundet
+  const e = 6; // Innenabstand der Platte zur Zelle
+  let platte;
+  if (form === "geschwungen") {
+    // Vorderkante (zur Klasse hin) leicht nach innen gebogen
+    const tief = quer ? H * 0.16 : W * 0.16;
+    platte = quer
+      ? `M${e + r},${e} H${W - e - r} Q${W - e},${e} ${W - e},${e + r} V${H - e - r} Q${W - e},${H - e} ${W - e - r},${H - e} Q${W / 2},${H - e - tief} ${e + r},${H - e} Q${e},${H - e} ${e},${H - e - r} V${e + r} Q${e},${e} ${e + r},${e} Z`
+      : `M${e + r},${e} H${W - e - r} Q${W - e},${e} ${W - e},${e + r} Q${W - e - tief},${H / 2} ${W - e},${H - e - r} Q${W - e},${H - e} ${W - e - r},${H - e} H${e + r} Q${e},${H - e} ${e},${H - e - r} V${e + r} Q${e},${e} ${e + r},${e} Z`;
+  } else if (form === "trapez") {
+    const ein = quer ? W * 0.05 : H * 0.05;
+    platte = quer
+      ? `M${e + ein + r},${e} H${W - e - ein - r} Q${W - e - ein},${e} ${W - e - ein + 2},${e + r} L${W - e},${H - e - r} Q${W - e},${H - e} ${W - e - r},${H - e} H${e + r} Q${e},${H - e} ${e},${H - e - r} L${e + ein - 2},${e + r} Q${e + ein},${e} ${e + ein + r},${e} Z`
+      : `M${e + r},${e + ein} H${W - e - r} Q${W - e},${e} ${W - e},${e + r} V${H - e - r} Q${W - e},${H - e} ${W - e - r},${H - e} H${e + r} Q${e},${H - e - ein} ${e},${H - e - ein - r} V${e + ein + r} Q${e},${e + ein} ${e + r},${e + ein} Z`;
+  } else platte = `M${e + r},${e} H${W - e - r} Q${W - e},${e} ${W - e},${e + r} V${H - e - r} Q${W - e},${H - e} ${W - e - r},${H - e} H${e + r} Q${e},${H - e} ${e},${H - e - r} V${e + r} Q${e},${e} ${e + r},${e} Z`;
+  // Beine: kleine abgerundete Stummel an den vier Ecken, unten unter der Platte sichtbar
+  const bein = (x, y) => `<rect class="tisch-bein" x="${x}" y="${y}" width="12" height="26" rx="6"/>`;
+  const beine = bein(e + 6, H - e - 14) + bein(W - e - 18, H - e - 14) + bein(e + 1, e - 6) + bein(W - e - 13, e - 6);
+  // Maserung: zwei bis drei feine, leicht wellige Linien
+  const masern = [0.3, 0.55, 0.78]
+    .map((f) => (quer ? `M${e + 14},${H * f} C${W * 0.3},${H * f - 4} ${W * 0.6},${H * f + 4} ${W - e - 14},${H * f - 1}` : `M${W * f},${e + 14} C${W * f - 4},${H * 0.3} ${W * f + 4},${H * 0.6} ${W * f - 1},${H - e - 14}`))
+    .map((d) => `<path class="tisch-maserung" d="${d}"/>`)
+    .join("");
+  // Trennlinien zwischen den Plätzen
+  const n = quer ? xs.size : ys.size;
+  let trenner = "";
+  for (let i = 1; i < n; i++) trenner += quer ? `<path class="tisch-trenner" d="M${i * 100},${e + 12} V${H - e - 12}"/>` : `<path class="tisch-trenner" d="M${e + 12},${i * 100} H${W - e - 12}"/>`;
+  const svg = document.createElementNS(NS_SVG, "svg");
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("preserveAspectRatio", "none");
+  svg.setAttribute("class", "holz-tisch" + (pult ? " holz-pult" : "") + (vorne ? " holz-vorne" : ""));
+  svg.setAttribute("aria-hidden", "true");
+  svg.innerHTML = beine + `<path class="tisch-platte" d="${platte}"/>` + masern + trenner;
+  return svg;
 }

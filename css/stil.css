@@ -65,6 +65,9 @@
   --marke-braun: #4a2a1c;        /* Schriftzug wie im Logo */
   --logo-grund: #cbd3db;         /* Hintergrund des Logos / App-Icons */
   --stern-grau-rand: #cbd2dc;    /* Sicherungsstern „aktuell“ */
+  /* Tische wie echte Tische (Teil I) */
+  --holz: #ddb39f; --holz-maserung: #cfa28c; --holz-kante: #a1765d; --pult-holz: #c9997f;
+  --tischbein: #8fa58a; --platz-linie: #b98b73;
   --ausfall-grau: #c4c9d2;       /* Umriss ausgefallener Sterne */
   /* Eigenständig: Smiley- und Punktfarben (Bilddateien smiley-1 … smiley-5) */
   --jp-1: #8ed98c; --jp-2: #b3d053; --jp-3: #f8e327; --jp-4: #f6a838; --jp-5: #f98a6e;
@@ -2452,3 +2455,36 @@ button.stk-linie { cursor: pointer; width: 100%; }
 .nr-ergebnis-block { display: flex; flex-direction: column; gap: var(--a2); }
 .nr-ergebnis-zeile { margin: 0; }
 .kopier-ablage { position: fixed; left: -9999px; top: 0; width: 900px; }
+/* Teil H: Ferientracker und Noteneintragung – schlicht, ohne Fläche */
+.start-zaehler-block { display: flex; flex-direction: column; gap: 2px; margin-top: calc(-1 * var(--a3)); }
+.start-zaehler { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; color: var(--ink); }
+.start-zaehler .symbol { width: 18px; height: 18px; color: var(--accent-dark); flex: none; }
+
+/* ---------- Teil I: Holztische im Sitzplan (Kursfarbe wird für Tische nicht mehr verwendet) ---------- */
+.sp-tisch, .sp-pult { position: relative; background: none; border: none; box-shadow: none; overflow: visible; }
+.sp-tisch.an-oben, .sp-tisch.an-unten, .sp-tisch.an-links, .sp-tisch.an-rechts { border-color: transparent; }
+.holz-tisch { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.tisch-platte { fill: var(--holz); stroke: var(--holz-kante); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.holz-pult .tisch-platte { fill: var(--pult-holz); }
+.tisch-bein { fill: var(--tischbein); }
+.tisch-maserung { fill: none; stroke: var(--holz-maserung); stroke-width: 1; opacity: 0.5; vector-effect: non-scaling-stroke; }
+.tisch-trenner { fill: none; stroke: var(--platz-linie); stroke-width: 1; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
+.sp-pult > span { position: relative; z-index: 1; color: var(--line); font-weight: 600; }
+.sp-tisch.ausgewaehlt { background: none; border: none; }
+.sp-tisch.ausgewaehlt .tisch-platte { filter: drop-shadow(0 0 4px var(--label)); }
+.sitzplan .sp-platz.besetzt, .sitzplan[class*="kf-"] .sp-platz.besetzt { background: transparent; border-color: transparent; color: var(--line); }
+.sitzplan .sp-platz.frei { border-color: transparent; }
+.sitzplan .sp-platz { color: var(--line); }
+.sitzplan .sp-platz.hervorgehoben, .sitzplan .sp-platz.ausgewaehlt { box-shadow: 0 0 0 2px var(--label), 0 0 10px color-mix(in srgb, var(--label) 55%, transparent); border-radius: 8px; }
+.sp-raum .sp-platz.frei, .sp-editor .sp-platz.frei { border: 1px dashed color-mix(in srgb, var(--platz-linie) 60%, transparent); }
+.sp-mini .sp-tisch { background: var(--holz); border: 1px solid var(--holz-kante); }
+.sp-mini .sp-pult { background: var(--pult-holz); }
+/* Teil J: Angaben schnell setzen */
+.angaben-liste { list-style: none; margin: 0; padding: 0; }
+.angaben-liste li { display: flex; align-items: center; gap: var(--a3); padding: 4px 0; border-bottom: 1px dashed var(--kante); }
+.angaben-name { flex: 1; min-width: 0; }
+.angaben-umschalter { display: inline-flex; gap: 4px; }
+.angaben-knopf { min-width: 44px; min-height: 40px; border: 1px solid var(--kante-stark); border-radius: 10px; background: var(--karte); font: inherit; font-weight: 600; color: var(--text); cursor: pointer; }
+.angaben-knopf[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent-dark); box-shadow: inset 0 0 0 1.5px var(--accent-dark); }
+.nr-kompakt-feld > span { white-space: nowrap; }
+.nr-kompakt-feld input.nr-kompakt-zahl, input.nr-kompakt-zahl { width: 80px; flex: none; min-width: 0; }

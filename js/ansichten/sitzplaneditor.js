@@ -17,6 +17,7 @@ import * as sr from "../speicher/sitzregeln.js";
 import { auswerten, machbarkeit } from "../speicher/sitzvorschlag.js";
 import { bisherigeVersion } from "../speicher/sitzhistorie.js";
 import { vorschlagBerechnen } from "../funktionen/vorschlag.js";
+import { mischBericht } from "../speicher/sitzvorschlag.js";
 import { bewertenFrage } from "./sitzhistorie.js";
 
 const datumDe = (iso) => m.datumDeutsch(iso.slice(0, 10));
@@ -249,7 +250,19 @@ export function zeigeSitzplanEditor(ziel, { params }) {
             ? zeile(`Wünsche: ${d.wunsch.erfuellt} von ${d.wunsch.gesamt} erfüllt, ` + (d.wunsch.ohne.length ? `${d.wunsch.ohne.length} ${d.wunsch.ohne.length === 1 ? "Person" : "Personen"} ohne erfüllten Wunsch.` : "alle Personen haben mindestens einen Wunsch erfüllt."), d.wunsch.ohne)
             : null,
           zeile(d.wiederholt.length ? `Wiederholte Nachbarn: ${d.wiederholt.length} ${d.wiederholt.length === 1 ? "Paar" : "Paare"} (${d.wiederholt.map(([a, b]) => `${nameVon(a)} und ${nameVon(b)}`).join("; ")})` : "Wiederholte Nachbarn: keine.", d.wiederholt.flat()),
-          ohneRegeln.length ? h("li", { class: "klein leise" }, `Ohne diese Regel erstellt: ${ohneRegeln.map((r) => r.text).join(" · ")}`) : null
+          ohneRegeln.length ? h("li", { class: "klein leise" }, `Ohne diese Regel erstellt: ${ohneRegeln.map((r) => r.text).join(" · ")}`) : null,
+          // Teil J: ruhige Rückmeldung zur Mischung; „ohne Angabe“ öffnet „Angaben schnell setzen“
+          pr.mischen && (pr.mischen.geschlecht || pr.mischen.niveau)
+            ? (() => {
+                const b = mischBericht(pr, sr.positionenAus(pr, belegung));
+                return h(
+                  "li",
+                  { class: "klein" },
+                  `Gemischt: ${b.gemischt} von ${b.tische} ${b.tische === 1 ? "Tisch" : "Tischen"}`,
+                  b.ohneAngabe ? [" · ", h("button", { type: "button", class: "textlink textlink-leise", onclick: () => (location.hash = `#/kurse/${kurs.id}/schueler/angaben`) }, `${b.ohneAngabe} ohne Angabe`)] : null
+                );
+              })()
+            : null
         ),
         h(
           "div",
@@ -283,7 +296,19 @@ export function zeigeSitzplanEditor(ziel, { params }) {
       h("span", { class: "feld-name" }, "Freie Plätze verteilen"),
       chipAuswahl([["gleichmaessig", "gleichmäßig verteilt"], ["hinten", "eher hinten"], ["rand", "eher am Rand"]], optionen.frei, (w) => (optionen.frei = w), { klasse: "chips-klein" }),
       h("span", { class: "feld-name" }, "Abwechslung: frühere Nachbarn möglichst trennen"),
-      chipAuswahl([[0, "aus"], [1, "letzter Plan"], [2, "letzte 2 Pläne"]], Number(optionen.abwechslung), (w) => (optionen.abwechslung = w), { klasse: "chips-klein" })
+      chipAuswahl([[0, "aus"], [1, "letzter Plan"], [2, "letzte 2 Pläne"]], Number(optionen.abwechslung), (w) => (optionen.abwechslung = w), { klasse: "chips-klein" }),
+      // Teil J: Mischungen (nach den Regeln, vor dem Zufall). Ohne eine einzige Angabe ausgegraut.
+      (() => {
+        const angaben = sr.mischAngaben(z0, kurs.id, m.mitgliederVon(z0, kurs.id).map((p) => p.id));
+        const hatG = angaben.geschlecht.some(Boolean);
+        const hatN = angaben.niveau.some(Boolean);
+        optionen.mischen = { geschlecht: hatG && !!(optionen.mischen || {}).geschlecht, niveau: hatN && !!(optionen.mischen || {}).niveau };
+        return [
+          schalter("Jungen und Mädchen gemischt", optionen.mischen.geschlecht, (an) => (optionen.mischen.geschlecht = an), { gesperrt: !hatG, hilfe: hatG ? "" : "Erst Angaben setzen" }),
+          schalter("E- und G-Kurs gemischt", optionen.mischen.niveau, (an) => (optionen.mischen.niveau = an), { gesperrt: !hatN, hilfe: hatN ? "" : "Erst Angaben setzen" }),
+          !hatG || !hatN ? textlink("Angaben schnell setzen", () => (popup.schliessen(), (location.hash = `#/kurse/${kurs.id}/schueler/angaben`)), { pfeil: true, klasse: "textlink-leise" }) : null,
+        ];
+      })()
     );
     anhaengen(popup.fuss, knopfHaupt("Vorschlag erstellen", () => (popup.schliessen(), vorschlagErstellen(optionen, new Set())), { symbolName: "sitzplaene" }), textlink("Abbrechen", () => popup.schliessen(), { pfeil: false, klasse: "textlink-leise" }));
   }

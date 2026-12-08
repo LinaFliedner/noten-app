@@ -1,5 +1,6 @@
 // Raumeditor (#/raum/<id>): Tische und Lehrerpult im Raster anordnen.
 // Alle Änderungen sind ein Entwurf, bis „Raum speichern“ getippt wird.
+import { TISCHFORMEN } from "./sitzplanansicht.js";
 import { h, ersetze, anhaengen, ueberschrift, knopfHaupt, textlink, hinweis, feld, eingabe } from "../kern/dom.js";
 import { symbol } from "../kern/symbole.js";
 import { oeffnePopup, meldung, aktionsMenue } from "../kern/popup.js";
@@ -133,6 +134,8 @@ export function zeigeRaumEditor(ziel, { param }) {
     const teil = teilVon(id);
     aktionsMenue(el, id === "pult" ? "Lehrerpult" : teil.typ === "einzel" ? "Einzeltisch" : "Doppeltisch", [
       teil.typ !== "einzel" ? { text: "Drehen", symbolName: "wiederherstellen", aktion: () => drehen(id) } : null,
+      // Tischform (Teil I): rechteckig (Standard) · leicht geschwungen · trapezförmig
+      ...(id === "pult" ? [] : TISCHFORMEN.map(([form, text]) => ({ text: `${(teil.form || "rechteckig") === form ? "✓ " : ""}Form: ${text}`, symbolName: "bearbeiten", aktion: () => ((entwurf.tische.find((t) => t.id === id).form = form), zeichne()) }))),
       { text: "Löschen", symbolName: "loeschen", warnung: true, aktion: () => loeschen(id) },
     ]);
   });
