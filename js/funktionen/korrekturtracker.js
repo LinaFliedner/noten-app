@@ -21,7 +21,7 @@ const komma = (x, s = 1) => x.toFixed(s).replace(".", ",");
 const hatNote = (e) => !!e && e.note !== undefined && e.note !== null && e.note !== "";
 
 // Achtzackiger, leicht unregelmäßiger Stern (wirkt handgezeichnet)
-const STERN = (() => {
+export const STERN = (() => {
   const zacken = 8;
   const pkt = [];
   const wackel = [1, 0.96, 1.03, 0.98, 1.01, 0.97, 1.02, 0.99];
@@ -32,7 +32,7 @@ const STERN = (() => {
   }
   return `M${pkt.join("L")}Z`;
 })();
-function sternBild(art) {
+export function sternBild(art) {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("viewBox", "0 0 42 42");
   svg.setAttribute("class", `stern-bild stern-${art}`);

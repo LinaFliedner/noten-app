@@ -27,7 +27,7 @@ import {
 } from "../kern/geraet.js";
 
 function erinnerungKarte(neuZeichnen) {
-  const e = tresor.daten().einstellungen.erinnerungBewerten || { an: true, tage: 7 };
+  const e = { an: true, zeitraum: "heute", ...(tresor.daten().einstellungen.erinnerungBewerten || {}) };
   const speichern = async (neu) => {
     await tresor.aendern((z) => void (z.einstellungen.erinnerungBewerten = { ...e, ...neu }));
     neuZeichnen();
@@ -41,14 +41,15 @@ function erinnerungKarte(neuZeichnen) {
       await tresor.aendern((z) => void (z.einstellungen.leistungDarstellung = w));
       neuZeichnen();
     }, { beschriftung: "Darstellung der Leistung", klasse: "chips-klein" }),
-    h("p", { class: "klein leise" }, "Nach dem Entsperren erinnert die App an vergangene Stunden, die noch keinen einzigen Eintrag haben."),
-    schalter("Erinnerung anzeigen", e.an, (an) => speichern({ an })),
+    h("span", { class: "feld-name" }, "Erinnerungen"),
+    h("p", { class: "klein leise" }, "Nach der letzten Stunde des Tages erinnert ein kleiner Zettel „Wie lief's heute?“ an noch offene Stunden – höchstens einmal am Tag (nach „Später“ noch einmal). Frühere Tage summieren sich nicht auf; sie bleiben in der Woche auf der Startseite bewertbar."),
+    schalter("Erinnerung „Wie lief's heute?“", e.an, (an) => speichern({ an })),
     e.an
       ? h(
           "div",
           { class: "feld" },
           h("span", { class: "feld-name" }, "Zeitraum"),
-          chipAuswahl([[3, "3 Tage"], [7, "7 Tage"], [14, "14 Tage"]], e.tage, (tage) => speichern({ tage }), { beschriftung: "Zeitraum der Erinnerung", klasse: "chips-klein" })
+          chipAuswahl([["heute", "nur heute"], ["heute-gestern", "heute und gestern"]], e.zeitraum, (zeitraum) => speichern({ zeitraum }), { beschriftung: "Zeitraum der Erinnerung", klasse: "chips-klein" })
         )
       : null
   );

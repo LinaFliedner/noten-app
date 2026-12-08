@@ -352,6 +352,18 @@ Beispieldateien (erfunden) liegen im Projekt unter `testdaten/`. Zum Testen auf 
 - [ ] 231. Notenschlüssel = Tabelle der Schule: Bei 100 Punkten Sek I 1+ 97–100, 1 92–96 … 5− 20–26, 6 0–19; Sek II 15 = 95–100 … 4 = 40–44 … 0 = 0–19. Andere Gesamtpunktzahl: Grenzen kaufmännisch gerundet (60 Punkte: 1+ ab 58).
 - [ ] 232. Neue Korrektur → „Aufgaben und Notenschlüssel“: Der Schulschlüssel ist eingetragen (Hinweis „kaufmännisch gerundet“). Ältere Korrekturen behalten ihren Schlüssel; dort lädt „Schulschlüssel laden“ den neuen.
 
+## AL. Erinnerung „Wie lief's heute?“ (Version 0.19.0)
+
+- [ ] 233. Nach der letzten Stunde des Tages die App öffnen bzw. entsperren: Der Zettel „Wie lief's heute?“ mit Kaffeetasse erscheint – nur mit den Stunden von heute (Doppelstunde = ein Stern), ohne Zähler.
+- [ ] 234. Sterne: Umriss = offen, linke Hälfte gefüllt = Zwischenstand, ganz gefüllt = eingetragen, grau gestrichelt = ausgefallen.
+- [ ] 235. Stern antippen → Schnellbewertung → „Stunde abschließen“ → zurück: Der Zettel ist wieder da, der Stern füllt sich mit einer kleinen Animation (mit „Bewegung reduzieren“ ohne Animation).
+- [ ] 236. Stern lange drücken → „Stunde ist ausgefallen“ (bzw. „Doch stattgefunden“).
+- [ ] 237. Alle Sterne gefüllt/ausgefallen → „Alles festgehalten – schönen Feierabend!“, der Zettel schließt sich nach etwa 2,5 Sekunden.
+- [ ] 238. „Später“ → frühestens nach 2 Stunden höchstens noch einmal. „Heute nicht mehr erinnern“ → heute nicht mehr, morgen wieder mit den neuen Stunden. Vor dem Ende der letzten Stunde, am Wochenende und in den Ferien: nichts.
+- [ ] 239. Startseite → Heute: Stern-Knopf „Wie lief's heute?“ öffnet den Zettel jederzeit. Die Zeile „x Stunden der Woche noch offen“ gibt es nicht mehr; ältere offene Stunden sieht man in der Woche.
+- [ ] 240. Einstellungen → Schnellbewertung: Erinnerung an/aus, Zeitraum „nur heute“ / „heute und gestern“ (dann zweite kleine Linie „gestern“). Freitags mit ausstehender Wochensicherung: Zeile „Magst du noch kurz die Woche sichern?“.
+- [ ] 241. Im Flugmodus ist die Kaffeetasse trotzdem zu sehen.
+
 ## Nach dem Test
 
 Wenn du die Test-Einrichtung löschen und mit echten Daten neu beginnen willst: App-Symbol lange drücken → „App entfernen“. Dabei werden alle Daten **dieser** App gelöscht. Den Passkey „Noten-App“ kannst du unter Einstellungen → Passwörter löschen.

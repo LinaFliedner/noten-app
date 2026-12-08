@@ -1,7 +1,7 @@
 // Offline-Helfer (Service Worker) der Noten-App.
 // Er speichert die Programmdateien auf dem Gerät, damit die App ohne Netz startet.
 // Er gilt nur für den Pfad /noten-app/ und fasst nur eigene Caches (Präfix „noten-app-“) an.
-// App-Version: 0.18.0
+// App-Version: 0.19.0
 // (Die Zeile oben wird von werkzeuge/version-erhoehen.sh mitgeändert, damit Browser das Update sicher bemerken.)
 
 importScripts("./js/version.js");
@@ -20,6 +20,7 @@ const DATEIEN = [
   "./fonts/HomemadeApple-Regular.ttf",
   "./fonts/SueEllenFrancisco-Regular.ttf",
   "./assets/hintergrund/papier-hintergrund.webp",
+  "./assets/bilder/kaffeetasse.png",
   "./icons/favicon.svg",
   "./icons/icon-180.png",
   "./icons/icon-192.png",
@@ -77,7 +78,6 @@ const DATEIEN = [
   "./js/funktionen/leistungsanzeige.js",
   "./js/funktionen/notenauswahl.js",
   "./js/funktionen/notendruck.js",
-  "./js/funktionen/stundeerinnerung.js",
   "./js/funktionen/erinnerungen.js",
   "./js/funktionen/installhinweis.js",
   "./js/funktionen/kurszuordnung.js",
@@ -107,6 +107,8 @@ const DATEIEN = [
   "./js/ansichten/kalender.js",
   "./js/ansichten/notenrechner.js",
   "./js/speicher/notenrechner.js",
+  "./js/speicher/erinnerungheute.js",
+  "./js/funktionen/wieliefsheute.js",
   "./js/ansichten/notentracker.js",
   "./js/ansichten/abhaklisten.js",
   "./js/ansichten/auslosen.js",

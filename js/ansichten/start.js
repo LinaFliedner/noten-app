@@ -8,7 +8,7 @@ import { oeffnePopup, aktionsMenue } from "../kern/popup.js";
 import * as bw from "../speicher/bewertung.js";
 import { aendern } from "../funktionen/bewerten.js";
 import { adresseVon } from "./schnellbewertung.js";
-import { zeigeFaelligeErinnerungen } from "../funktionen/erinnerungen.js";
+import { zeigeWieLiefsHeute } from "../funktionen/wieliefsheute.js";
 import { neuZeichnenAnOrt } from "../kern/seite.js";
 import { jetzt, datumTagMonat, gruss } from "../kern/zeit.js";
 import * as tresor from "../speicher/tresor.js";
@@ -199,10 +199,9 @@ function zeichneHeute(karte) {
   const tag = stundenAm(jetztZeit);
   const wochentag = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"][jetztZeit.getDay()];
   const kopf = ueberschrift(`Heute · ${wochentag}`, "Unterricht", "h2");
-  // „2 Stunden der Woche noch offen →“ – zentraler Status, nur vergangene Stunden seit Montag
-  const wt = (jetztZeit.getDay() + 6) % 7;
-  const offen = bw.offeneStunden(z, jetztZeit, Math.min(wt + 1, 5)).length;
-  const offenLink = offen ? h("p", { class: "klein start-offen" }, textlink(`${offen === 1 ? "1 Stunde" : `${offen} Stunden`} der Woche noch offen`, () => zeigeFaelligeErinnerungen(), { klasse: "textlink-leise" })) : null;
+  // Kein Aufsummieren mehr: offene Stunden früherer Tage sieht man in der Woche. Stattdessen öffnet ein kleiner
+  // Stern-Knopf jederzeit die Erinnerung „Wie lief's heute?“ (Nachtrag).
+  const offenLink = tag.art === "unterricht" ? h("p", { class: "start-offen" }, h("button", { type: "button", class: "hj-wlh", onclick: () => zeigeWieLiefsHeute() }, symbol("stern"), "Wie lief's heute?")) : null;
   let inhalt;
   if (tag.art === "ausserhalb") inhalt = [h("p", { class: "heute-frei" }, "Heute liegt außerhalb des Schuljahres.")];
   else if (tag.art === "ferien" || tag.art === "frei") inhalt = [h("p", { class: "heute-frei" }, tag.name)];

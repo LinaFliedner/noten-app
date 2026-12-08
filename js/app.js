@@ -14,14 +14,14 @@ import { wochensicherungFaellig, sicherungsKnopf, SPEICHER_TIPP } from "./funkti
 import { zeigeInstallHinweis } from "./funktionen/installhinweis.js";
 import { schuljahrAnlegen } from "./ansichten/schuljahr.js";
 import { entwurfZurueckholen } from "./funktionen/entwurf.js";
-import { stundeBewertenErinnerung } from "./funktionen/stundeerinnerung.js";
+import { wieLiefsHeuteAutomatisch } from "./funktionen/wieliefsheute.js";
 import { zwischenstufenErinnerung } from "./funktionen/zwischenstufen.js";
 
 const wurzel = document.getElementById("app");
 
 // Erinnerungen, die nach dem Entsperren im gemeinsamen Pop-up erscheinen (Reihenfolge = Reihenfolge im Pop-up).
 registriereErinnerung(zwischenstufenErinnerung);
-registriereErinnerung(stundeBewertenErinnerung);
+// „Stunde bewerten“ ist ab Datenformat 19 die eigene, ruhige Erinnerung „Wie lief's heute?“ (wieliefsheute.js)
 registriereErinnerung({
   id: "wochensicherung",
   istFaellig: wochensicherungFaellig,
@@ -76,8 +76,15 @@ async function nachEntsperren({ ersterStart = false } = {}) {
     schuljahrAnlegen({ erstes: true });
     return;
   }
-  if (!ersterStart) await zeigeFaelligeErinnerungen();
+  if (ersterStart) return;
+  // Erst „Wie lief's heute?“ (höchstens einmal am Tag, nach der letzten Stunde); sonst die übrigen Hinweise
+  if (!(await wieLiefsHeuteAutomatisch())) await zeigeFaelligeErinnerungen();
 }
+
+// Zurück in die App (ohne Sperre), z. B. nach dem Unterricht: „Wie lief's heute?“ prüfen
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && tresor.istEntsperrt()) setTimeout(() => wieLiefsHeuteAutomatisch().catch((f) => protokolliere("Erinnerung", f)), 400);
+});
 
 async function start() {
   const testdatum = initTestdatum();

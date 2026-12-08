@@ -39,7 +39,7 @@
 //                      Jedes Speichern hängt eine Version an; die neueste gilt. Versionen werden nie gelöscht.
 //
 // Ab Version 4:
-// einstellungen.erinnerungBewerten  { an: true, tage: 7 }
+// einstellungen.erinnerungBewerten  { an: true, tage: 7 } – ab 19: { an: true, zeitraum: "heute" | "heute-gestern" } („Wie lief's heute?“)
 // unterricht         { <Schuljahr-id>: { <Kennung Kurs|Datum|erste Stunde>: {
 //                        kurs, datum, stunden: [3, 4], zusaetzlich, ausgefallen, keineBewertung, abgeschlossen (ab 17),
 //                        eintraege: { <Person-id>: { leistung: "++"|"+"|"o"|"-"|"--", anwesenheit: "e"|"u"|"v", minuten, material } }
@@ -179,7 +179,7 @@ function ausAbhaklisteAlt(alt) {
 /** Bereich „EVA / OLZ / Hausaufgaben“ der sonstigen Mitarbeit (Auftrag 14). */
 export const EVA_BEREICH = (prozent = 0) => ({ id: "eva", name: "EVA / OLZ / Hausaufgaben", prozent, art: "eva", ausgeblendet: false });
 
-export const FORMAT_VERSION = 18;
+export const FORMAT_VERSION = 19;
 export const STANDARD_SMILEY_PUNKTE = { "1": 14, "2": 11, "3": 8, "4": 5, "5": 2 };
 
 export class FormatFehler extends Error {
@@ -199,7 +199,7 @@ export function neuerZustand(zeitpunkt) {
       autoSperreMinuten: 5,
       hinweisPunkt: false,
       blickrichtung: "vorne",
-      erinnerungBewerten: { an: true, tage: 7 },
+      erinnerungBewerten: { an: true, zeitraum: "heute" },
       leistungDarstellung: "smileys",
       noten: { halbe: "zugunsten", smileyPunkte: { ...STANDARD_SMILEY_PUNKTE } },
       beobachtungen: { ...STANDARD_EINSTELLUNGEN },
@@ -381,6 +381,12 @@ const UMWANDLUNGEN = {
   16: (z) => ({ ...z, formatVersion: 17, kurse: kuerzelErgaenzen(z.kurse || []) }),
   // Version 17 → 18: Notenrechner – gespeicherte Bepunktungs-Planungen (ohne Schülerdaten).
   17: (z) => ({ ...z, formatVersion: 18, notenrechner: z.notenrechner || [] }),
+  // Version 18 → 19: Erinnerung „Wie lief's heute?“ ersetzt „Stunde bewerten“. Die alte Auswahl 3/7/14 Tage entfällt,
+  // an/aus bleibt, Zeitraum wird „nur heute“. Bewertungen, Zwischenstände und Ausfälle bleiben unberührt.
+  18: (z) => {
+    const alt = (z.einstellungen || {}).erinnerungBewerten || {};
+    return { ...z, formatVersion: 19, einstellungen: { ...(z.einstellungen || {}), erinnerungBewerten: { an: alt.an !== false, zeitraum: "heute" } } };
+  },
 };
 
 /** Standard-Notenvorlage eines Kurses (Abschnitt 2 von Auftrag 5). */

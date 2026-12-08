@@ -452,6 +452,24 @@ export async function ansichtMerken(kursId, wert) {
   await db.schreibe("meta", "ansichten", ansichten);
 }
 
+// ---------- Gerätewerte (verschlüsselt, nur dieses Gerät, NICHT Teil der Daten oder der Sicherung) ----------
+// Für kleine Tageswerte wie „Erinnerung heute schon gezeigt“. Keine Schülerdaten.
+export async function geraetWertLesen(name) {
+  pruefeEntsperrt();
+  const paket = await db.lies("meta", "geraet:" + name);
+  if (!paket) return null;
+  try {
+    return await k.entschluesseln(datenschluessel, paket);
+  } catch {
+    await db.loesche("meta", "geraet:" + name);
+    return null;
+  }
+}
+export async function geraetWertSchreiben(name, wert) {
+  pruefeEntsperrt();
+  await db.schreibe("meta", "geraet:" + name, await k.verschluesseln(datenschluessel, wert));
+}
+
 // ---------- Wochensicherung ----------
 export async function letzteWochensicherung() {
   const w = await db.lies("meta", "wochensicherung");

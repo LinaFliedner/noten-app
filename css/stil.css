@@ -59,6 +59,9 @@
   --course-13: #c9b6e9; --course-14: #b9daf2; --course-15: #a7bfd4; --course-16: #abd9d0; --course-17: #a7caa4; --course-18: #c6e39b;
   --course-19: #92bdaa; --course-20: #dfcba1; --course-21: #b8a795; --course-22: #cec7b9; --course-23: #bbc6cc;
   --kurs-dunkel-basis: #231d18;  /* Mischfarbe für den dunklen Kurston */
+  /* Erinnerung „Wie lief's heute?“ */
+  --stempel-linie: #d8d2c8;      /* gestrichelte Linie der Sternenlinie */
+  --ausfall-grau: #c4c9d2;       /* Umriss ausgefallener Sterne */
   /* Eigenständig: Smiley- und Punktfarben (Bilddateien smiley-1 … smiley-5) */
   --jp-1: #8ed98c; --jp-2: #b3d053; --jp-3: #f8e327; --jp-4: #f6a838; --jp-5: #f98a6e;
   --smiley-sehr-gut: #d8ead6; --smiley-gut: #d6ebe7; --smiley-mittel: #fbefb0;
@@ -2370,3 +2373,50 @@ button.stk-linie { cursor: pointer; width: 100%; }
 .nr-unterpunkt span:first-child { padding-left: var(--a3); color: var(--text-leise); }
 .nr-inhalt-wahl { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 200px; }
 .nr-inhalt-wahl p { margin: 0; }
+
+/* ---------- Erinnerung „Wie lief's heute?“ (kleiner Zettel im Bullet-Journal-Stil) ---------- */
+.popup-hintergrund.wlh-hintergrund { background: color-mix(in srgb, var(--ink) 12%, transparent); }
+.popup.wlh-karte { position: relative; width: min(460px, calc(100vw - 32px)); max-width: none; background: var(--warm); border: 1px solid var(--border); border-radius: 18px; box-shadow: 0 10px 30px color-mix(in srgb, var(--ink) 10%, transparent); padding: 22px 22px 16px; overflow: hidden; }
+.wlh-karte .popup-kopf { display: none; }
+.wlh-karte .popup-koerper { padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.wlh-tasse { position: absolute; top: 10px; right: 12px; width: 90px; height: auto; pointer-events: none; }
+.wlh-kicker { margin: 0; font-family: var(--schrift-kicker); text-transform: uppercase; letter-spacing: 0.1em; color: var(--label); font-size: 1rem; }
+.wlh-titel { margin: 0; font-family: var(--schrift-titel); font-weight: 400; font-size: 1.45rem; color: var(--ink); line-height: 1.5; }
+.wlh-schwung { width: 120px; height: 12px; margin-top: -6px; }
+.wlh-schwung path { fill: none; stroke: var(--label); stroke-width: 1.6; stroke-linecap: round; }
+.wlh-satz { margin: 4px 0 10px; color: var(--muted); font-size: 15px; padding-right: 96px; min-height: 2.6em; }
+.wlh-fertig { font-family: var(--schrift-titel); color: var(--ink); font-size: 1.05rem; }
+.wlh-linie { list-style: none; margin: 0; padding: 6px 0 0; display: grid; grid-template-columns: repeat(var(--anzahl), minmax(0, 1fr)); position: relative; }
+/* gestrichelte Linie hinter den Sternen (Stempelkarte) */
+.wlh-linie::before { content: ""; position: absolute; left: 8%; right: 8%; top: calc(6px + var(--stern) / 2 + 3px); border-top: 1.5px dashed var(--stempel-linie); }
+.wlh-gross { --stern: 50px; }
+.wlh-mittel { --stern: 42px; }
+.wlh-klein { --stern: 32px; }
+.wlh-stern { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; position: relative; }
+.wlh-stern-knopf { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; width: calc(var(--stern) + 6px); height: calc(var(--stern) + 6px); padding: 0; border: none; background: none; cursor: pointer; border-radius: 50%; -webkit-touch-callout: none; user-select: none; }
+.wlh-stern-bild { width: var(--stern); height: var(--stern); overflow: visible; }
+.wlh-umriss { fill: var(--warm); stroke: var(--kf-rand); stroke-width: 1.6; stroke-linejoin: round; }
+.wlh-halb .wlh-umriss { fill: none; }
+.wlh-fuellung { fill: var(--k); }
+.wlh-grund { fill: var(--warm); }
+.wlh-voll .wlh-umriss { fill: var(--k); }
+.wlh-ausgefallen .wlh-umriss { fill: var(--warm); stroke: var(--ausfall-grau); stroke-dasharray: 3 2.5; }
+.wlh-kurs { font-size: 12px; font-weight: 700; color: var(--ink); text-align: center; line-height: 1.2; max-width: 100%; overflow-wrap: anywhere; }
+.wlh-std { font-size: 11px; color: var(--muted); }
+.wlh-ausgefallen .wlh-kurs { color: var(--muted); font-weight: 500; }
+.wlh-mehr { position: absolute; top: calc(var(--stern) + 4px); right: 2px; z-index: 2; width: 28px; height: 28px; padding: 0; border: none; background: var(--warm); border-radius: 50%; color: var(--muted); cursor: pointer; opacity: 0; pointer-events: none; transition: opacity 0.15s; }
+.wlh-mehr .symbol { width: 16px; height: 16px; }
+.wlh-stern:hover .wlh-mehr, .wlh-stern:focus-within .wlh-mehr { opacity: 1; pointer-events: auto; }
+.wlh-hinweis { margin: 4px 0 0; font-size: 12px; color: var(--text-sehr-leise); text-align: center; }
+.wlh-gestern { margin: 10px 0 0; font-family: var(--schrift-titel); font-size: 0.95rem; color: var(--muted); }
+.wlh-sicherung { margin: 10px 0 0; font-size: 14px; color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.wlh-karte .popup-fuss { display: flex; align-items: center; justify-content: space-between; gap: var(--a3); padding: 14px 0 0; border: none; }
+.wlh-nicht-mehr { color: var(--accent); text-decoration: underline dotted; text-underline-offset: 3px; background: none; border: none; }
+.wlh-spaeter { min-height: 40px; padding: 0 20px; border-radius: 999px; border: 1px solid var(--warm-line); background: var(--accent-soft); color: var(--ink); font: inherit; cursor: pointer; }
+.wlh-ploppen { animation: wlh-ploppen 0.4s ease-out; }
+@keyframes wlh-ploppen { 0% { transform: scale(0.85); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .wlh-ploppen { animation: none; } }
+@media (max-width: 480px) { .wlh-satz { padding-right: 70px; } .wlh-tasse { width: 70px; } }
+/* Startseite: Stern-Knopf „Wie lief's heute?“ */
+.hj-wlh { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; border: none; background: none; color: var(--accent-dark); font: inherit; font-size: 14px; cursor: pointer; padding: 0; }
+.hj-wlh .symbol { width: 18px; height: 18px; }
