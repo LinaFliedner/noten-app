@@ -349,6 +349,8 @@ Beispieldateien (erfunden) liegen im Projekt unter `testdaten/`. Zum Testen auf 
 - [ ] 228. „Planung speichern“ → Reiter „Gespeichert“; später wieder öffnen; „…“ → Löschen (mit Rückfrage).
 - [ ] 229. „Als Aufgaben in eine Korrektur übernehmen“ → Korrektur wählen → die Aufgaben stehen in der Korrektur (Korrekturen mit schon eingetragenen Aufgabenpunkten sind gesperrt).
 - [ ] 230. PDF des Notenschlüssels (weiß, ohne Schülerdaten).
+- [ ] 231. Notenschlüssel = Tabelle der Schule: Bei 100 Punkten Sek I 1+ 97–100, 1 92–96 … 5− 20–26, 6 0–19; Sek II 15 = 95–100 … 4 = 40–44 … 0 = 0–19. Andere Gesamtpunktzahl: Grenzen kaufmännisch gerundet (60 Punkte: 1+ ab 58).
+- [ ] 232. Neue Korrektur → „Aufgaben und Notenschlüssel“: Der Schulschlüssel ist eingetragen (Hinweis „kaufmännisch gerundet“). Ältere Korrekturen behalten ihren Schlüssel; dort lädt „Schulschlüssel laden“ den neuen.
 
 ## Nach dem Test
 

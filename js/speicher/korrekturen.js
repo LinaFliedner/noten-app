@@ -26,6 +26,25 @@ export const SCHLUESSEL_SEK1 = [
 ];
 export const SCHLUESSEL_SEK2 = [95, 90, 85, 80, 75, 70, 65, 60, 55, 50, 45, 39, 33, 27, 20, 0].map((ab, i) => ({ note: 15 - i, ab }));
 
+// Verbindliche Notenschlüssel der Schule (Standard für neue Korrekturen und den Notenrechner).
+// Sek I: alle 16 Stufen einzeln (keine rechnerische Drittelung). Punktgrenze = Prozentgrenze × Gesamtpunkte,
+// KAUFMÄNNISCH auf ganze Punkte gerundet („Gerundet“ in der Tabelle der Schule); „bis“ = nächste Grenze − 1.
+export const SCHULSCHLUESSEL_SEK1 = [
+  ["1+", 97], ["1", 92], ["1−", 87],
+  ["2+", 83], ["2", 78], ["2−", 73],
+  ["3+", 69], ["3", 64], ["3−", 59],
+  ["4+", 55], ["4", 50], ["4−", 45],
+  ["5+", 36], ["5", 27], ["5−", 20],
+  ["6", 0],
+].map(([note, ab]) => ({ note, ab }));
+export const SCHULSCHLUESSEL_SEK2 = [95, 90, 85, 80, 75, 70, 65, 60, 55, 50, 45, 40, 33, 27, 20, 0].map((ab, i) => ({ note: 15 - i, ab }));
+/** Schulschlüssel als Vorlage { schluessel, tendenzen, rundung }. */
+export const schulVorlage = (sekII) => ({ schluessel: structuredClone(sekII ? SCHULSCHLUESSEL_SEK2 : SCHULSCHLUESSEL_SEK1), tendenzen: !sekII, rundung: "kaufmaennisch" });
+
+/** Hat der Schlüssel die Tendenzstufen einzeln (1+, 1, 1− …)? */
+const mitTendenzStufen = (schl) => (schl || []).some((s) => /[+−-]$/.test(String(s.note)));
+const ohneTendenz = (note) => String(note).replace(/[+−-]$/, "");
+
 export const STAENDE = {
   offen: { name: "offen", zeichen: "○" },
   angefangen: { name: "angefangen", zeichen: "◐" },
@@ -59,6 +78,7 @@ export function neueKorrektur(z, kurs, { rueckgabe = null, aufgabenAn = false, a
     aufgaben: [],
     schluessel: structuredClone(vorlage.schluessel),
     tendenzen: !sekII && !!vorlage.tendenzen,
+    rundung: vorlage.rundung || undefined,
     stapel: [],
     ausgenommen: [],
   };
@@ -68,7 +88,7 @@ export function neueKorrektur(z, kurs, { rueckgabe = null, aufgabenAn = false, a
 export function vorlageVon(z, sekII) {
   const e = (z.einstellungen && z.einstellungen.korrektur) || {};
   const v = sekII ? e.vorlageSekII : e.vorlageSekI;
-  return v && Array.isArray(v.schluessel) ? v : { schluessel: sekII ? SCHLUESSEL_SEK2 : SCHLUESSEL_SEK1, tendenzen: false };
+  return v && Array.isArray(v.schluessel) ? v : schulVorlage(sekII);
 }
 
 // ---------- Personen ----------
@@ -141,6 +161,8 @@ export function noteAusProzent(k, sekII, prozent) {
   const i = schl.findIndex((s) => p >= s.ab);
   const stufe = schl[i < 0 ? schl.length - 1 : i];
   if (sekII) return Number(stufe.note);
+  // Schlüssel mit einzelnen Tendenzstufen (Schulschlüssel): direkt ablesen, ohne Tendenzen nur die ganze Note
+  if (mitTendenzStufen(schl)) return k.tendenzen ? String(stufe.note) : ohneTendenz(stufe.note);
   const note = String(stufe.note);
   if (!k.tendenzen || note === "6") return note;
   const oben = i > 0 ? schl[i - 1].ab : 100;
@@ -148,6 +170,23 @@ export function noteAusProzent(k, sekII, prozent) {
   if (p >= stufe.ab + 2 * drittel) return note + "+";
   if (p >= stufe.ab + drittel) return note;
   return note + "−";
+}
+
+/** Punktgrenze einer Stufe: kaufmännisch gerundet (Schulschlüssel) bzw. exakt (ältere Schlüssel). */
+export const punktGrenze = (k, ab, max) => (k && k.rundung === "kaufmaennisch" ? Math.round((max * ab) / 100 + 1e-9) : (max * ab) / 100);
+
+/**
+ * DIE zentrale Notenberechnung aus Punkten (Korrektur, Notenrechner).
+ * Schulschlüssel: Note ab der kaufmännisch gerundeten Punktgrenze. Ältere Schlüssel: wie bisher über Prozent.
+ */
+export function noteAusPunkten(k, sekII, punkte, max) {
+  if (!max) return null;
+  if (!k || k.rundung !== "kaufmaennisch") return noteAusProzent(k || {}, sekII, (punkte / max) * 100);
+  const schl = [...(k.schluessel || [])].sort((a, b) => b.ab - a.ab);
+  const stufe = schl.find((s) => punkte >= punktGrenze(k, s.ab, max)) || schl[schl.length - 1];
+  if (sekII) return Number(stufe.note);
+  if (mitTendenzStufen(schl)) return k.tendenzen ? String(stufe.note) : ohneTendenz(stufe.note);
+  return String(stufe.note);
 }
 
 /** Summe, Prozent und Note laut Schlüssel für eine Person. note = null, solange nicht alle Aufgaben ausgefüllt sind. */
@@ -165,7 +204,7 @@ export function berechnung(k, sekII, eintragKorrektur) {
   }
   const vollstaendig = aufgaben.length > 0 && ausgefuellt === aufgaben.length;
   const prozent = max ? (summe / max) * 100 : null;
-  return { summe, max, prozent, ausgefuellt, vollstaendig, note: vollstaendig && max ? noteAusProzent(k, sekII, prozent) : null };
+  return { summe, max, prozent, ausgefuellt, vollstaendig, note: vollstaendig && max ? noteAusPunkten(k, sekII, summe, max) : null };
 }
 
 /**

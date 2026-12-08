@@ -85,7 +85,8 @@
 //                            schluessel[{ note, ab }], tendenzen, stapel[Person-ids], ausgenommen[Person-ids] }
 // leistungen[].eintraege[pid].korrektur  { angefangen, punkte{ <Aufgabe-id>: Zahl }, berechnet, ueberschrieben, nachgeschrieben }
 //                            Die Note bleibt allein in eintraege[pid].note; NB und nachschreiben wie in Version 5.
-// einstellungen.korrektur  { vorlageSekI: { schluessel, tendenzen } | null, vorlageSekII: { schluessel } | null }
+// einstellungen.korrektur  { vorlageSekI: { schluessel, tendenzen, rundung? } | null, vorlageSekII: { schluessel, rundung? } | null }
+//                         null = Schulschlüssel (korrekturen.js SCHULSCHLUESSEL_*); rundung "kaufmaennisch" = Punktgrenzen RUNDEN(Gesamt × %)
 //
 // Ab Version 9 (Sitzplan-Historie, Sitzregeln, Vorschlag – sensibel, nie auf dem Sitzplan oder in PDFs):
 // sitzregeln[]      { id, art, personen[], kurs | null (= alle Kurse, in denen alle sind), optionen, aktiv, angelegt }

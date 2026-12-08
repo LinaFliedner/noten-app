@@ -735,28 +735,37 @@ export function aufgabenPopup(id, danach) {
             { class: "kt-schluessel-zeile" },
             h("span", { class: "kt-schluessel-note" }, sekII ? `${s.note} P.` : `Note ${s.note}`),
             s.ab === 0 && s === schl[schl.length - 1] ? h("span", { class: "leise" }, "darunter") : [h("span", { class: "leise" }, "ab"), zahl(s.ab, (w) => (s.ab = Math.max(0, Math.min(100, w))), { "aria-label": `Prozent für ${s.note}` }), h("span", { class: "leise" }, "%")],
-            summe ? h("small", { class: "leise" }, ` ≙ ${komma((s.ab / 100) * summe, 1)} P.`) : null
+            summe ? h("small", { class: "leise" }, ` ≙ ${komma(korr.punktGrenze(entwurf, s.ab, summe), 1)} P.`) : null
           )
         )
       ),
-      sekII ? null : schalter("Tendenzen (+ / −)", entwurf.tendenzen, (an) => ((entwurf.tendenzen = an), zeichne()), { hilfe: "Jede Notenspanne wird in drei gleich große Teile geteilt: +, glatt, −." }),
+      sekII ? null : schalter("Tendenzen (+ / −)", entwurf.tendenzen, (an) => ((entwurf.tendenzen = an), zeichne()), { hilfe: schl.some((x) => /[+−-]$/.test(String(x.note))) ? "Grenzen laut Schulschlüssel (1+, 1, 1− … einzeln). Aus: nur ganze Noten." : "Jede Notenspanne wird in drei gleich große Teile geteilt: +, glatt, −." }),
+      entwurf.rundung === "kaufmaennisch" ? h("p", { class: "klein leise" }, "Punktgrenzen kaufmännisch auf ganze Punkte gerundet (wie in der Tabelle der Schule).") : h("p", { class: "klein leise" }, "Älterer Schlüssel: Grenzen genau nach Prozent. „Schulschlüssel laden“ stellt auf die Tabelle der Schule um."),
       h(
         "div",
         { class: "aktionen" },
-        textlink("Vorschlag laden", () => ((entwurf.schluessel = structuredClone(sekII ? korr.SCHLUESSEL_SEK2 : korr.SCHLUESSEL_SEK1)), zeichne()), { pfeil: false, klasse: "textlink-leise" }),
+        textlink("Schulschlüssel laden", () => (Object.assign(entwurf, korr.schulVorlage(sekII)), zeichne()), { pfeil: false, klasse: "textlink-leise" }),
         textlink("Meine Vorlage laden", () => {
           const v = korr.vorlageVon(tresor.daten(), sekII);
           entwurf.schluessel = structuredClone(v.schluessel);
+          entwurf.rundung = v.rundung;
           if (!sekII) entwurf.tendenzen = !!v.tendenzen;
           zeichne();
         }, { pfeil: false, klasse: "textlink-leise" }),
         textlink(`Als meine Vorlage (${sekII ? "Sek II" : "Sek I"}) speichern`, async () => {
           await tresor.aendern((d) => {
             d.einstellungen.korrektur = { vorlageSekI: null, vorlageSekII: null, ...(d.einstellungen.korrektur || {}) };
-            d.einstellungen.korrektur[sekII ? "vorlageSekII" : "vorlageSekI"] = { schluessel: structuredClone(entwurf.schluessel), tendenzen: !!entwurf.tendenzen };
+            d.einstellungen.korrektur[sekII ? "vorlageSekII" : "vorlageSekI"] = { schluessel: structuredClone(entwurf.schluessel), tendenzen: !!entwurf.tendenzen, rundung: entwurf.rundung };
           });
           meldung("Als Vorlage gespeichert – gilt für neue Korrekturen.");
-        }, { pfeil: false, klasse: "textlink-leise" })
+        }, { pfeil: false, klasse: "textlink-leise" }),
+        ((tresor.daten().einstellungen.korrektur || {})[sekII ? "vorlageSekII" : "vorlageSekI"])
+          ? textlink("Eigene Vorlage entfernen (dann gilt der Schulschlüssel)", async () => {
+              await tresor.aendern((d) => void ((d.einstellungen.korrektur = { ...(d.einstellungen.korrektur || {}) })[sekII ? "vorlageSekII" : "vorlageSekI"] = null));
+              meldung("Eigene Vorlage entfernt – neue Korrekturen nutzen den Schulschlüssel.");
+              zeichne();
+            }, { pfeil: false, klasse: "textlink-leise" })
+          : null
       )
     );
   }
@@ -769,7 +778,7 @@ export function aufgabenPopup(id, danach) {
       await notenAendern((d) => {
         m.pruefeKursBeschreibbar(d, k);
         const x = d.leistungen.find((y) => y.id === id);
-        x.korrektur = { ...x.korrektur, aufgabenAn: true, aufgaben: entwurf.aufgaben.filter((a) => Number(a.max) > 0).map((a, i) => ({ ...a, name: a.name.trim() || String(i + 1) })), schluessel: entwurf.schluessel, tendenzen: !sekII && !!entwurf.tendenzen };
+        x.korrektur = { ...x.korrektur, aufgabenAn: true, aufgaben: entwurf.aufgaben.filter((a) => Number(a.max) > 0).map((a, i) => ({ ...a, name: a.name.trim() || String(i + 1) })), schluessel: entwurf.schluessel, tendenzen: !sekII && !!entwurf.tendenzen, rundung: entwurf.rundung };
         // Berechnete Noten aktualisieren; Noten ändern sich nur, wenn du „Neu berechnen“ bestätigt hast
         // (ohne Rückfrage gibt es keine betroffene Note). Überschriebene Noten bleiben immer.
         korr.neuBerechnen(x, sekII);
@@ -783,7 +792,7 @@ export function aufgabenPopup(id, danach) {
   anhaengen(
     popup.fuss,
     knopfHaupt("Speichern", () => {
-      const betroffen = korr.neuberechnungBetrifft(l, sekII, { ...l.korrektur, aufgaben: entwurf.aufgaben, schluessel: entwurf.schluessel, tendenzen: entwurf.tendenzen });
+      const betroffen = korr.neuberechnungBetrifft(l, sekII, { ...l.korrektur, aufgaben: entwurf.aufgaben, schluessel: entwurf.schluessel, tendenzen: entwurf.tendenzen, rundung: entwurf.rundung });
       popup.schliessen();
       if (!betroffen) return uebernehmen(false);
       const frage = oeffnePopup({ kicker: l.titel, titel: "Noten neu berechnen?" });

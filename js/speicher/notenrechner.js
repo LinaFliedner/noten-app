@@ -41,8 +41,6 @@ export const INHALT_STANDARD = (sekII) => (sekII ? 40 : 50);
 // Grundregel (Nachtrag): Alle Punkte sind GANZE Zahlen, und Teile ergeben IMMER genau ihre Summe.
 /** Auf ganze Punkte runden. */
 export const ganz = (x) => Math.round(x);
-/** Auf ganze Punkte aufrunden (für „ab … Punkten“). Kleine Rechenungenauigkeiten werden vorher abgeschnitten. */
-const ganzAuf = (x) => Math.ceil(Math.round(x * 1e6) / 1e6);
 
 /**
  * Eine ganze Punktzahl nach Gewichten in ganze Teile zerlegen, deren Summe GENAU die Punktzahl ist
@@ -144,44 +142,54 @@ export function englischRechnung(p) {
 }
 
 // ---------- Punkte → Note ----------
-/** Notenschlüssel der Planung: Vorlage aus den Einstellungen (sonst Standard), Tendenzen nur Sek I. */
+/** Notenschlüssel der Planung: Vorlage aus den Einstellungen (Standard: Schulschlüssel), Tendenzen nur Sek I. */
 export function schluesselVon(z, p) {
   const v = korr.vorlageVon(z, p.sekII);
-  return { schluessel: v.schluessel, tendenzen: !p.sekII && !!p.tendenzen };
+  return { schluessel: v.schluessel, tendenzen: !p.sekII && !!p.tendenzen, rundung: v.rundung };
+}
+
+/** Alle Noten, die der Schlüssel kennt – von der besten abwärts (Sek I mit oder ohne Tendenzen, Sek II 15 … 0). */
+function notenReihe(k, sekII) {
+  const schl = [...k.schluessel].sort((a, b) => b.ab - a.ab);
+  const reihe = [];
+  for (const [i, s] of schl.entries()) {
+    const note = sekII ? Number(s.note) : String(s.note);
+    if (sekII) reihe.push({ note, abProzent: s.ab });
+    else if (/[+−-]$/.test(note) || schl.some((x) => /[+−-]$/.test(String(x.note)))) {
+      // Schulschlüssel: jede Stufe einzeln; ohne Tendenzen nur die ganzen Noten (Grenze = unterste Stufe der Note)
+      const ganzeNote = note.replace(/[+−-]$/, "");
+      if (k.tendenzen) reihe.push({ note, abProzent: s.ab });
+      else {
+        const letzte = reihe[reihe.length - 1];
+        if (letzte && letzte.note === ganzeNote) letzte.abProzent = s.ab;
+        else reihe.push({ note: ganzeNote, abProzent: s.ab });
+      }
+    } else if (k.tendenzen && note !== "6") {
+      const oben = i > 0 ? schl[i - 1].ab : 100;
+      const d = (oben - s.ab) / 3;
+      reihe.push({ note: note + "+", abProzent: s.ab + 2 * d }, { note, abProzent: s.ab + d }, { note: note + "−", abProzent: s.ab });
+    } else reihe.push({ note, abProzent: s.ab });
+  }
+  return reihe;
 }
 
 /**
  * Notenschlüssel als Tabelle: [{ note, abProzent, abPunkte, bisPunkte }] von der besten Note abwärts.
- * abPunkte = kleinste ganze Punktzahl, die die Note erreicht (gleiche Regel wie noteAusProzent).
+ * Die Punktgrenzen werden NICHT eigens berechnet, sondern aus der zentralen Notenberechnung (korr.noteAusPunkten)
+ * abgelesen: Für jede ganze Punktzahl 0 … Gesamt wird die Note bestimmt. So passen Tabelle und Note immer exakt.
  */
 export function schluesselTabelle(z, p) {
-  const gesamt = zahl(p.gesamt);
+  const gesamt = zahl(p.gesamt) === null ? null : ganz(zahl(p.gesamt));
   const k = schluesselVon(z, p);
-  const schl = [...k.schluessel].sort((a, b) => b.ab - a.ab);
-  const zeilen = [];
-  schl.forEach((s, i) => {
-    const oben = i > 0 ? schl[i - 1].ab : 100;
-    const note = String(s.note);
-    if (!p.sekII && k.tendenzen && note !== "6") {
-      const d = (oben - s.ab) / 3;
-      zeilen.push({ note: note + "+", abProzent: s.ab + 2 * d });
-      zeilen.push({ note, abProzent: s.ab + d });
-      zeilen.push({ note: note + "−", abProzent: s.ab });
-    } else zeilen.push({ note: p.sekII ? Number(s.note) : note, abProzent: s.ab });
-  });
-  for (const zl of zeilen) {
-    if (gesamt === null) {
-      zl.abPunkte = null;
-      continue;
-    }
-    // Startwert rechnerisch, dann gegen die zentrale Notenberechnung prüfen (sie rundet Prozent auf 2 Stellen):
-    // Die Tabelle zeigt so genau die Punkte, die in der Korrektur wirklich zu dieser Note führen.
-    let ab = Math.min(gesamt, ganzAuf((gesamt * zl.abProzent) / 100));
-    while (ab < gesamt && String(korr.noteAusProzent(k, p.sekII, (ab / gesamt) * 100)) !== String(zl.note)) ab += 1;
-    zl.abPunkte = ab;
+  const zeilen = notenReihe(k, p.sekII).map((r) => ({ ...r, abPunkte: null, bisPunkte: null }));
+  if (gesamt === null || gesamt <= 0) return zeilen;
+  const index = new Map(zeilen.map((r, i) => [String(r.note), i]));
+  for (let punkte = 0; punkte <= gesamt; punkte++) {
+    const i = index.get(String(korr.noteAusPunkten(k, p.sekII, punkte, gesamt)));
+    if (i === undefined) continue;
+    if (zeilen[i].abPunkte === null) zeilen[i].abPunkte = punkte;
+    zeilen[i].bisPunkte = punkte;
   }
-  // „bis“ = knapp unter der nächstbesseren Stufe
-  zeilen.forEach((zl, i) => (zl.bisPunkte = gesamt === null ? null : i === 0 ? gesamt : Math.max(zl.abPunkte, zeilen[i - 1].abPunkte - 1)));
   return zeilen;
 }
 
@@ -190,8 +198,7 @@ export function noteFuerPunkte(z, p, punkte) {
   const gesamt = zahl(p.gesamt);
   const w = zahl(punkte) === null ? null : ganz(zahl(punkte));
   if (!gesamt || w === null || w < 0 || w > gesamt) return null;
-  const prozent = (w / gesamt) * 100;
-  return { prozent, note: korr.noteAusProzent(schluesselVon(z, p), p.sekII, prozent) };
+  return { prozent: (w / gesamt) * 100, note: korr.noteAusPunkten(schluesselVon(z, p), p.sekII, w, gesamt) };
 }
 
 /** Aufgaben der Planung als Korrektur-Aufgaben ({ id, name, max }) – nur Aufgaben mit Punkten. */

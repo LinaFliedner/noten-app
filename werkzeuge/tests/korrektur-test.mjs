@@ -88,8 +88,9 @@ for (const [a, w] of [["1a", 2], ["1b", 3], ["2", 6]]) korr.punkteSetzen(kl(), "
 gleich("55 % → 7 P.", kl().eintraege.e.note, 7);
 korr.noteSetzen(kl(), "e", 8);
 gleich("Überschreiben: Note 8, berechnet bleibt 7", [kl().eintraege.e.note, kl().eintraege.e.korrektur.berechnet, kl().eintraege.e.korrektur.ueberschrieben], [8, 7, true]);
-// Schlüssel ändern: 13 P. erst ab 88 % → a wird 12, e bleibt überschrieben 8
-const neuK = { ...K, schluessel: K.schluessel.map((s) => (s.note === 13 ? { ...s, ab: 88 } : s.note === 7 ? { ...s, ab: 56 } : s)) };
+// Schlüssel ändern: 13 P. erst ab 88 % (= RUNDEN(17,6) = 18 P.) → a (17,5) wird 12; 7 P. erst ab 58 % (= 12 P.) → e (11) wird 6
+// (neue Korrekturen nutzen den Schulschlüssel: Punktgrenzen kaufmännisch gerundet)
+const neuK = { ...K, schluessel: K.schluessel.map((s) => (s.note === 13 ? { ...s, ab: 88 } : s.note === 7 ? { ...s, ab: 58 } : s)) };
 gleich("Rückfrage zählt nur Betroffene ohne Überschreibung", korr.neuberechnungBetrifft(kl(), true, neuK), 1);
 kl().korrektur = neuK;
 korr.neuBerechnen(kl(), true);

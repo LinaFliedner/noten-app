@@ -67,22 +67,50 @@ const ps2 = nr.neuePlanung({ id: "s", sekII: true });
 ps2.englisch.rest = 60;
 gleich("Sek II: freier Anteil (40 %) → 40 Punkte, Inhalt/Sprache 16/24, Sprache 8/8/8", ["schreiben", "inhalt", "sprache", "wortschatz", "grammatik", "rechtschreibung"].map((x) => nr.englischRechnung(ps2)[x]), [40, 16, 24, 8, 8, 8]);
 
-// ---------- Punkte → Note ----------
-p.tendenzen = false;
-gleich("Sek I ohne Tendenz: Schlüssel ab ganzen Punkten", nr.schluesselTabelle(z, p).map((r) => [r.note, r.abPunkte]), [["1", 53], ["2", 44], ["3", 36], ["4", 27], ["5", 11], ["6", 0]]);
-gleich("Punkte → Note stimmt mit dem Schlüssel überein", nr.schluesselTabelle(z, p).every((r) => nr.noteFuerPunkte(z, p, r.abPunkte).note === r.note && (r.abPunkte === 0 || nr.noteFuerPunkte(z, p, r.abPunkte - 1).note !== r.note)), true);
+// ---------- Punkte → Note: verbindliche Tabellen der Schule ----------
+const k = await import("../../js/speicher/korrekturen.js");
+// Tabelle Sek I (100 Punkte): Note, gerundet von, gerundet bis
+const tabelleI = [["1+", 97, 100], ["1", 92, 96], ["1−", 87, 91], ["2+", 83, 86], ["2", 78, 82], ["2−", 73, 77], ["3+", 69, 72], ["3", 64, 68], ["3−", 59, 63], ["4+", 55, 58], ["4", 50, 54], ["4−", 45, 49], ["5+", 36, 44], ["5", 27, 35], ["5−", 20, 26], ["6", 0, 19]];
+const tabelleII = [[15, 95, 100], [14, 90, 94], [13, 85, 89], [12, 80, 84], [11, 75, 79], [10, 70, 74], [9, 65, 69], [8, 60, 64], [7, 55, 59], [6, 50, 54], [5, 45, 49], [4, 40, 44], [3, 33, 39], [2, 27, 32], [1, 20, 26], [0, 0, 19]];
+p.gesamt = 100;
 p.tendenzen = true;
-const mitT = nr.schluesselTabelle(z, p);
-gleich("Sek I mit Tendenz: 16 Stufen", mitT.map((r) => r.note).join(" "), "1+ 1 1− 2+ 2 2− 3+ 3 3− 4+ 4 4− 5+ 5 5− 6");
-gleich("… jede Stufe passt zu Punkte → Note", mitT.every((r) => nr.noteFuerPunkte(z, p, r.abPunkte).note === r.note), true);
-gleich("42 von 60 → 3+ (70 %)", nr.noteFuerPunkte(z, p, 42).note, "3+");
-gleich("41 von 60 → 3 (68,33 %)", nr.noteFuerPunkte(z, p, 41).note, "3");
-gleich("Schlüssel: nur ganze Punkte", mitT.every((r) => Number.isInteger(r.abPunkte) && Number.isInteger(r.bisPunkte)), true);
+gleich("Sek I: Tabelle der Schule Zeile für Zeile (100 Punkte)", nr.schluesselTabelle(z, p).map((r) => [r.note, r.abPunkte, r.bisPunkte]), tabelleI);
 const s2 = nr.neuePlanung({ id: "q", sekII: true });
 s2.gesamt = 100;
-gleich("Sek II: 15 … 0", nr.schluesselTabelle(z, s2).map((r) => r.note), [15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]);
-gleich("Sek II: 95 von 100 → 15, 94 → 14", [nr.noteFuerPunkte(z, s2, 95).note, nr.noteFuerPunkte(z, s2, 94).note], [15, 14]);
+gleich("Sek II: Tabelle der Schule Zeile für Zeile (100 Punkte)", nr.schluesselTabelle(z, s2).map((r) => [r.note, r.abPunkte, r.bisPunkte]), tabelleII);
+// Kaufmännisch gerundet bei anderen Gesamtpunktzahlen
+p.gesamt = 60;
+const t60 = nr.schluesselTabelle(z, p);
+gleich("60 Punkte: 1+ ab RUNDEN(58,2) = 58, 5− ab 12, 6 bis 11", [t60[0].abPunkte, t60[14].abPunkte, t60[15].bisPunkte], [58, 12, 11]);
+gleich("60 Punkte: 58 → 1+ (96,7 %), 57 → 1", [nr.noteFuerPunkte(z, p, 58).note, nr.noteFuerPunkte(z, p, 57).note], ["1+", "1"]);
+p.gesamt = 50;
+gleich("50 Punkte: 1+ ab RUNDEN(48,5) = 49 (ab ,5 aufrunden)", nr.schluesselTabelle(z, p)[0].abPunkte, 49);
+// Für viele Gesamtpunktzahlen: lückenlos, ganze Zahlen, „bis“ = nächste Grenze − 1, gleiche Note wie die zentrale Berechnung
+let lueckenlos = true;
+for (const [plan, name] of [[p, "I"], [s2, "II"]]) for (let g = 10; g <= 150; g++) {
+  plan.gesamt = g;
+  const t = nr.schluesselTabelle(z, plan).filter((r) => r.abPunkte !== null);
+  if (t[0].bisPunkte !== g || t[t.length - 1].abPunkte !== 0) lueckenlos = false;
+  for (let i = 1; i < t.length; i++) if (t[i].bisPunkte !== t[i - 1].abPunkte - 1) lueckenlos = false;
+  for (const r of t) {
+    const gr = k.punktGrenze({ rundung: "kaufmaennisch" }, r.abProzent, g);
+    if (r.abPunkte !== gr && !(r.abProzent === 0)) lueckenlos = false;
+    if (!Number.isInteger(r.abPunkte) || !Number.isInteger(r.bisPunkte)) lueckenlos = false;
+  }
+}
+gleich("10 … 150 Punkte: Grenzen = RUNDEN(Gesamt × Prozent), lückenlos, ganze Zahlen", lueckenlos, true);
+p.tendenzen = false;
+p.gesamt = 100;
+gleich("Ohne Tendenzen: ganze Noten ab 87/73/59/45/20/0", nr.schluesselTabelle(z, p).map((r) => [r.note, r.abPunkte]), [["1", 87], ["2", 73], ["3", 59], ["4", 45], ["5", 20], ["6", 0]]);
+s2.gesamt = 100;
 gleich("Ungültige Punkte → kein Ergebnis", [nr.noteFuerPunkte(z, s2, 101), nr.noteFuerPunkte(z, s2, -1)], [null, null]);
+// Korrektur: neue Korrekturen nutzen den Schulschlüssel, ältere Schlüssel rechnen unverändert
+const neuK = k.neueKorrektur({ einstellungen: {} }, { jahrgang: "8" });
+gleich("Neue Korrektur: Schulschlüssel, kaufmännisch, mit Tendenzen", [neuK.rundung, neuK.tendenzen, neuK.schluessel.length], ["kaufmaennisch", true, 16]);
+const mitAufg = { ...neuK, aufgaben: [{ id: "a", max: 40 }, { id: "b", max: 20 }] };
+gleich("Korrektur mit Aufgaben: 58 von 60 → 1+ wie im Notenrechner", k.berechnung(mitAufg, false, { punkte: { a: 40, b: 18 } }).note, "1+");
+const alt = { schluessel: k.SCHLUESSEL_SEK1, tendenzen: false, aufgaben: [{ id: "a", max: 60 }] };
+gleich("Alter Schlüssel (ohne Rundungsangabe) rechnet wie bisher", k.berechnung(alt, false, { punkte: { a: 52 } }).note, "2");
 
 // ---------- Übernahme und Datenformat ----------
 let n = 0;

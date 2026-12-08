@@ -138,7 +138,7 @@ export function zeigeNotenrechner(ziel, { param } = {}) {
         ergebnis
       ),
       schluesselBereich,
-      h("p", { class: "klein leise" }, "Grundlage ist dein Notenschlüssel aus den Einstellungen der Korrekturen (sonst der Vorschlag). Alle Punkte sind ganze Zahlen.")
+      h("p", { class: "klein leise" }, "Grundlage ist der Notenschlüssel der Schule (oder deine eigene Vorlage aus den Korrekturen). Punktgrenzen kaufmännisch auf ganze Punkte gerundet – wie in der Korrektur.")
       )
     ),
     gespeichert: h("div", { class: "kurs-reiter-inhalt" }, gespeichertListe(z)),
