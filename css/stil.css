@@ -30,6 +30,7 @@
   /* Seitenhintergrund: zerknittertes Papier (Nachtrag Papier-Hintergrund) */
   --paper-bg: #e9e7e2;      /* mittlere Papierfarbe – sichtbar, solange das Bild lädt */
   --paper-image: url("../assets/hintergrund/papier-hintergrund.webp");
+  --paper-schleier-staerke: 45%;  /* heller Schleier über dem Papier: höher = heller, weniger Struktur */
   --surface: #ffffff;       /* Karten, Kästen */
   --border: #e2e8f0;        /* heller Rahmen der Karten */
   --line: #3d4654;          /* dunkle Linien (Tabellen, Journal-Raster) */
@@ -72,6 +73,9 @@
   --schleier: color-mix(in srgb, var(--ink) 25%, transparent);
   --schleier-leicht: color-mix(in srgb, var(--ink) 12%, transparent);
   --glas: color-mix(in srgb, var(--surface) 72%, transparent);
+  --paper-schleier: color-mix(in srgb, var(--surface) var(--paper-schleier-staerke), transparent);
+  --paper-grund: color-mix(in srgb, var(--surface) var(--paper-schleier-staerke), var(--paper-bg));  /* Grundfarbe passend aufgehellt */
+  --paper-ebene: linear-gradient(var(--paper-schleier), var(--paper-schleier)), var(--paper-image);
   --leiste-flaeche: color-mix(in srgb, var(--surface) 82%, transparent);  /* Seitenleiste: leicht durchscheinend */
   --neutral-flaeche: color-mix(in srgb, var(--accent-soft) 70%, var(--border));
   --neutral-punkt: color-mix(in srgb, var(--border) 60%, var(--muted));
@@ -173,7 +177,7 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 /* Grundfarbe nur am html-Element: Ein Hintergrund am body würde die Papier-Ebene verdecken. */
-html { background-color: var(--paper-bg); }
+html { background-color: var(--paper-grund); }
 /* Feststehende Papier-Ebene ganz hinten (statt background-attachment: fixed, das Safari auf dem iPad
    nicht zuverlässig kann). Etwas größer als der Bildschirm, damit beim Nachfedern kein Rand erscheint. */
 body::before {
@@ -182,8 +186,8 @@ body::before {
   top: -15vh; bottom: -15vh; left: -5vw; right: -5vw;
   z-index: -1;
   pointer-events: none;
-  background-color: var(--paper-bg);
-  background-image: var(--paper-image);
+  background-color: var(--paper-grund);
+  background-image: var(--paper-ebene);
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
@@ -658,8 +662,8 @@ textarea { resize: none; overflow: hidden; line-height: 1.45; }
   display: none;
   position: fixed; inset: 0; z-index: 1000;
   align-items: center; justify-content: center;
-  background-color: var(--paper-bg);
-  background-image: var(--paper-image);
+  background-color: var(--paper-grund);
+  background-image: var(--paper-ebene);
   background-size: cover;
   background-position: center;
 }
@@ -2296,7 +2300,7 @@ button.stk-linie { cursor: pointer; width: 100%; }
 .al-zettel-knopf { border: none; background: none; cursor: pointer; padding: 0; min-height: 32px; text-align: left; }
 .al-name-knopf { border: none; background: none; font: inherit; cursor: pointer; padding: 4px 2px; text-align: left; flex: 1; }
 .al-ohne { background: var(--surface); border-style: dashed; --neigung: 0deg; }
-.al-vollbild { position: fixed; inset: 0; z-index: 200; background-color: var(--paper-bg); background-image: var(--paper-image); background-size: cover; background-position: center; display: flex; align-items: center; justify-content: center; padding: var(--a5); overflow: auto; }
+.al-vollbild { position: fixed; inset: 0; z-index: 200; background-color: var(--paper-grund); background-image: var(--paper-ebene); background-size: cover; background-position: center; display: flex; align-items: center; justify-content: center; padding: var(--a5); overflow: auto; }
 .al-vollbild .al-rad-rahmen, .al-vollbild .al-rad-buehne .al-rad-rahmen { width: min(80vh, 60vw); }
 .al-vollbild-zu { position: absolute; right: var(--a4); top: var(--a4); }
 

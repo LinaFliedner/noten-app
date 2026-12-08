@@ -328,6 +328,10 @@ Beispieldateien (erfunden) liegen im Projekt unter `testdaten/`. Zum Testen auf 
 - [ ] 216. iPad quer: Woche und Heute nebeneinander, gleich hoch. Hochkant: Heute oben, Woche darunter.
 - [ ] 217. Glücksrad: gezogener Name in normaler, fetter Schrift ohne farbige Unterlegung.
 
+## AI. Papier dezenter (Version 0.17.1)
+
+- [ ] 218. Der Papier-Hintergrund ist heller und ruhiger; die Knitter sind nur noch leicht zu sehen. Auch auf dem Sperrbildschirm.
+
 ## Nach dem Test
 
 Wenn du die Test-Einrichtung löschen und mit echten Daten neu beginnen willst: App-Symbol lange drücken → „App entfernen“. Dabei werden alle Daten **dieser** App gelöscht. Den Passkey „Noten-App“ kannst du unter Einstellungen → Passwörter löschen.
