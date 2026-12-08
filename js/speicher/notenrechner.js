@@ -6,6 +6,7 @@
 // Planung: { id, titel, sekII, gesamt, afb: [{ id: "I"|"II"|"III", prozent }],
 //            aufgaben: [{ id, name, afb, punkte }], tendenzen,
 //            englisch: { jahrgang: "5-6"|"7"|"8"|"9"|"10"|"sek2", kurs: "G"|"E", rest, prozentSek2, inhalt }, geaendert }
+// Alle Punkte sind ganze Zahlen; Teile ergeben immer genau ihre Summe (verteilen()).
 // ===================================================================
 import * as korr from "./korrekturen.js";
 
@@ -37,10 +38,29 @@ export function schreibteil(rest, prozent) {
 /** Vorschlag Inhalt-Anteil der Schreibaufgabe (Rest = Sprache): Sek II 40/60, Sek I 50/50. */
 export const INHALT_STANDARD = (sekII) => (sekII ? 40 : 50);
 
-/** Auf halbe Punkte runden. */
-export const halb = (x) => Math.round(x * 2) / 2;
-/** Auf halbe Punkte aufrunden (für „ab … Punkten“). Kleine Rechenungenauigkeiten werden vorher abgeschnitten. */
-const halbAuf = (x) => Math.ceil(Math.round(x * 2 * 1e6) / 1e6) / 2;
+// Grundregel (Nachtrag): Alle Punkte sind GANZE Zahlen, und Teile ergeben IMMER genau ihre Summe.
+/** Auf ganze Punkte runden. */
+export const ganz = (x) => Math.round(x);
+/** Auf ganze Punkte aufrunden (für „ab … Punkten“). Kleine Rechenungenauigkeiten werden vorher abgeschnitten. */
+const ganzAuf = (x) => Math.ceil(Math.round(x * 1e6) / 1e6);
+
+/**
+ * Eine ganze Punktzahl nach Gewichten in ganze Teile zerlegen, deren Summe GENAU die Punktzahl ist
+ * (Verfahren der größten Reste: erst abrunden, dann die übrigen Punkte an die größten Nachkommareste,
+ * bei Gleichstand an den früheren Teil). Gewichte müssen nicht 100 ergeben.
+ */
+export function verteilen(summe, gewichte) {
+  const n = Math.round(Number(summe) || 0);
+  const g = gewichte.map((x) => Math.max(0, Number(x) || 0));
+  const gesamtGewicht = g.reduce((a, b) => a + b, 0);
+  if (!gesamtGewicht) return g.map(() => 0);
+  const roh = g.map((x) => (n * x) / gesamtGewicht);
+  const teile = roh.map((x) => Math.floor(x + 1e-9));
+  let uebrig = n - teile.reduce((a, b) => a + b, 0);
+  const reihe = roh.map((x, i) => [x - teile[i], i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]);
+  for (let k = 0; uebrig > 0 && k < reihe.length; k++, uebrig--) teile[reihe[k][1]] += 1;
+  return teile;
+}
 const zahl = (x) => (x === null || x === undefined || x === "" || Number.isNaN(Number(x)) ? null : Number(x));
 
 export function neuePlanung({ id, sekII = false, englisch = false } = {}) {
@@ -58,22 +78,22 @@ export function neuePlanung({ id, sekII = false, englisch = false } = {}) {
 }
 
 // ---------- AFB ----------
-/** Soll-Punkte je AFB aus der Gesamtpunktzahl (halbe Punkte) und der Rest, der durch das Runden entsteht. */
+/** Soll-Punkte je AFB: ganze Punkte, deren Summe genau die Gesamtpunktzahl ist. */
 export function afbPlan(p) {
   const gesamt = zahl(p.gesamt);
-  const zeilen = p.afb.map((a) => ({ id: a.id, prozent: Number(a.prozent) || 0, soll: gesamt === null ? null : halb((gesamt * (Number(a.prozent) || 0)) / 100) }));
-  const summeProzent = zeilen.reduce((s, a) => s + a.prozent, 0);
-  const verteilt = zeilen.reduce((s, a) => s + (a.soll || 0), 0);
-  return { zeilen, summeProzent, rest: gesamt === null ? 0 : halb(gesamt - verteilt) };
+  const prozente = p.afb.map((a) => Number(a.prozent) || 0);
+  const soll = gesamt === null ? null : verteilen(gesamt, prozente);
+  const zeilen = p.afb.map((a, i) => ({ id: a.id, prozent: prozente[i], soll: soll ? soll[i] : null }));
+  return { zeilen, summeProzent: prozente.reduce((s, x) => s + x, 0) };
 }
 
-/** Punkte einer Kategorie eingetippt → passende Gesamtpunktzahl (halbe Punkte). */
+/** Punkte einer Kategorie eingetippt → passende Gesamtpunktzahl (ganze Punkte). */
 export function gesamtAusAfb(p, afbId, punkte) {
   const a = p.afb.find((x) => x.id === afbId);
   const pr = a ? Number(a.prozent) || 0 : 0;
   const w = zahl(punkte);
   if (!pr || w === null) return null;
-  return halb((w * 100) / pr);
+  return ganz((w * 100) / pr);
 }
 
 /** Ist-Stand je AFB aus den Aufgaben. */
@@ -101,10 +121,12 @@ export function schreibProzent(p) {
 export function englischRechnung(p) {
   const e = p.englisch || {};
   const prozent = schreibProzent(p);
-  const rest = zahl(e.rest);
+  const rest = zahl(e.rest) === null ? null : ganz(zahl(e.rest));
   const schreiben = schreibteil(rest, prozent);
-  const inhaltProzent = zahl(e.inhalt) ?? INHALT_STANDARD(p.sekII);
-  const inhalt = schreiben === null ? null : halb((schreiben * inhaltProzent) / 100);
+  const inhaltProzent = Math.max(0, Math.min(100, zahl(e.inhalt) ?? INHALT_STANDARD(p.sekII)));
+  // Inhalt + Sprache = Schreibteil; Sprache zu gleichen Teilen in Wortschatz, Grammatik, Rechtschreibung/Zeichensetzung
+  const [inhalt, sprache] = schreiben === null ? [null, null] : verteilen(schreiben, [inhaltProzent, 100 - inhaltProzent]);
+  const [wortschatz, grammatik, rechtschreibung] = sprache === null ? [null, null, null] : verteilen(sprache, [1, 1, 1]);
   return {
     prozent,
     rest,
@@ -112,7 +134,10 @@ export function englischRechnung(p) {
     gesamt: schreiben === null ? null : rest + schreiben,
     anteilIst: schreiben === null ? null : (schreiben / (rest + schreiben)) * 100,
     inhalt,
-    sprache: inhalt === null ? null : halb(schreiben - inhalt),
+    sprache,
+    wortschatz,
+    grammatik,
+    rechtschreibung,
     inhaltProzent,
     spracheProzent: 100 - inhaltProzent,
   };
@@ -127,7 +152,7 @@ export function schluesselVon(z, p) {
 
 /**
  * Notenschlüssel als Tabelle: [{ note, abProzent, abPunkte, bisPunkte }] von der besten Note abwärts.
- * abPunkte = kleinste halbe Punktzahl, die die Note erreicht (gleiche Regel wie noteAusProzent).
+ * abPunkte = kleinste ganze Punktzahl, die die Note erreicht (gleiche Regel wie noteAusProzent).
  */
 export function schluesselTabelle(z, p) {
   const gesamt = zahl(p.gesamt);
@@ -151,19 +176,19 @@ export function schluesselTabelle(z, p) {
     }
     // Startwert rechnerisch, dann gegen die zentrale Notenberechnung prüfen (sie rundet Prozent auf 2 Stellen):
     // Die Tabelle zeigt so genau die Punkte, die in der Korrektur wirklich zu dieser Note führen.
-    let ab = Math.min(gesamt, halbAuf((gesamt * zl.abProzent) / 100));
-    while (ab < gesamt && String(korr.noteAusProzent(k, p.sekII, (ab / gesamt) * 100)) !== String(zl.note)) ab += 0.5;
+    let ab = Math.min(gesamt, ganzAuf((gesamt * zl.abProzent) / 100));
+    while (ab < gesamt && String(korr.noteAusProzent(k, p.sekII, (ab / gesamt) * 100)) !== String(zl.note)) ab += 1;
     zl.abPunkte = ab;
   }
   // „bis“ = knapp unter der nächstbesseren Stufe
-  zeilen.forEach((zl, i) => (zl.bisPunkte = gesamt === null ? null : i === 0 ? gesamt : Math.max(zl.abPunkte, zeilen[i - 1].abPunkte - 0.5)));
+  zeilen.forEach((zl, i) => (zl.bisPunkte = gesamt === null ? null : i === 0 ? gesamt : Math.max(zl.abPunkte, zeilen[i - 1].abPunkte - 1)));
   return zeilen;
 }
 
 /** Erreichte Punkte → { prozent, note } (dieselbe Funktion wie in der Korrektur). */
 export function noteFuerPunkte(z, p, punkte) {
   const gesamt = zahl(p.gesamt);
-  const w = zahl(punkte);
+  const w = zahl(punkte) === null ? null : ganz(zahl(punkte));
   if (!gesamt || w === null || w < 0 || w > gesamt) return null;
   const prozent = (w / gesamt) * 100;
   return { prozent, note: korr.noteAusProzent(schluesselVon(z, p), p.sekII, prozent) };
@@ -171,5 +196,5 @@ export function noteFuerPunkte(z, p, punkte) {
 
 /** Aufgaben der Planung als Korrektur-Aufgaben ({ id, name, max }) – nur Aufgaben mit Punkten. */
 export function alsKorrekturAufgaben(p, neueId) {
-  return (p.aufgaben || []).filter((a) => (zahl(a.punkte) || 0) > 0).map((a, i) => ({ id: neueId(), name: (a.name || "").trim() || String(i + 1), max: zahl(a.punkte) }));
+  return (p.aufgaben || []).filter((a) => (zahl(a.punkte) || 0) > 0).map((a, i) => ({ id: neueId(), name: (a.name || "").trim() || String(i + 1), max: ganz(zahl(a.punkte)) }));
 }

@@ -344,8 +344,8 @@ Beispieldateien (erfunden) liegen im Projekt unter `testdaten/`. Zum Testen auf 
 
 - [ ] 224. Werkzeuge → Notenrechner: oben Titel, Stufe und Gesamtpunktzahl, darunter die Reiter Bepunktung · Englisch · Notenschlüssel · Gespeichert (immer nur ein Block sichtbar). Reiter „Bepunktung“: Gesamtpunktzahl 60 → AFB I 18 · II 30 · III 12. AFB II = 25 eintippen → Gesamt 50, I 15, III 10.
 - [ ] 225. „＋ Aufgabe“: Name, AFB (I/II/III) und Punkte. Die Balken bei den AFB zeigen den Ist-Stand („18 von 18“).
-- [ ] 226. Reiter „Englisch“: Jahrgang (5–6, 7, 8, 9, 10) und ab Klasse 8 G-/E-Kurs wählen, „Punkte der anderen Aufgaben“ eintippen → Schreibteil nach der Tabelle der Schule (z. B. Klasse 9 E-Kurs, 64 Punkte → 64; Klasse 8 G-Kurs, 100 → 54). Gesamtpunktzahl mit einem Tipp oben übernehmen; Schreibteil in Inhalt/Sprache aufgeteilt. Sek II: Anteil frei eintragen.
-- [ ] 227. Reiter „Notenschlüssel“: Tabelle (Sek I mit oder ohne Tendenzen, Sek II 15 … 0). „Erreichte Punkte“ 41,5 von 60 → 3+.
+- [ ] 226. Reiter „Englisch“: In der Auswahlliste „Jahrgang und Kurs“ z. B. „Klasse 8 · E-Kurs (40 %)“ wählen, „Punkte der anderen Aufgaben“ 73 eintippen → Schreibteil 49 (Gesamt 122). Darunter Inhalt 25 und Sprache 24, Sprache zu gleichen Teilen in Wortschatz 8, Grammatik 8, Rechtschreibung/Zeichensetzung 8. Sek II: Anteil frei eintragen.
+- [ ] 227. Überall nur ganze Punkte; die Teile ergeben immer genau die Summe (z. B. 47 Punkte → AFB 14 / 24 / 9). Reiter „Notenschlüssel“: Tabelle (Sek I mit oder ohne Tendenzen, Sek II 15 … 0). „Erreichte Punkte“ 42 von 60 → 3+, 41 → 3.
 - [ ] 228. „Planung speichern“ → Reiter „Gespeichert“; später wieder öffnen; „…“ → Löschen (mit Rückfrage).
 - [ ] 229. „Als Aufgaben in eine Korrektur übernehmen“ → Korrektur wählen → die Aufgaben stehen in der Korrektur (Korrekturen mit schon eingetragenen Aufgabenpunkten sind gesperrt).
 - [ ] 230. PDF des Notenschlüssels (weiß, ohne Schülerdaten).

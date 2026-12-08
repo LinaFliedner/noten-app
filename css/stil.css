@@ -2366,3 +2366,5 @@ button.stk-linie { cursor: pointer; width: 100%; }
 .nr-englisch-ergebnis { display: flex; flex-direction: column; gap: var(--a2); max-width: 460px; }
 .nr-tabelle-schule summary { cursor: pointer; }
 .nr-zeile-gewaehlt td { background: var(--accent-soft); font-weight: 700; }
+.nr-auswahl { min-height: 44px; min-width: 280px; font: inherit; padding: 0 var(--a2); border: 1px solid var(--kante-stark); border-radius: var(--radius-klein); background: var(--karte); color: var(--text); }
+.nr-unterpunkt span:first-child { padding-left: var(--a3); color: var(--text-leise); }
