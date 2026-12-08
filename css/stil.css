@@ -497,8 +497,6 @@ textarea { resize: none; overflow: hidden; line-height: 1.45; }
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
 }
-/* Variante zum Vergleichen: deckend weiß */
-.leiste-deckend .seitenleiste { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
 .marke { display: flex; align-items: center; gap: var(--a3); padding: 0 var(--a3) var(--a4); }
 .marke img { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--kante); }
 .marke-name { font-family: var(--schrift-titel); font-size: 1.05rem; line-height: 1.6; }
