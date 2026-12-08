@@ -2362,3 +2362,7 @@ button.stk-linie { cursor: pointer; width: 100%; }
 .nr-reiter .kurs-reiter-tab { background: none; border: none; border-bottom: 3px solid transparent; border-radius: 0; font: inherit; font-weight: 600; cursor: pointer; }
 .nr-reiter .kurs-reiter-tab[aria-current="page"] { color: var(--text); border-bottom-color: var(--text); }
 .kurs-reiter-inhalt[hidden] { display: none; }
+.nr-englisch-wahl { justify-content: flex-start; }
+.nr-englisch-ergebnis { display: flex; flex-direction: column; gap: var(--a2); max-width: 460px; }
+.nr-tabelle-schule summary { cursor: pointer; }
+.nr-zeile-gewaehlt td { background: var(--accent-soft); font-weight: 700; }

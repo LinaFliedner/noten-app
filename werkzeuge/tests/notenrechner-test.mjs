@@ -27,12 +27,29 @@ p.gesamt = 60;
 p.aufgaben = [{ id: "a", name: "1", afb: "I", punkte: 10 }, { id: "b", name: "2", afb: "II", punkte: 20 }, { id: "c", name: "3", afb: "I", punkte: 8 }];
 gleich("Ist-Stand aus Aufgaben", nr.afbIst(p), { ist: { I: 18, II: 20, III: 0 }, summe: 38 });
 
-// ---------- Englisch ----------
-p.englisch.an = true;
-gleich("Anteile 50/25/25 von 60", nr.teilePunkte(p).map((t) => t.punkte), [30, 15, 15]);
-gleich("Schreibaufgabe Sek I 50/50", nr.schreibAufteilung(p), { schreiben: 30, inhalt: 15, sprache: 15, inhaltProzent: 50, spracheProzent: 50 });
-p.englisch.inhalt = 40;
-gleich("Schreibaufgabe 40/60", [nr.schreibAufteilung(p).inhalt, nr.schreibAufteilung(p).sprache], [12, 18]);
+// ---------- Englisch: verbindliche Tabelle der Schule (100 Punkte Rest) ----------
+const tabelle = { "5-6": [43, 43], 7: [43, 43], 8: [54, 67], 9: [67, 100], 10: [82, 150] };
+for (const [jg, [g, e]] of Object.entries(tabelle)) {
+  const pl = nr.neuePlanung({ id: "e" });
+  pl.englisch.jahrgang = jg;
+  pl.englisch.rest = 100;
+  pl.englisch.kurs = "G";
+  const rg = nr.englischRechnung(pl).schreiben;
+  pl.englisch.kurs = "E";
+  const re = nr.englischRechnung(pl).schreiben;
+  gleich(`Klasse ${jg}: G ${g} / E ${e}`, [rg, re], [g, e]);
+}
+const pe = nr.neuePlanung({ id: "e" });
+pe.englisch.jahrgang = "9";
+pe.englisch.kurs = "E";
+pe.englisch.rest = 64;
+const re = nr.englischRechnung(pe);
+gleich("Klasse 9 E, Rest 64 → Schreibteil 64, Gesamt 128, Inhalt/Sprache 32/32", [re.schreiben, re.gesamt, re.inhalt, re.sprache], [64, 128, 32, 32]);
+gleich("G/E erst ab Klasse 8 verschieden", nr.JAHRGAENGE_SCHREIBEN.map((j) => nr.mitKursWahl(j)), [false, false, true, true, true]);
+gleich("Ohne Rest kein Ergebnis", nr.englischRechnung(nr.neuePlanung({ id: "x" })).schreiben, null);
+const ps2 = nr.neuePlanung({ id: "s", sekII: true });
+ps2.englisch.rest = 60;
+gleich("Sek II: freier Anteil (40 %) → 40 Punkte, Inhalt/Sprache 16/24", [nr.englischRechnung(ps2).schreiben, nr.englischRechnung(ps2).inhalt, nr.englischRechnung(ps2).sprache], [40, 16, 24]);
 
 // ---------- Punkte → Note ----------
 p.tendenzen = false;

@@ -37,6 +37,8 @@ export function zeigeNotenrechner(ziel, { param } = {}) {
   }
   if (!entwurf) entwurf = nr.neuePlanung({ id: m.neueId() });
   const p = entwurf;
+  // Ältere Planungen ohne Angaben zum Schreibteil: Standardwerte ergänzen
+  p.englisch = { ...nr.neuePlanung({ sekII: p.sekII }).englisch, ...(p.englisch || {}) };
   const gespeichert = (z.notenrechner || []).some((x) => x.id === p.id);
 
   // ---------- Bereiche, die sich beim Tippen neu berechnen (die Eingabefelder bleiben stehen) ----------
@@ -94,6 +96,7 @@ export function zeigeNotenrechner(ziel, { param } = {}) {
           p.sekII = w === "sek2";
           p.tendenzen = !p.sekII;
           p.englisch.inhalt = nr.INHALT_STANDARD(p.sekII);
+          p.englisch.jahrgang = p.sekII ? "sek2" : p.englisch.jahrgang === "sek2" ? "5-6" : p.englisch.jahrgang;
           zeichneAlles();
         }, { beschriftung: "Stufe", klasse: "chips-klein" })),
         feld("Gesamtpunktzahl", gesamtFeld, "Oder im Reiter „Bepunktung“ die Punkte einer Kategorie eintippen."),
@@ -215,78 +218,102 @@ export function zeigeNotenrechner(ziel, { param } = {}) {
     summeAufgaben.textContent = p.aufgaben.length ? `Summe der Aufgaben: ${komma(summe)}${p.gesamt !== null ? ` von ${komma(p.gesamt)}` : ""} Punkten` : "";
   }
 
-  // ---------- Englisch ----------
+  // ---------- Englisch: Schreibteil nach der verbindlichen Tabelle der Schule ----------
   function zeichneEnglisch(ganz = true) {
-    const teile = nr.teilePunkte(p);
-    const s = nr.schreibAufteilung(p);
-    const summe = (p.englisch.teile || []).reduce((x, t) => x + (Number(t.prozent) || 0), 0);
-    if (!ganz && englischBereich.querySelector(".nr-teile")) {
-      // nur berechnete Werte erneuern
-      teile.forEach((t) => {
-        const el = englischBereich.querySelector(`[data-teil="${t.id}"]`);
-        if (el) el.textContent = t.punkte === null ? "–" : `${komma(t.punkte)} P.`;
-      });
-      zeigeSchreiben(s);
-      const hw = englischBereich.querySelector(".nr-teile-hinweis");
-      if (hw) hw.textContent = summe !== 100 ? `Die Anteile ergeben ${komma(summe)} % statt 100 %.` : "";
-      return;
-    }
+    if (!ganz && englischBereich.querySelector(".nr-englisch-werte")) return zeigeSchreiben();
+    const e = p.englisch;
+    const restFeld = zahlFeld(e.rest, (w) => ((e.rest = w === null ? null : nr.halb(Math.max(0, w))), zeigeSchreiben()), { class: "nr-gross", "aria-label": "Punkte der anderen Aufgaben", placeholder: "z. B. 100" });
+    const { summe } = nr.afbIst(p);
     ersetze(
       englischBereich,
-      ueberschrift("Englisch", "Anteile der Arbeit", "h2"),
+      ueberschrift("Englisch", "Schreibanteil", "h2"),
+      p.sekII
+        ? feld("Anteil Schreibteil in % (Sek II, frei)", zahlFeld(e.prozentSek2, (w) => ((e.prozentSek2 = w), zeigeSchreiben()), { class: "nr-klein", "aria-label": "Anteil Schreibteil in Prozent" }), "Die Tabelle der Schule gilt für Klasse 5–10.")
+        : h(
+            "div",
+            { class: "nr-kopf-zeile nr-englisch-wahl" },
+            h("div", { class: "feld" }, h("span", { class: "feld-name" }, "Jahrgang"), chipAuswahl(nr.JAHRGAENGE_SCHREIBEN.map((j) => [j, j === "5-6" ? "5–6" : j]), e.jahrgang, (w) => ((e.jahrgang = w), zeichneEnglisch(true)), { beschriftung: "Jahrgang", klasse: "chips-klein" })),
+            nr.mitKursWahl(e.jahrgang)
+              ? h("div", { class: "feld" }, h("span", { class: "feld-name" }, "Kurs"), chipAuswahl([["G", "G-Kurs"], ["E", "E-Kurs"]], e.kurs, (w) => ((e.kurs = w), zeichneEnglisch(true)), { beschriftung: "Kurs", klasse: "chips-klein" }))
+              : h("p", { class: "klein leise" }, "G- und E-Kurs gleich")
+          ),
       h(
         "div",
-        { class: "nr-tabelle nr-teile" },
-        h("span", { class: "nr-th" }, "Teil"),
-        h("span", { class: "nr-th" }, "Anteil %"),
-        h("span", { class: "nr-th" }, "Punkte"),
-        h("span", { class: "nr-th" }, "Schreib­aufgabe"),
-        p.englisch.teile.map((t, i) => {
-          const name = eingabe("text", t.name, { autocomplete: "off", "aria-label": `Teil ${i + 1}: Name`, maxlength: "30" });
-          name.addEventListener("input", () => (t.name = name.value));
-          return [
-            name,
-            zahlFeld(t.prozent, (w) => ((t.prozent = w === null ? 0 : Math.max(0, Math.min(100, w))), zeichneEnglisch(false)), { "aria-label": `${t.name}: Anteil in Prozent`, class: "nr-klein" }),
-            h("span", { class: "nr-wert", "data-teil": t.id }, teile[i].punkte === null ? "–" : `${komma(teile[i].punkte)} P.`),
-            h(
-              "span",
-              { class: "nr-teil-aktionen" },
-              h("button", { type: "button", class: "chip chip-klein", "aria-pressed": String(!!t.schreiben), onclick: () => (p.englisch.teile.forEach((x) => (x.schreiben = x === t)), zeichneEnglisch(true)) }, "Writing"),
-              h("button", { type: "button", class: "symbolknopf", "aria-label": `Teil ${t.name} entfernen`, onclick: () => (p.englisch.teile.splice(i, 1), zeichneEnglisch(true)) }, symbol("schliessen"))
-            ),
-          ];
-        })
+        { class: "nr-kopf-zeile" },
+        feld("Punkte der anderen Aufgaben", restFeld, "Alle Aufgaben außer dem Schreibteil zusammen."),
+        summe && !p.sekII ? textlink(`Summe aus „Bepunktung“ übernehmen (${komma(summe)})`, () => ((e.rest = summe), zeichneEnglisch(true)), { pfeil: false, klasse: "textlink-leise" }) : null
       ),
-      h("p", { class: "klein nr-teile-hinweis" }, summe !== 100 ? `Die Anteile ergeben ${komma(summe)} % statt 100 %.` : ""),
-      h("div", { class: "aktionen" }, textlink("Teil", () => (p.englisch.teile.push({ id: m.neueId(), name: "Listening", prozent: 0 }), zeichneEnglisch(true)), { symbolName: "hinzufuegen", pfeil: false })),
+      h("div", { class: "nr-englisch-werte", role: "status", "aria-live": "polite" }),
       h(
         "div",
         { class: "nr-schreiben" },
-        ueberschrift("Schreibaufgabe", "Inhalt und Sprache", "h3"),
+        ueberschrift("Schreibteil", "Inhalt und Sprache", "h3"),
         h(
           "div",
           { class: "nr-kopf-zeile" },
-          feld("Inhalt %", zahlFeld(p.englisch.inhalt, (w) => ((p.englisch.inhalt = w === null ? 0 : Math.max(0, Math.min(100, w))), zeigeSchreiben(nr.schreibAufteilung(p))), { class: "nr-klein", "aria-label": "Anteil Inhalt in Prozent" }), `Vorschlag ${p.sekII ? "Sek II 40 / 60" : "Sek I 50 / 50"}`),
-          h("div", { class: "nr-schreiben-werte", role: "status" })
+          feld("Inhalt %", zahlFeld(e.inhalt, (w) => ((e.inhalt = w === null ? 0 : Math.max(0, Math.min(100, w))), zeigeSchreiben()), { class: "nr-klein", "aria-label": "Anteil Inhalt in Prozent" }), `Vorschlag ${p.sekII ? "Sek II 40 / 60" : "Sek I 50 / 50"}`),
+          h("div", { class: "nr-schreiben-werte" })
+        )
+      ),
+      p.sekII ? null : tabelleSchule()
+    );
+    zeigeSchreiben();
+  }
+  function zeigeSchreiben() {
+    const r = nr.englischRechnung(p);
+    const werte = englischBereich.querySelector(".nr-englisch-werte");
+    const teil = englischBereich.querySelector(".nr-schreiben-werte");
+    if (werte)
+      ersetze(
+        werte,
+        r.schreiben === null
+          ? h("p", { class: "klein leise" }, `Anteil Schreibteil: ${komma(r.prozent)} %. Trage die Punkte der anderen Aufgaben ein.`)
+          : h(
+              "div",
+              { class: "nr-englisch-ergebnis" },
+              h("p", { class: "nr-ergebnis" }, "Schreibteil: ", h("strong", { class: "nr-note-gross" }, `${komma(r.schreiben)} Punkte`)),
+              h(
+                "ul",
+                { class: "liste" },
+                h("li", {}, h("span", {}, "Anteil laut Tabelle"), h("span", { class: "wert" }, `${komma(r.prozent)} %`)),
+                h("li", {}, h("span", {}, "Andere Aufgaben"), h("span", { class: "wert" }, `${komma(r.rest)} P.`)),
+                h("li", {}, h("span", {}, "Gesamtpunktzahl der Arbeit"), h("span", { class: "wert" }, `${komma(r.gesamt)} P.`))
+              ),
+              p.gesamt !== r.gesamt ? textlink(`${komma(r.gesamt)} als Gesamtpunktzahl oben übernehmen`, () => ((p.gesamt = r.gesamt), neuRechnen()), { pfeil: false, klasse: "textlink-leise" }) : h("p", { class: "klein leise" }, "Gesamtpunktzahl oben stimmt.")
+            )
+      );
+    if (teil)
+      ersetze(
+        teil,
+        r.schreiben === null
+          ? null
+          : h(
+              "ul",
+              { class: "liste" },
+              h("li", {}, h("span", {}, `Inhalt (${komma(r.inhaltProzent)} %)`), h("span", { class: "wert" }, `${komma(r.inhalt)} P.`)),
+              h("li", {}, h("span", {}, `Sprache / Darstellung (${komma(r.spracheProzent)} %)`), h("span", { class: "wert" }, `${komma(r.sprache)} P.`))
+            )
+      );
+  }
+  /** Die verbindliche Tabelle zum Nachsehen (gewählte Zeile markiert). */
+  function tabelleSchule() {
+    return h(
+      "details",
+      { class: "nr-tabelle-schule" },
+      h("summary", { class: "klein" }, "Tabelle der Schule ansehen"),
+      h(
+        "table",
+        { class: "nr-schluessel" },
+        h("thead", {}, h("tr", {}, h("th", {}, "Klasse"), h("th", {}, "% G-Kurs"), h("th", {}, "% E-Kurs"), h("th", {}, "bei 100 P. Rest: G / E"))),
+        h(
+          "tbody",
+          {},
+          nr.JAHRGAENGE_SCHREIBEN.map((j) => {
+            const z0 = nr.SCHREIBANTEIL[j];
+            return h("tr", { class: j === p.englisch.jahrgang ? "nr-zeile-gewaehlt" : "" }, h("td", {}, j === "5-6" ? "5–6" : j), h("td", {}, `${z0.G} %`), h("td", {}, `${z0.E} %`), h("td", {}, `${nr.schreibteil(100, z0.G)} / ${nr.schreibteil(100, z0.E)}`));
+          })
         )
       )
-    );
-    zeigeSchreiben(s);
-  }
-  function zeigeSchreiben(s) {
-    const el = englischBereich.querySelector(".nr-schreiben-werte");
-    if (!el) return;
-    ersetze(
-      el,
-      s.schreiben === null
-        ? h("p", { class: "klein leise" }, "Gesamtpunktzahl eintragen und einen Teil als „Writing“ markieren.")
-        : h(
-            "ul",
-            { class: "liste" },
-            h("li", {}, h("span", {}, "Schreibaufgabe gesamt"), h("span", { class: "wert" }, `${komma(s.schreiben)} P.`)),
-            h("li", {}, h("span", {}, `Inhalt (${komma(s.inhaltProzent)} %)`), h("span", { class: "wert" }, `${komma(s.inhalt)} P.`)),
-            h("li", {}, h("span", {}, `Sprache / Darstellung (${komma(s.spracheProzent)} %)`), h("span", { class: "wert" }, `${komma(s.sprache)} P.`))
-          )
     );
   }
 
@@ -345,7 +372,9 @@ export function zeigeNotenrechner(ziel, { param } = {}) {
     }
   }
   function neu() {
-    entwurf = nr.neuePlanung({ id: m.neueId(), sekII: p.sekII, englisch: p.englisch.an });
+    entwurf = nr.neuePlanung({ id: m.neueId(), sekII: p.sekII });
+    entwurf.englisch.jahrgang = p.englisch.jahrgang;
+    entwurf.englisch.kurs = p.englisch.kurs;
     if (location.hash === "#/notenrechner") neuZeichnenAnOrt();
     else location.hash = "#/notenrechner";
   }

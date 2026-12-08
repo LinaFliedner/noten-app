@@ -5,12 +5,35 @@
 //
 // Planung: { id, titel, sekII, gesamt, afb: [{ id: "I"|"II"|"III", prozent }],
 //            aufgaben: [{ id, name, afb, punkte }], tendenzen,
-//            englisch: { an, teile: [{ id, name, prozent, schreiben }], inhalt }, geaendert }
+//            englisch: { jahrgang: "5-6"|"7"|"8"|"9"|"10"|"sek2", kurs: "G"|"E", rest, prozentSek2, inhalt }, geaendert }
 // ===================================================================
 import * as korr from "./korrekturen.js";
 
 export const AFB = ["I", "II", "III"];
 export const AFB_STANDARD = { I: 30, II: 50, III: 20 };
+// Verbindliche Tabelle der Schule: Anteil des Schreibteils an der ganzen Englischarbeit (in %), je Jahrgang und Kurs.
+export const SCHREIBANTEIL = {
+  "5-6": { G: 30, E: 30 },
+  7: { G: 30, E: 30 },
+  8: { G: 35, E: 40 },
+  9: { G: 40, E: 50 },
+  10: { G: 45, E: 60 },
+};
+export const JAHRGAENGE_SCHREIBEN = ["5-6", "7", "8", "9", "10"];
+/** G- und E-Kurs unterscheiden sich erst ab Klasse 8. */
+export const mitKursWahl = (jg) => !!SCHREIBANTEIL[jg] && SCHREIBANTEIL[jg].G !== SCHREIBANTEIL[jg].E;
+
+/**
+ * Schreibteil aus den Punkten der anderen Aufgaben (Rest): Schreibteil / (Rest + Schreibteil) = Anteil.
+ * → Schreibteil = Rest × Anteil / (100 − Anteil), auf ganze Punkte gerundet (wie in der Tabelle der Schule).
+ */
+export function schreibteil(rest, prozent) {
+  const r = zahl(rest);
+  const pr = zahl(prozent);
+  if (r === null || pr === null || pr <= 0 || pr >= 100) return null;
+  return Math.round((r * pr) / (100 - pr));
+}
+
 /** Vorschlag Inhalt-Anteil der Schreibaufgabe (Rest = Sprache): Sek II 40/60, Sek I 50/50. */
 export const INHALT_STANDARD = (sekII) => (sekII ? 40 : 50);
 
@@ -29,15 +52,7 @@ export function neuePlanung({ id, sekII = false, englisch = false } = {}) {
     afb: AFB.map((a) => ({ id: a, prozent: AFB_STANDARD[a] })),
     aufgaben: [],
     tendenzen: !sekII,
-    englisch: {
-      an: !!englisch,
-      teile: [
-        { id: "writing", name: "Writing", prozent: 50, schreiben: true },
-        { id: "reading", name: "Reading", prozent: 25 },
-        { id: "mediation", name: "Mediation", prozent: 25 },
-      ],
-      inhalt: INHALT_STANDARD(sekII),
-    },
+    englisch: { jahrgang: sekII ? "sek2" : "5-6", kurs: "G", rest: null, prozentSek2: 40, inhalt: INHALT_STANDARD(sekII) },
     geaendert: "",
   };
 }
@@ -73,20 +88,34 @@ export function afbIst(p) {
   return { ist, summe };
 }
 
-// ---------- Englisch: Anteile und Schreibaufgabe ----------
-export function teilePunkte(p) {
-  const gesamt = zahl(p.gesamt);
-  return (p.englisch.teile || []).map((t) => ({ ...t, punkte: gesamt === null ? null : halb((gesamt * (Number(t.prozent) || 0)) / 100) }));
+// ---------- Englisch: Schreibteil nach der Tabelle der Schule ----------
+/** Anteil des Schreibteils in % für die gewählte Klasse und den Kurs (Sek II: frei eingetragen). */
+export function schreibProzent(p) {
+  const e = p.englisch || {};
+  if (e.jahrgang === "sek2" || p.sekII) return zahl(e.prozentSek2);
+  const zeile = SCHREIBANTEIL[e.jahrgang] || SCHREIBANTEIL["5-6"];
+  return zeile[e.kurs === "E" ? "E" : "G"];
 }
 
-/** Punkte der Schreibaufgabe in Inhalt und Sprache (Sprache = Rest, damit die Summe stimmt). */
-export function schreibAufteilung(p) {
-  const schreiben = teilePunkte(p).find((t) => t.schreiben);
-  const w = schreiben ? schreiben.punkte : null;
-  const inhaltProzent = Number(p.englisch.inhalt) || 0;
-  if (w === null) return { schreiben: w, inhalt: null, sprache: null, inhaltProzent, spracheProzent: 100 - inhaltProzent };
-  const inhalt = halb((w * inhaltProzent) / 100);
-  return { schreiben: w, inhalt, sprache: halb(w - inhalt), inhaltProzent, spracheProzent: 100 - inhaltProzent };
+/** Rest (andere Aufgaben) → Schreibteil, Gesamtpunktzahl und Aufteilung des Schreibteils in Inhalt / Sprache. */
+export function englischRechnung(p) {
+  const e = p.englisch || {};
+  const prozent = schreibProzent(p);
+  const rest = zahl(e.rest);
+  const schreiben = schreibteil(rest, prozent);
+  const inhaltProzent = zahl(e.inhalt) ?? INHALT_STANDARD(p.sekII);
+  const inhalt = schreiben === null ? null : halb((schreiben * inhaltProzent) / 100);
+  return {
+    prozent,
+    rest,
+    schreiben,
+    gesamt: schreiben === null ? null : rest + schreiben,
+    anteilIst: schreiben === null ? null : (schreiben / (rest + schreiben)) * 100,
+    inhalt,
+    sprache: inhalt === null ? null : halb(schreiben - inhalt),
+    inhaltProzent,
+    spracheProzent: 100 - inhaltProzent,
+  };
 }
 
 // ---------- Punkte → Note ----------
