@@ -16,8 +16,8 @@ export async function wochensicherungFaellig() {
 }
 
 export function wochensicherungText(zuletzt) {
-  if (!zuletzt) return "Letzte Wochensicherung: noch keine";
-  return `Letzte Wochensicherung: ${datumTagMonat(zuletzt)} (${vorTagen(zuletzt)})`;
+  if (!zuletzt) return "Letzte Sicherung: noch keine";
+  return `Letzte Sicherung: ${datumTagMonat(zuletzt)} (${vorTagen(zuletzt)})`;
 }
 
 function herunterladen(datei) {
@@ -52,7 +52,7 @@ export async function ausgeben(datei) {
 export function sicherungsKnopf({ text = "Jetzt sichern", nachErfolg = () => {} } = {}) {
   let vorbereitet = null; // Datei, falls Safari ein zweites Tippen braucht
   const status = h("p", { class: "klein leise", role: "status" });
-  const knopf = knopfHaupt(text, los, { symbolName: "teilen" });
+  const knopf = knopfHaupt(text, los, { symbolName: "diskette" });
 
   async function los() {
     knopf.disabled = true;

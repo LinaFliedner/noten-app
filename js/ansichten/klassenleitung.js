@@ -175,7 +175,7 @@ function klassenSeite(ziel, klId, reiter, gId, neuZeichnen) {
   const lesen = sj.archiviert;
   const mitglieder = kl.mitglieder(z, k);
   const r = k.raum && raumVon(z, k.raum);
-  document.title = `Klasse ${k.bezeichnung} · Noten-App`;
+  document.title = `Klasse ${k.bezeichnung} · Grade Garden`;
   const neu = () => {
     const y = window.scrollY;
     neuZeichnen();

@@ -76,7 +76,7 @@ function notenSeite(ziel, kursId, { eingebettet = false } = {}) {
   const kurs = m.kurs(z, kursId);
   if (!kurs) return anhaengen(ziel, ueberschrift("Noten", "Nicht gefunden"));
   const lesen = m.kursNurLesen(z, kurs);
-  document.title = `Noten ${kurs.name} · Noten-App`;
+  document.title = `Noten ${kurs.name} · Grade Garden`;
   const bereich = h("div", { class: "noten-bereich" });
   const kopfAktionen = h("div", { class: "aktionen" });
 
@@ -654,7 +654,7 @@ export function zeigeSchnelleingabe(ziel, { param }) {
   const status = h("p", { class: "sb-status" });
   const liste = h("ul", { class: "sb-liste ne-liste" });
   const statistik = h("div", {});
-  document.title = `${l0.titel} · Noten-App`;
+  document.title = `${l0.titel} · Grade Garden`;
 
   anhaengen(
     ziel,

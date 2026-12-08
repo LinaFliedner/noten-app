@@ -38,7 +38,7 @@ export function zeigeSitzplanEditor(ziel, { params }) {
   }
   const lesen = m.kursNurLesen(z, kurs);
   const start = sitzplanFuer(kurs.id, { raum: raumParam || null });
-  document.title = `Sitzplan ${kurs.name} · Noten-App`;
+  document.title = `Sitzplan ${kurs.name} · Grade Garden`;
 
   const zurueck = h("div", { class: "aktionen" }, textlink(`Zum Kurs ${kurs.name}`, () => (location.hash = `#/kurse/${kurs.id}`), { symbolName: "zurueck", pfeil: false, klasse: "textlink-leise" }));
 

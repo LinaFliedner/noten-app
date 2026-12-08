@@ -26,6 +26,8 @@ const PFADE = {
   teilen: '<path d="M12 3v12M7.5 7.5L12 3l4.5 4.5"/><path d="M5 12v8.5h14V12"/>',
   hinzufuegen: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M12 8v8M8 12h8"/>',
   pfeil: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  diskette: '<path d="M5 3.5h11.5l4 4V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V5A1.5 1.5 0 0 1 5 3.5z"/><path d="M7.5 3.5v5h8v-5M7.5 20.5v-6.5h9v6.5"/>',
+  kopieren: '<rect x="8.5" y="8.5" width="12" height="12" rx="2"/><path d="M15.5 8.5V5.5A1.5 1.5 0 0 0 14 4H5.5A1.5 1.5 0 0 0 4 5.5V14a1.5 1.5 0 0 0 1.5 1.5h3"/>',
   haken: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.5"/>',
   finger: '<path d="M7.5 5.2A8 8 0 0 1 20 11.5v1"/><path d="M4 11.5a8 8 0 0 1 1.3-4.4"/><path d="M8 19.5c.6-1.5 1-3.5 1-6.5a3 3 0 0 1 6 0v1.5"/><path d="M12 13c0 3.5-.6 6-1.6 8"/><path d="M15 17.5c-.2 1.2-.5 2.3-.9 3.3"/><path d="M5 15c.5-1.1.7-2.2.7-3.5"/>',

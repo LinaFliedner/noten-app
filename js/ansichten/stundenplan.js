@@ -171,12 +171,12 @@ function twFeld(anker, sj, plan, tag, stunde, k, eintrag, twName) {
   const popup = oeffnePopup({ kicker: `${WOCHENTAGE_LANG[tag - 1]} · ${stunde.nr}. Stunde`, titel: k ? k.name : twName, anker });
   anhaengen(popup.koerper, h("p", { class: "klein leise" }, `${stunde.von} – ${stunde.bis} Uhr · kommt aus Teacher Workspace `, twZeichen()));
   if (!k) {
-    anhaengen(popup.koerper, h("p", {}, "Dieser Kurs aus Teacher Workspace ist noch mit keinem Kurs der Noten-App verknüpft."), h("div", { class: "aktionen" }, textlink("Kurse zuordnen", () => (popup.schliessen(), (location.hash = "#/einstellungen/teacherworkspace")))));
+    anhaengen(popup.koerper, h("p", {}, "Dieser Kurs aus Teacher Workspace ist noch mit keinem Kurs in Grade Garden verknüpft."), h("div", { class: "aktionen" }, textlink("Kurse zuordnen", () => (popup.schliessen(), (location.hash = "#/einstellungen/teacherworkspace")))));
     return;
   }
   const std = raumName(z, k.standardRaum);
   const eigen = eintrag.raumEigen ? raumName(z, eintrag.raum) : null;
-  const ausTw = eintrag.raumText ? `${eintrag.raumText}${!eigen && eintrag.raum ? "" : !eigen ? " (nur als Text – kein Raum der Noten-App mit diesem Namen)" : ""}` : null;
+  const ausTw = eintrag.raumText ? `${eintrag.raumText}${!eigen && eintrag.raum ? "" : !eigen ? " (nur als Text – kein Raum in Grade Garden mit diesem Namen)" : ""}` : null;
   async function raumSetzen(id) {
     try {
       await tresor.aendern((d) => {

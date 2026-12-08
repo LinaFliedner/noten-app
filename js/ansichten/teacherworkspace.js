@@ -78,7 +78,7 @@ export function uebernahmeStarten({ danach = () => {} } = {}) {
       if (e.dataTransfer.files[0]) lesen(e.dataTransfer.files[0]);
     });
     zeige(
-      h("p", {}, "Übernimmt Stundenplan, Ferien, Termine, Ausfälle und Klassenarbeiten aus Teacher Workspace. Schüler, Noten und alle anderen Daten der Noten-App bleiben unverändert."),
+      h("p", {}, "Übernimmt Stundenplan, Ferien, Termine, Ausfälle und Klassenarbeiten aus Teacher Workspace. Schüler, Noten und alle anderen Daten in Grade Garden bleiben unverändert."),
       h("p", { class: "klein leise" }, zuletztText()),
       h("div", { class: "tw-quellen" }, ablage, h("button", { type: "button", class: "ablage tw-zwischenablage", onclick: ausZwischenablage }, symbol("liste"), h("strong", {}, "Aus Zwischenablage einfügen"), h("span", { class: "klein leise" }, "Vorher in Teacher Workspace „Kopieren“ tippen."))),
       fehlermeldung ? hinweis(fehlermeldung, { art: "hinweis-warm" }) : null,
@@ -127,7 +127,7 @@ export function uebernahmeStarten({ danach = () => {} } = {}) {
     }
     const status = h("p", { class: "klein fehlertext", role: "status" });
     zeige(
-      h("p", {}, offen.length === datei.kurse.length ? "Ordne einmal die Kurse aus Teacher Workspace deinen Kursen in der Noten-App zu. Die Zuordnung wird gespeichert." : `In der Datei ${offen.length === 1 ? "ist ein neuer Kurs" : `sind ${offen.length} neue Kurse`}. Bitte zuordnen:`),
+      h("p", {}, offen.length === datei.kurse.length ? "Ordne einmal die Kurse aus Teacher Workspace deinen Kursen in Grade Garden zu. Die Zuordnung wird gespeichert." : `In der Datei ${offen.length === 1 ? "ist ein neuer Kurs" : `sind ${offen.length} neue Kurse`}. Bitte zuordnen:`),
       h(
         "div",
         { class: "tw-zuordnung" },
@@ -148,7 +148,7 @@ export function uebernahmeStarten({ danach = () => {} } = {}) {
       popup.fuss,
       knopfHaupt("Weiter zur Vorschau", () => {
         const doppelt = Object.values(zuordnung).filter((x) => x.aktion === "verknuepfen").map((x) => x.kurs);
-        if (new Set(doppelt).size !== doppelt.length) return (status.textContent = "Ein Kurs der Noten-App kann nur mit einem Kurs aus Teacher Workspace verknüpft werden.");
+        if (new Set(doppelt).size !== doppelt.length) return (status.textContent = "Ein Kurs in Grade Garden kann nur mit einem Kurs aus Teacher Workspace verknüpft werden.");
         vorschauZeigen(datei, sj, zuordnung);
       }),
       textlink("Abbrechen", () => popup.schliessen(), { pfeil: false, klasse: "textlink-leise" })
@@ -438,7 +438,7 @@ export function zeigeTwEinstellungen(ziel, { neuZeichnen }) {
     "section",
     { class: "karte" },
     ueberschrift("An Teacher Workspace", "Aufgaben übergeben", "h2"),
-    h("p", { class: "klein leise" }, "Die Noten-App hat keine eigene To-do-Liste. Sie erzeugt Aufgaben und übergibt sie an deine To-do-Liste in Teacher Workspace."),
+    h("p", { class: "klein leise" }, "Grade Garden hat keine eigene To-do-Liste. Sie erzeugt Aufgaben und übergibt sie an deine To-do-Liste in Teacher Workspace."),
     schalter("Korrekturen mit Rückgabetermin", e.korrekturen, (an) => speichern({ korrekturen: an }), { hilfe: "„Korrektur 8A Englisch – Klassenarbeit 2 zurückgeben“, erledigt mit dem Abschluss der Korrektur" }),
     schalter("Wiedervorlagen der Klassenleitung", e.wiedervorlagen, (an) => speichern({ wiedervorlagen: an }), { hilfe: "„Wiedervorlage Gespräch 8A“ – ohne Namen" }),
     h("p", {}, e.letzteUebergabe ? `Zuletzt übergeben: ${zeitpunktText(e.letzteUebergabe)}` : "Noch nie übergeben.", h("br"), h("span", { class: "klein leise" }, `Seitdem neu oder geändert: ${naechste.neuOderGeaendert}`)),

@@ -155,7 +155,14 @@ function setzeZustand(z) {
 }
 
 function meldeAenderung() {
+  // Zeitpunkt der letzten Änderung (für „Sicherung nötig?“, Auftrag 16) – nur eine Uhrzeit, keine Daten
+  db.schreibe("meta", "letzteAenderung", { zeit: jetzt().toISOString() }).catch(() => {});
   for (const f of beiAenderungListe) f();
+}
+/** Zeitpunkt der letzten Änderung an den Daten (oder null). */
+export async function letzteAenderung() {
+  const w = await db.lies("meta", "letzteAenderung");
+  return w && w.zeit ? new Date(w.zeit) : null;
 }
 
 // ---------- Status ----------
@@ -482,7 +489,7 @@ export async function wochensicherungMerken(zeitpunkt) {
 
 // ---------- Sicherungsdateien ----------
 /** Erstellt den Inhalt einer verschlüsselten Sicherungsdatei. */
-export async function sicherungsdateiErstellen() {
+export async function sicherungsdateiErstellen({ geraet = "" } = {}) {
   pruefeEntsperrt();
   const z = await zugang();
   const erstellt = jetzt();
@@ -495,7 +502,8 @@ export async function sicherungsdateiErstellen() {
     zugang: { code: z.code, passkey: z.passkey || null },
     inhalt: await k.verschluesseln(datenschluessel, zustand),
   };
-  return { text: JSON.stringify(datei), dateiname: `Noten-App-Sicherung_${tagesSchluessel(erstellt)}${DATEI_ENDUNG}`, erstellt };
+  if (geraet) datei.geraet = String(geraet).slice(0, 30);
+  return { text: JSON.stringify(datei), dateiname: `Grade-Garden-Sicherung_${tagesSchluessel(erstellt)}${DATEI_ENDUNG}`, erstellt };
 }
 
 const istText = (w) => typeof w === "string" && w.length > 0;

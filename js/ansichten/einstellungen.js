@@ -15,6 +15,9 @@ import { setzeSitzungsRichtungZurueck } from "./sitzplanansicht.js";
 import { passkeyMoeglich, passkeyFehlertext } from "../speicher/passkey.js";
 import { AUTO_SPERRE_STUFEN } from "../funktionen/autosperre.js";
 import { sicherungsKnopf, wochensicherungText, SPEICHER_TIPP } from "../funktionen/wochensicherung.js";
+import { sicherungsFenster, sterneAktualisieren, geraetNameFeld } from "../funktionen/sicherung.js";
+import { logoBild } from "../funktionen/marke.js";
+import { wordEinstellungen, WORD_STANDARD } from "../funktionen/wordtabelle.js";
 import { wiederherstellenPopup } from "../funktionen/wiederherstellen.js";
 import { zeigeTwEinstellungen } from "./teacherworkspace.js";
 import { datumMitTag, uhrzeit } from "../kern/zeit.js";
@@ -52,6 +55,33 @@ function erinnerungKarte(neuZeichnen) {
           chipAuswahl([["heute", "nur heute"], ["heute-gestern", "heute und gestern"]], e.zeitraum, (zeitraum) => speichern({ zeitraum }), { beschriftung: "Zeitraum der Erinnerung", klasse: "chips-klein" })
         )
       : null
+  );
+}
+
+/** Bepunktungstabelle für Word (Auftrag 16, Teil F): Schrift, Größe, Zeile Notenpunkte. */
+function wordKarte(neuZeichnen) {
+  const e = wordEinstellungen(tresor.daten());
+  const speichern = (neu) => tresor.aendern((z) => void (z.einstellungen.wordTabelle = { ...e, ...neu })).then(neuZeichnen);
+  const schrift = eingabe("text", e.schrift, { maxlength: "40", autocomplete: "off", "aria-label": "Schriftart" });
+  schrift.addEventListener("change", () => speichern({ schrift: schrift.value.trim() || WORD_STANDARD.schrift }));
+  const zahl = (wert, name, schluessel) => {
+    const f = eingabe("text", String(wert).replace(".", ","), { inputmode: "decimal", class: "nr-kompakt-zahl", "aria-label": name });
+    f.addEventListener("change", () => {
+      const w = Number(f.value.replace(",", "."));
+      if (w >= 6 && w <= 20) speichern({ [schluessel]: w });
+    });
+    return f;
+  };
+  return h(
+    "section",
+    { class: "karte" },
+    ueberschrift("Werkzeuge", "Bepunktungstabelle für Word", "h2"),
+    h("div", { class: "nr-zeile-kompakt" },
+      h("label", { class: "nr-kompakt-feld" }, h("span", {}, "Schrift"), schrift),
+      h("label", { class: "nr-kompakt-feld" }, h("span", {}, "Größe"), zahl(e.groesse, "Schriftgröße in Punkt", "groesse"), h("span", {}, "pt")),
+      h("label", { class: "nr-kompakt-feld" }, h("span", {}, "Punktbereiche"), zahl(e.groesseBereich, "Schriftgröße der Punktbereiche in Punkt", "groesseBereich"), h("span", {}, "pt"))
+    ),
+    schalter("Zeile „Notenpunkte“ mitkopieren", e.punkteZeile, (an) => speichern({ punkteZeile: an }))
   );
 }
 
@@ -312,17 +342,20 @@ export async function zeigeEinstellungen(ziel, { neuZeichnen, param }) {
   const sicherung = h(
     "section",
     { class: "karte" },
-    ueberschrift("Sicherung", "Wochensicherung", "h2"),
+    ueberschrift("Sicherung", "Sichern und übertragen", "h2"),
     h("p", {}, wochensicherungText(zuletzt)),
-    sicherungsKnopf({ text: "Sicherung jetzt erstellen", nachErfolg: () => setTimeout(neuZeichnen, 2500) }),
+    sicherungsKnopf({ text: "Jetzt sichern", nachErfolg: () => (sterneAktualisieren(), setTimeout(neuZeichnen, 2500)) }),
     h("p", { class: "klein leise" }, SPEICHER_TIPP),
+    geraetNameFeld(),
     h(
       "div",
       { class: "aktionen" },
-      textlink("Sicherung wiederherstellen", () =>
+      textlink("Auf anderes Gerät übertragen", () => sicherungsFenster(), { symbolName: "teilen", pfeil: false }),
+      textlink("Sicherung einlesen", () =>
         wiederherstellenPopup({
           nachErfolg: () => {
-            meldung("Die Sicherung wurde wiederhergestellt.");
+            meldung("Die Sicherung wurde eingelesen.");
+            sterneAktualisieren();
             neuZeichnen();
           },
         })
@@ -335,7 +368,7 @@ export async function zeigeEinstellungen(ziel, { neuZeichnen, param }) {
     "section",
     { class: "karte" },
     ueberschrift("Sicherung", "Sicherungspunkte", "h2"),
-    hinweis("Sicherungspunkte schützen vor versehentlichen Änderungen. Sie liegen auf diesem Gerät und ersetzen nicht die Wochensicherung."),
+    hinweis("Sicherungspunkte schützen vor versehentlichen Änderungen. Sie liegen auf diesem Gerät und ersetzen nicht die Sicherung."),
     punkte.length
       ? h(
           "ul",
@@ -384,7 +417,26 @@ export async function zeigeEinstellungen(ziel, { neuZeichnen, param }) {
       : h("p", { class: "klein leise" }, "Hinweis: Auf dem Mac läuft die App in Safari. Die Daten hier sind getrennt von denen auf dem iPad gespeichert.")
   );
 
-  anhaengen(ziel, h("div", { class: "raster" }, sicherheit, sicherung), h("div", { class: "raster" }, sicherungspunkte, speicher), h("div", { class: "raster" }, datenschutz, notenKarte(neuZeichnen)), h("div", { class: "raster" }, vorlagenKarte(neuZeichnen)));
+  // ---------- Über Grade Garden (Teil A): Logo und Anleitung zum Icon-Wechsel ohne Datenverlust ----------
+  const ueber = h(
+    "section",
+    { class: "karte ueber-karte" },
+    ueberschrift("Über", "Grade Garden", "h2"),
+    logoBild("grade-garden-logo", { klasse: "ueber-logo", alt: "Grade Garden" }),
+    h("p", { class: "klein" }, "Neues Icon und neuer Name auf dem Home-Bildschirm erscheinen meist erst, wenn du die App entfernst und neu hinzufügst. Beim Entfernen löscht das iPad aber die Daten der App. Deshalb genau in dieser Reihenfolge:"),
+    h(
+      "ol",
+      { class: "ueber-schritte" },
+      h("li", {}, "Hier oben „Auf anderes Gerät übertragen“ tippen und die Sicherung per AirDrop auf deinen Mac schicken."),
+      h("li", {}, "Auf dem Mac nachsehen: Die Datei „grade-garden_…json“ ist im Ordner „Downloads“ angekommen."),
+      h("li", {}, "Erst dann auf dem iPad das App-Symbol lange drücken → „App entfernen“."),
+      h("li", {}, "In Safari linafliedner.github.io/noten-app öffnen → Teilen → „Zum Home-Bildschirm“."),
+      h("li", {}, "Die neue App öffnen → „Sicherung einlesen“ → die Datei per AirDrop zurückschicken und auswählen → mit dem Code dieser Sicherung öffnen.")
+    ),
+    h("p", { class: "klein leise" }, "Die App löscht dabei selbst nie etwas. Adresse und Speicher bleiben gleich – nur Name und Bild sind neu.")
+  );
+
+  anhaengen(ziel, h("div", { class: "raster" }, sicherheit, sicherung), h("div", { class: "raster" }, sicherungspunkte, speicher), h("div", { class: "raster" }, datenschutz, notenKarte(neuZeichnen)), h("div", { class: "raster" }, vorlagenKarte(neuZeichnen), wordKarte(neuZeichnen)), h("div", { class: "raster" }, ueber));
 
   // ---------- Abläufe in Pop-ups ----------
   function codeAendern() {

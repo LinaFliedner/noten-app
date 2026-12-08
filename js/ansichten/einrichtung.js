@@ -32,7 +32,7 @@ export function zeigeEinrichtung(ziel, { nachFertig }) {
   function willkommen() {
     zeige(
       fortschritt("willkommen"),
-      ueberschrift("Willkommen", "Noten-App"),
+      ueberschrift("Willkommen", "Grade Garden"),
       h("p", { class: "zentriert" }, "Deine Kurse, Noten und Beobachtungen an einem Ort – übersichtlich und sicher."),
       hinweis("Deine Daten bleiben nur auf diesem Gerät. Sie werden verschlüsselt gespeichert.", { symbolName: "schloss" }),
       knopfHaupt("Neu einrichten", () => codeFestlegen(), { breit: true }),

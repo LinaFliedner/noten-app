@@ -1,4 +1,4 @@
-// Offline-Helfer (Service Worker) der Noten-App.
+// Offline-Helfer (Service Worker) von Grade Garden (intern weiter „noten-app“).
 // Er speichert die Programmdateien auf dem Gerät, damit die App ohne Netz startet.
 // Er gilt nur für den Pfad /noten-app/ und fasst nur eigene Caches (Präfix „noten-app-“) an.
 // App-Version: 0.19.0
@@ -21,6 +21,19 @@ const DATEIEN = [
   "./fonts/SueEllenFrancisco-Regular.ttf",
   "./assets/hintergrund/papier-hintergrund.webp",
   "./assets/bilder/kaffeetasse.png",
+  "./assets/bilder/grade-garden-logo.webp",
+  "./assets/bilder/grade-garden-logo.png",
+  "./assets/bilder/logo-pflanzen.webp",
+  "./assets/bilder/logo-pflanzen.png",
+  "./assets/icons/apple-touch-icon-180.png",
+  "./assets/icons/icon-192.png",
+  "./assets/icons/icon-512.png",
+  "./assets/icons/icon-maskable-512.png",
+  "./assets/icons/app-icon-1024.png",
+  "./js/funktionen/marke.js",
+  "./js/funktionen/sicherung.js",
+  "./js/funktionen/weiterarbeiten.js",
+  "./js/funktionen/wordtabelle.js",
   "./icons/favicon.svg",
   "./icons/icon-180.png",
   "./icons/icon-192.png",

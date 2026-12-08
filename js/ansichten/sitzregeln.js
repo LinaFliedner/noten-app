@@ -21,7 +21,7 @@ export function zeigeSitzregeln(ziel, { params, neuZeichnen }) {
   const z = tresor.daten();
   const kurs = m.kurs(z, kursId);
   if (!kurs) return anhaengen(ziel, ueberschrift("Regeln & Wünsche", "Nicht gefunden"));
-  document.title = `Regeln & Wünsche ${kurs.name} · Noten-App`;
+  document.title = `Regeln & Wünsche ${kurs.name} · Grade Garden`;
   if (modus === "wuensche") return wuenscheModus(ziel, kurs, neuZeichnen);
   regelnSeite(ziel, kurs, neuZeichnen);
 }

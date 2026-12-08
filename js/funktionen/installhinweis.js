@@ -15,7 +15,7 @@ export function zeigeInstallHinweis() {
   const schritt = (nr, text, sym) =>
     h("li", {}, h("span", {}, `${nr}. ${text}`), sym ? h("span", { class: "wert" }, symbol(sym)) : null);
   popup.koerper.append(
-    h("p", {}, "Lege die Noten-App auf deinen Home-Bildschirm. Nur so bleiben deine Daten dauerhaft sicher gespeichert."),
+    h("p", {}, "Lege Grade Garden auf deinen Home-Bildschirm. Nur so bleiben deine Daten dauerhaft sicher gespeichert."),
     h(
       "ol",
       { class: "liste" },

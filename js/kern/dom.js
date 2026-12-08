@@ -43,7 +43,12 @@ export function ueberschrift(kicker, titel, ebene = "h1") {
 }
 
 /** Die eine helle Hauptaktion eines Bereichs. */
+// Speichern/Sichern bekommt überall dasselbe Disketten-Symbol (Auftrag 16, Teil B)
+const SPEICHERN = /speicher|sicher(n|ung)\b|sichern/i;
+const speicherSymbol = (text, symbolName) => symbolName || (typeof text === "string" && SPEICHERN.test(text) && !/zurück|wiederherstell|einlesen/i.test(text) ? "diskette" : null);
+
 export function knopfHaupt(text, beiKlick, { symbolName = null, breit = false } = {}) {
+  symbolName = speicherSymbol(text, symbolName);
   return h(
     "button",
     { type: "button", class: "knopf-haupt" + (breit ? " knopf-breit" : ""), onclick: beiKlick },
@@ -54,6 +59,8 @@ export function knopfHaupt(text, beiKlick, { symbolName = null, breit = false } 
 
 /** Textlink mit optionalem Pfeil. */
 export function textlink(text, beiKlick, { pfeil = true, klasse = "", symbolName = null } = {}) {
+  symbolName = speicherSymbol(text, symbolName);
+  if (symbolName === "diskette") pfeil = false;
   return h(
     "button",
     { type: "button", class: ("textlink " + klasse).trim(), onclick: beiKlick },

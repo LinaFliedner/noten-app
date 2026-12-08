@@ -1,18 +1,31 @@
 {
   "id": "./",
-  "name": "Noten-App",
-  "short_name": "Noten-App",
+  "name": "Grade Garden",
+  "short_name": "Grade Garden",
   "description": "Noten, Kurse und Beobachtungen – lokal und verschlüsselt auf diesem Gerät.",
   "lang": "de",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#faf8f3",
-  "theme_color": "#faf8f3",
+  "background_color": "#CBD3DB",
+  "theme_color": "#CBD3DB",
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

@@ -298,7 +298,7 @@ function kaPopup(z, ka, anker) {
     h("p", { class: "klein leise" }, "Kommt aus Teacher Workspace ", twZeichen(), ".")
   );
   if (!k) {
-    anhaengen(popup.koerper, h("p", {}, "Der Kurs ist noch mit keinem Kurs der Noten-App verknüpft."), h("div", { class: "aktionen" }, textlink("Kurse zuordnen", () => (popup.schliessen(), (location.hash = "#/einstellungen/teacherworkspace")))));
+    anhaengen(popup.koerper, h("p", {}, "Der Kurs ist noch mit keinem Kurs in Grade Garden verknüpft."), h("div", { class: "aktionen" }, textlink("Kurse zuordnen", () => (popup.schliessen(), (location.hash = "#/einstellungen/teacherworkspace")))));
     return;
   }
   if (leistung) {

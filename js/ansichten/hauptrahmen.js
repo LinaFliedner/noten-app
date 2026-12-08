@@ -25,6 +25,7 @@ import { zeigeSitzhistorie } from "./sitzhistorie.js";
 import { zeigeKlassenleitung } from "./klassenleitung.js";
 import { zeigeKalender } from "./kalender.js";
 import { zeigeNotenrechner } from "./notenrechner.js";
+import { marke } from "../funktionen/marke.js";
 import { meineKlassen } from "../speicher/klassen.js";
 import { editorOffen, editorAbmelden, darfVerlassen } from "../funktionen/entwurf.js";
 import { registriereZeichnen, seitenwechsel } from "../kern/seite.js";
@@ -255,7 +256,7 @@ function zeichneInhalt() {
   rahmen.inhalt.replaceChildren(innen);
   const band = archivBand();
   if (band) innen.append(band);
-  document.title = `${bereich.name} · Noten-App`;
+  document.title = `${bereich.name} · Grade Garden`;
   window.scrollTo(0, 0);
   (bereich.ansicht || ((z) => platzhalter(z, bereich)))(innen, { neuZeichnen: zeichneInhalt, param, params });
 }
@@ -263,12 +264,12 @@ function zeichneInhalt() {
 
 export function zeigeHauptrahmen(ziel) {
   const navigation = h("nav", { class: "navigation", "aria-label": "Bereiche" });
-  const marke = h("div", { class: "marke" }, h("img", { src: "icons/icon-180.png", alt: "" }), h("span", { class: "marke-name" }, "Noten-App"));
+  const markeEl = marke();
   const kasten = h("div", { class: "schuljahr-bereich" });
   const seitenleiste = h(
     "aside",
     { class: "seitenleiste" },
-    marke,
+    markeEl,
     kasten,
     navigation,
     h(
@@ -289,7 +290,7 @@ export function zeigeHauptrahmen(ziel) {
         { type: "button", class: "symbolknopf", "aria-label": "Menü öffnen", onclick: () => element.classList.add("leiste-offen") },
         symbol("menue")
       ),
-      h("span", { class: "marke-name" }, "Noten-App")
+      marke()
     ),
     h("div", { class: "leiste-hintergrund", onclick: () => element.classList.remove("leiste-offen") }),
     seitenleiste,

@@ -12,6 +12,7 @@ import * as tresor from "../speicher/tresor.js";
 import * as nr from "../speicher/notenrechner.js";
 import * as korr from "../speicher/korrekturen.js";
 import { druckenHoch } from "../funktionen/druckhoch.js";
+import { wordTabelleKopieren, wordEinstellungen } from "../funktionen/wordtabelle.js";
 
 // Entwurf bleibt beim Seitenwechsel erhalten, wird beim Sperren verworfen
 let entwurf = null;
@@ -38,13 +39,25 @@ const punkteFeld = (wert, beiEingabe, attr = {}) => {
   return f;
 };
 
-export function zeigeNotenrechner(ziel, { param } = {}) {
+export async function zeigeNotenrechner(ziel, { param } = {}) {
   const z = tresor.daten();
   if (param) {
     const gespeichert = (z.notenrechner || []).find((p) => p.id === param);
     if (gespeichert && (!entwurf || entwurf.id !== param)) entwurf = structuredClone(gespeichert);
   }
-  if (!entwurf) entwurf = nr.neuePlanung({ id: m.neueId() });
+  // Weiterarbeiten (Teil D): Entwurf der letzten Sitzung – verschlüsselt, nur auf diesem Gerät
+  if (!entwurf) {
+    let gemerkt = null;
+    try {
+      gemerkt = await tresor.geraetWertLesen("notenrechner-entwurf");
+    } catch {
+      gemerkt = null;
+    }
+    if (gemerkt && gemerkt.planung && (!param || gemerkt.planung.id === param)) {
+      entwurf = gemerkt.planung;
+      reiterWahl = gemerkt.reiter || reiterWahl;
+    } else entwurf = nr.neuePlanung({ id: m.neueId() });
+  }
   const p = entwurf;
   // Ältere Planungen ohne Angaben zum Schreibteil: Standardwerte ergänzen
   p.englisch = { ...nr.neuePlanung({ sekII: p.sekII }).englisch, ...(p.englisch || {}) };
@@ -60,7 +73,14 @@ export function zeigeNotenrechner(ziel, { param } = {}) {
   const afbFelder = new Map();
   let erreicht = null;
 
+  function merken() {
+    clearTimeout(merkTakt);
+    merkTakt = setTimeout(() => tresor.istEntsperrt() && tresor.geraetWertSchreiben("notenrechner-entwurf", { planung: p, reiter: reiterWahl }).catch(() => {}), 500);
+  }
+  ziel.setAttribute("data-kein-entwurf", "");
+
   function neuRechnen() {
+    merken();
     // AFB-Punkte: berechnete Werte in die Felder, die gerade nicht bearbeitet werden
     const plan = nr.afbPlan(p);
     for (const zl of plan.zeilen) {
@@ -77,7 +97,7 @@ export function zeigeNotenrechner(ziel, { param } = {}) {
 
   // ---------- Kopf ----------
   const titelFeld = eingabe("text", p.titel, { placeholder: "z. B. Klassenarbeit 2 · 8A Englisch", autocomplete: "off", maxlength: "80" });
-  titelFeld.addEventListener("input", () => (p.titel = titelFeld.value));
+  titelFeld.addEventListener("input", () => ((p.titel = titelFeld.value), merken()));
   const gesamtFeld = punkteFeld(p.gesamt, (w) => ((p.gesamt = w === null ? null : nr.ganz(Math.max(0, w))), neuRechnen()), { class: "nr-gross", "aria-label": "Gesamtpunktzahl", placeholder: "z. B. 60" });
 
   const anzahl = (z.notenrechner || []).length;
@@ -92,7 +112,7 @@ export function zeigeNotenrechner(ziel, { param } = {}) {
       "div",
       { class: "seitenkopf" },
       ueberschrift("Werkzeuge", "Notenrechner"),
-      h("div", { class: "aktionen" }, textlink("Neue Planung", () => neu(), { symbolName: "hinzufuegen", pfeil: false, klasse: "textlink-leise" }), knopfHaupt(gespeichert ? "Speichern" : "Planung speichern", () => speichern(), { symbolName: "sicherung" }))
+      h("div", { class: "aktionen" }, textlink("Neue Planung", () => neu(), { symbolName: "hinzufuegen", pfeil: false, klasse: "textlink-leise" }), knopfHaupt(gespeichert ? "Speichern" : "Planung speichern", () => speichern(), { symbolName: "diskette" }))
     ),
     h(
       "section",
@@ -129,7 +149,17 @@ export function zeigeNotenrechner(ziel, { param } = {}) {
       h(
       "section",
       { class: "karte nr-karte" },
-      h("div", { class: "nr-kopf-zeile" }, ueberschrift("Punkte → Note", "Notenschlüssel", "h2"), textlink("PDF", () => pdf(), { symbolName: "datei", pfeil: false, klasse: "textlink-leise" })),
+      h(
+        "div",
+        { class: "nr-kopf-zeile" },
+        ueberschrift("Punkte → Note", "Notenschlüssel", "h2"),
+        h(
+          "div",
+          { class: "aktionen" },
+          textlink("Für Word kopieren", () => (p.gesamt === null ? meldung("Bitte zuerst die Gesamtpunktzahl eintragen.") : wordTabelleKopieren(nr.wordZeilen(tresor.daten(), p), wordEinstellungen(tresor.daten()))), { symbolName: "kopieren", pfeil: false, klasse: "textlink-leise" }),
+          textlink("PDF", () => pdf(), { symbolName: "datei", pfeil: false, klasse: "textlink-leise" })
+        )
+      ),
       p.sekII ? null : schalter("Tendenzen (+ / −)", p.tendenzen, (an) => ((p.tendenzen = an), zeichneSchluessel(), zeigeErgebnis())),
       h(
         "div",
@@ -146,6 +176,7 @@ export function zeigeNotenrechner(ziel, { param } = {}) {
   anhaengen(ziel, Object.values(tafeln));
   function reiterZeigen(r) {
     reiterWahl = r;
+    merken();
     for (const [id, el] of Object.entries(tafeln)) el.hidden = id !== r;
     for (const b of reiterLeiste.querySelectorAll("button")) b.setAttribute("aria-current", b.dataset.reiter === r ? "page" : "false");
   }
@@ -230,44 +261,42 @@ export function zeigeNotenrechner(ziel, { param } = {}) {
   function zeichneEnglisch(ganz = true) {
     if (!ganz && englischBereich.querySelector(".nr-englisch-werte")) return zeigeSchreiben();
     const e = p.englisch;
-    const restFeld = punkteFeld(e.rest, (w) => ((e.rest = w === null ? null : nr.ganz(Math.max(0, w))), zeigeSchreiben()), { class: "nr-gross", "aria-label": "Punkte der anderen Aufgaben", placeholder: "z. B. 100" });
-    const { summe } = nr.afbIst(p);
+    const restFeld = punkteFeld(e.rest, (w) => ((e.rest = w === null ? null : nr.ganz(Math.max(0, w))), zeigeSchreiben()), { class: "nr-kompakt-zahl", "aria-label": "Punkte der anderen Aufgaben", placeholder: "P." });
+    // Teil E: eine schlanke Eingabezeile, keine Erklärtexte; das Ergebnis erscheint erst nach der Eingabe
     ersetze(
       englischBereich,
-      ueberschrift("Englisch", "Schreibanteil", "h2"),
-      p.sekII
-        ? feld("Anteil Schreibteil in % (Sek II, frei)", zahlFeld(e.prozentSek2, (w) => ((e.prozentSek2 = w), zeigeSchreiben()), { class: "nr-klein", "aria-label": "Anteil Schreibteil in Prozent" }), "Die Tabelle der Schule gilt für Klasse 5–10.")
-        : feld("Jahrgang und Kurs", jahrgangsListe(), "Der Anteil wird automatisch aus der Tabelle der Schule eingetragen."),
+      ueberschrift("Englisch", "Schreibanteil", "h3"),
       h(
         "div",
-        { class: "nr-kopf-zeile" },
-        feld("Punkte der anderen Aufgaben", restFeld, "Alle Aufgaben außer dem Schreibteil zusammen."),
-        summe && !p.sekII ? textlink(`Summe aus „Bepunktung“ übernehmen (${komma(summe)})`, () => ((e.rest = summe), zeichneEnglisch(true)), { pfeil: false, klasse: "textlink-leise" }) : null
+        { class: "nr-zeile-kompakt" },
+        p.sekII
+          ? h("label", { class: "nr-kompakt-feld" }, h("span", {}, "Anteil"), zahlFeld(e.prozentSek2, (w) => ((e.prozentSek2 = w), zeigeSchreiben()), { class: "nr-kompakt-zahl", "aria-label": "Anteil Schreibteil in Prozent", placeholder: "%" }), h("span", {}, "%"))
+          : h("label", { class: "nr-kompakt-feld" }, h("span", {}, "Kurs"), jahrgangsListe()),
+        h("label", { class: "nr-kompakt-feld" }, h("span", {}, "Andere Aufgaben"), restFeld, h("span", {}, "P."))
       ),
-      h("div", { class: "nr-englisch-werte", role: "status", "aria-live": "polite" }),
       h(
         "div",
-        { class: "nr-schreiben" },
-        ueberschrift("Schreibteil", "Inhalt und Sprache", "h3"),
+        { class: "nr-ergebnis-block" },
+        h("div", { class: "nr-englisch-werte", role: "status", "aria-live": "polite" }),
         h(
           "div",
-          { class: "nr-kopf-zeile" },
+          { class: "nr-schreiben" },
           h(
             "div",
-            { class: "nr-inhalt-wahl" },
-            // Standard der Schule (Inhalt 40 % / Sprache 60 %); „ändern“ erlaubt eine Abweichung nur für diese Arbeit
-            e.inhalt === null || e.inhalt === undefined
-              ? [
-                  h("p", { class: "nr-wert" }, `Inhalt ${nr.inhaltStandard(p)} % · Sprache ${100 - nr.inhaltStandard(p)} %`),
-                  h("p", { class: "klein leise" }, "Standard der Schule"),
-                  textlink("ändern", () => ((e.inhalt = nr.inhaltStandard(p)), zeichneEnglisch(true)), { symbolName: "bearbeiten", pfeil: false, klasse: "textlink-leise" }),
-                ]
-              : [
-                  feld("Inhalt % (nur diese Arbeit)", zahlFeld(e.inhalt, (w) => ((e.inhalt = w === null ? 0 : Math.max(0, Math.min(100, w))), zeigeSchreiben()), { class: "nr-klein", "aria-label": "Anteil Inhalt in Prozent" }), "Sprache = Rest"),
-                  textlink(`Standard ${nr.inhaltStandard(p)} / ${100 - nr.inhaltStandard(p)}`, () => ((e.inhalt = null), zeichneEnglisch(true)), { symbolName: "wiederherstellen", pfeil: false, klasse: "textlink-leise" }),
-                ]
-          ),
-          h("div", { class: "nr-schreiben-werte" })
+            { class: "nr-kopf-zeile" },
+            h(
+              "div",
+              { class: "nr-inhalt-wahl" },
+              // Standard der Schule (Inhalt 40 % / Sprache 60 %); „ändern“ erlaubt eine Abweichung nur für diese Arbeit
+              e.inhalt === null || e.inhalt === undefined
+                ? [h("p", { class: "nr-wert" }, `Inhalt ${nr.inhaltStandard(p)} % · Sprache ${100 - nr.inhaltStandard(p)} %`), textlink("ändern", () => ((e.inhalt = nr.inhaltStandard(p)), zeichneEnglisch(true)), { symbolName: "bearbeiten", pfeil: false, klasse: "textlink-leise" })]
+                : [
+                    h("label", { class: "nr-kompakt-feld" }, h("span", {}, "Inhalt"), zahlFeld(e.inhalt, (w) => ((e.inhalt = w === null ? 0 : Math.max(0, Math.min(100, w))), zeigeSchreiben()), { class: "nr-kompakt-zahl", "aria-label": "Anteil Inhalt in Prozent" }), h("span", {}, "%")),
+                    textlink(`Standard ${nr.inhaltStandard(p)} / ${100 - nr.inhaltStandard(p)}`, () => ((e.inhalt = null), zeichneEnglisch(true)), { symbolName: "wiederherstellen", pfeil: false, klasse: "textlink-leise" }),
+                  ]
+            ),
+            h("div", { class: "nr-schreiben-werte" })
+          )
         )
       ),
       p.sekII ? null : tabelleSchule()
@@ -280,11 +309,11 @@ export function zeigeNotenrechner(ziel, { param } = {}) {
     const optionen = [];
     for (const j of nr.JAHRGAENGE_SCHREIBEN) {
       const name = `Klasse ${j === "5-6" ? "5–6" : j}`;
-      if (nr.mitKursWahl(j)) for (const k of ["G", "E"]) optionen.push([`${j}|${k}`, `${name} · ${k}-Kurs (${nr.SCHREIBANTEIL[j][k]} %)`]);
-      else optionen.push([`${j}|G`, `${name} (${nr.SCHREIBANTEIL[j].G} %)`]);
+      if (nr.mitKursWahl(j)) for (const k of ["G", "E"]) optionen.push([`${j}|${k}`, `${name} · ${k}-Kurs · ${nr.SCHREIBANTEIL[j][k]} %`]);
+      else optionen.push([`${j}|G`, `${name} · ${nr.SCHREIBANTEIL[j].G} %`]);
     }
     const aktuell = `${e.jahrgang}|${nr.mitKursWahl(e.jahrgang) ? e.kurs : "G"}`;
-    const wahl = h("select", { class: "nr-auswahl", "aria-label": "Jahrgang und Kurs" }, optionen.map(([w, t]) => h("option", { value: w, selected: w === aktuell }, t)));
+    const wahl = h("select", { class: "nr-auswahl-kompakt", "aria-label": "Jahrgang und Kurs" }, optionen.map(([w, t]) => h("option", { value: w, selected: w === aktuell }, t)));
     wahl.addEventListener("change", () => {
       const [j, k] = wahl.value.split("|");
       e.jahrgang = j;
@@ -295,25 +324,23 @@ export function zeigeNotenrechner(ziel, { param } = {}) {
   }
   function zeigeSchreiben() {
     const r = nr.englischRechnung(p);
+    const block = englischBereich.querySelector(".nr-ergebnis-block");
     const werte = englischBereich.querySelector(".nr-englisch-werte");
     const teil = englischBereich.querySelector(".nr-schreiben-werte");
+    // Vor der Eingabe keine leere Ergebnisfläche und kein Hinweistext
+    if (block) block.hidden = r.schreiben === null;
     if (werte)
       ersetze(
         werte,
         r.schreiben === null
-          ? h("p", { class: "klein leise" }, `Anteil Schreibteil: ${komma(r.prozent)} %. Trage die Punkte der anderen Aufgaben ein.`)
+          ? null
           : h(
-              "div",
-              { class: "nr-englisch-ergebnis" },
-              h("p", { class: "nr-ergebnis" }, "Schreibteil: ", h("strong", { class: "nr-note-gross" }, `${komma(r.schreiben)} Punkte`)),
-              h(
-                "ul",
-                { class: "liste" },
-                h("li", {}, h("span", {}, "Anteil laut Tabelle"), h("span", { class: "wert" }, `${komma(r.prozent)} %`)),
-                h("li", {}, h("span", {}, "Andere Aufgaben"), h("span", { class: "wert" }, `${komma(r.rest)} P.`)),
-                h("li", {}, h("span", {}, "Gesamtpunktzahl der Arbeit"), h("span", { class: "wert" }, `${komma(r.gesamt)} P.`))
-              ),
-              p.gesamt !== r.gesamt ? textlink(`${komma(r.gesamt)} als Gesamtpunktzahl oben übernehmen`, () => ((p.gesamt = r.gesamt), neuRechnen()), { pfeil: false, klasse: "textlink-leise" }) : h("p", { class: "klein leise" }, "Gesamtpunktzahl oben stimmt.")
+              "p",
+              { class: "nr-ergebnis nr-ergebnis-zeile" },
+              "Schreibteil ",
+              h("strong", { class: "nr-note-gross" }, `${komma(r.schreiben)} P.`),
+              h("span", { class: "leise" }, ` · ${komma(r.prozent)} % · gesamt ${komma(r.gesamt)} P.`),
+              p.gesamt !== r.gesamt ? [" ", textlink("oben übernehmen", () => ((p.gesamt = r.gesamt), neuRechnen()), { pfeil: false, klasse: "textlink-leise" })] : null
             )
       );
     if (teil)
@@ -433,7 +460,7 @@ export function zeigeNotenrechner(ziel, { param } = {}) {
               h("tbody", {}, p.aufgaben.map((a) => h("tr", {}, h("td", {}, a.name), h("td", {}, a.afb), h("td", {}, komma(a.punkte)))))
             )
           : null,
-        h("p", { class: "druck-fuss" }, "Erstellt mit der Noten-App – enthält keine Schülerdaten.")
+        h("p", { class: "druck-fuss" }, "Erstellt mit Grade Garden – enthält keine Schülerdaten.")
       )
     );
   }
@@ -494,6 +521,7 @@ const REITER = [
   ["gespeichert", "Gespeichert"],
 ];
 let reiterWahl = "bepunktung";
+let merkTakt = null;
 
 function gespeichertListe(z) {
   const liste = z.notenrechner || [];

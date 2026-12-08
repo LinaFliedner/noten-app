@@ -1,4 +1,5 @@
 // Sperrbildschirm. Zeigt keine Daten.
+import { logoBild } from "../funktionen/marke.js";
 import { h, ersetze, ueberschrift, knopfHaupt, textlink } from "../kern/dom.js";
 import { symbol } from "../kern/symbole.js";
 import { codefeld } from "./codefeld.js";
@@ -9,7 +10,7 @@ import { protokolliere } from "../kern/geraet.js";
 export function zeigeSperre(ziel, { nachEntsperren }) {
   const karte = h("div", { class: "karte karte-zentral" });
   ziel.replaceChildren(h("div", { class: "vollbild" }, karte));
-  document.title = "Noten-App";
+  document.title = "Grade Garden";
 
   let mitPasskey = false;
   let passkeyLaeuft = false;
@@ -17,8 +18,8 @@ export function zeigeSperre(ziel, { nachEntsperren }) {
   let fertig = false;
 
   const kopf = [
-    h("div", { class: "sperr-symbol" }, symbol("schloss")),
-    ueberschrift("Noten-App", "Willkommen zurück"),
+    logoBild("grade-garden-logo", { klasse: "sperr-logo", alt: "Grade Garden" }),
+    ueberschrift("", "Willkommen zurück"),
   ];
 
   function erfolg() {

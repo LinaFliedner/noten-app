@@ -10,11 +10,13 @@ import { zeigeHauptrahmen } from "./ansichten/hauptrahmen.js";
 import { starteAutosperre } from "./funktionen/autosperre.js";
 import { starteUpdates } from "./funktionen/updates.js";
 import { registriereErinnerung, zeigeFaelligeErinnerungen } from "./funktionen/erinnerungen.js";
-import { wochensicherungFaellig, sicherungsKnopf, SPEICHER_TIPP } from "./funktionen/wochensicherung.js";
 import { zeigeInstallHinweis } from "./funktionen/installhinweis.js";
 import { schuljahrAnlegen } from "./ansichten/schuljahr.js";
 import { entwurfZurueckholen } from "./funktionen/entwurf.js";
 import { wieLiefsHeuteAutomatisch } from "./funktionen/wieliefsheute.js";
+import { weiterarbeitenAnmelden, ortWiederherstellen } from "./funktionen/weiterarbeiten.js";
+import { neuZeichnenAnOrt } from "./kern/seite.js";
+import { sicherungsErinnerungAutomatisch } from "./funktionen/sicherung.js";
 import { zwischenstufenErinnerung } from "./funktionen/zwischenstufen.js";
 
 const wurzel = document.getElementById("app");
@@ -22,16 +24,7 @@ const wurzel = document.getElementById("app");
 // Erinnerungen, die nach dem Entsperren im gemeinsamen Pop-up erscheinen (Reihenfolge = Reihenfolge im Pop-up).
 registriereErinnerung(zwischenstufenErinnerung);
 // „Stunde bewerten“ ist ab Datenformat 19 die eigene, ruhige Erinnerung „Wie lief's heute?“ (wieliefsheute.js)
-registriereErinnerung({
-  id: "wochensicherung",
-  istFaellig: wochensicherungFaellig,
-  inhalt: ({ erledigt }) => [
-    h("p", { class: "erinnerung-titel" }, "Wochensicherung fällig – jetzt sichern?"),
-    h("p", { class: "leise" }, "Die Sicherungsdatei ist verschlüsselt. Sie lässt sich nur mit deinem Code oder Fingerabdruck öffnen."),
-    sicherungsKnopf({ text: "Jetzt sichern", nachErfolg: erledigt }),
-    h("p", { class: "klein leise" }, SPEICHER_TIPP),
-  ],
-});
+// Wochensicherung: ab Auftrag 16 die freundliche Sicherungs-Erinnerung (höchstens alle 3 Tage, sicherung.js)
 
 // Einmalig nach dem Update auf Datenformat 15: welche Kurs- und Klassenfarben umgestellt wurden
 const ALTE_NAMEN = { salbei: "Salbei", minze: "Minze", petrol: "Petrol", himmel: "Himmel", blau: "Taubenblau", lavendel: "Lavendel", flieder: "Flieder", rose: "Rosé", koralle: "Koralle", pfirsich: "Pfirsich", butter: "Butter", sand: "Sand" };
@@ -69,6 +62,8 @@ async function nachEntsperren({ ersterStart = false } = {}) {
   // War beim Sperren ein Editor mit Entwurf offen? Dann genau dorthin zurück.
   const entwurfAdresse = await entwurfZurueckholen();
   if (entwurfAdresse) history.replaceState(null, "", entwurfAdresse);
+  // Sonst: dort weiter, wo ich aufgehört habe (Seite, Reiter, Scrollposition, ungespeicherte Eingaben – Teil D)
+  else await ortWiederherstellen();
   zeigeHauptrahmen(wurzel);
   dauerhaftenSpeicherAnfordern();
   // Noch kein Schuljahr (erster Start oder erstes Öffnen nach dem Update): freundlich durch das Anlegen führen.
@@ -78,8 +73,13 @@ async function nachEntsperren({ ersterStart = false } = {}) {
   }
   if (ersterStart) return;
   // Erst „Wie lief's heute?“ (höchstens einmal am Tag, nach der letzten Stunde); sonst die übrigen Hinweise
-  if (!(await wieLiefsHeuteAutomatisch())) await zeigeFaelligeErinnerungen();
+  // Sind beide fällig, kommt die Sicherungs-Erinnerung erst beim nächsten Öffnen.
+  if (await wieLiefsHeuteAutomatisch()) return;
+  if (await sicherungsErinnerungAutomatisch()) return;
+  await zeigeFaelligeErinnerungen();
 }
+
+weiterarbeitenAnmelden(() => neuZeichnenAnOrt());
 
 // Zurück in die App (ohne Sperre), z. B. nach dem Unterricht: „Wie lief's heute?“ prüfen
 document.addEventListener("visibilitychange", () => {
@@ -93,7 +93,7 @@ async function start() {
       h(
         "div",
         { class: "vollbild" },
-        h("div", { class: "karte karte-zentral" }, ueberschrift("Hinweis", "Nicht möglich"), h("p", {}, "Dieser Browser kann die Noten-App nicht sicher ausführen. Bitte nutze Safari auf dem iPad oder Mac."))
+        h("div", { class: "karte karte-zentral" }, ueberschrift("Hinweis", "Nicht möglich"), h("p", {}, "Dieser Browser kann Grade Garden nicht sicher ausführen. Bitte nutze Safari auf dem iPad oder Mac."))
       )
     );
     return;

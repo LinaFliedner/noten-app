@@ -43,7 +43,7 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
     return;
   }
   if (tresor.ansichtVon(kurs.id) === null) await tresor.ansichtenLaden();
-  document.title = `Schnellbewertung ${kurs.name} · Noten-App`;
+  document.title = `Schnellbewertung ${kurs.name} · Grade Garden`;
   const sj = m.schuljahr(z, kurs.schuljahr);
   const lesen = m.kursNurLesen(z, kurs);
   const tagInfo = b.stundenEinesTages(z, stunde.datum);
@@ -432,7 +432,7 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
         : `Zwischenstand gespeichert · ${erledigt} von ${gesamt}`;
     ersetze(
       zwischenstand,
-      h("span", { class: "sb-zwischenstand-text" }, symbol(st === "eingetragen" ? "haken" : "sicherung"), text),
+      h("span", { class: "sb-zwischenstand-text" }, symbol(st === "eingetragen" ? "haken" : "diskette"), text),
       lesen
         ? null
         : h(

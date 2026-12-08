@@ -153,6 +153,8 @@ export function englischRechnung(p) {
 // ---------- Punkte → Note ----------
 /** Notenschlüssel der Planung: Vorlage aus den Einstellungen (Standard: Schulschlüssel), Tendenzen nur Sek I. */
 export function schluesselVon(z, p) {
+  // Eigener Schlüssel (z. B. einer Korrektur) geht vor der Vorlage
+  if (p.schluesselEigen) return { schluessel: p.schluesselEigen.schluessel, tendenzen: !p.sekII && !!p.tendenzen, rundung: p.schluesselEigen.rundung };
   const v = korr.vorlageVon(z, p.sekII);
   return { schluessel: v.schluessel, tendenzen: !p.sekII && !!p.tendenzen, rundung: v.rundung };
 }
@@ -213,4 +215,17 @@ export function noteFuerPunkte(z, p, punkte) {
 /** Aufgaben der Planung als Korrektur-Aufgaben ({ id, name, max }) – nur Aufgaben mit Punkten. */
 export function alsKorrekturAufgaben(p, neueId) {
   return (p.aufgaben || []).filter((a) => (zahl(a.punkte) || 0) > 0).map((a, i) => ({ id: neueId(), name: (a.name || "").trim() || String(i + 1), max: ganz(zahl(a.punkte)) }));
+}
+
+// ---------- Bepunktungstabelle für Word (Auftrag 16, Teil F) ----------
+export const WORD_NOTEN = ["1+", "1", "1−", "2+", "2", "2−", "3+", "3", "3−", "4+", "4", "4−", "5+", "5", "5−", "6"];
+const kommaZahl = (x) => String(x).replace(".", ",");
+/**
+ * Die drei Zeilen der Word-Tabelle aus der Notenschlüssel-Tabelle (16 Stufen, Tendenzen immer an):
+ * noten ("1+" … "6", in Word mit Bindestrich), punkte (15 … 0), bereiche ("100 - 95" … "19 - 0").
+ */
+export function wordZeilen(z, p) {
+  const t = schluesselTabelle(z, { ...p, tendenzen: true });
+  const bereiche = t.length === 16 ? t.map((r) => (r.abPunkte === null ? "–" : `${kommaZahl(r.bisPunkte)} - ${kommaZahl(r.abPunkte)}`)) : Array(16).fill("–");
+  return { noten: WORD_NOTEN.map((n) => n.replace("−", "-")), punkte: WORD_NOTEN.map((_, i) => String(15 - i)), bereiche };
 }

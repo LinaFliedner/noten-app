@@ -76,7 +76,7 @@ function kursUebersicht(ziel, kursId, { eingebettet = false } = {}) {
   const kurs = m.kurs(z, kursId);
   if (!kurs) return anhaengen(ziel, ueberschrift("Beobachtungen", "Nicht gefunden"), h("div", { class: "karte" }, h("p", {}, "Diesen Kurs gibt es nicht mehr.")));
   const sj = m.schuljahr(z, kurs.schuljahr);
-  document.title = `Beobachtungen ${kurs.name} · Noten-App`;
+  document.title = `Beobachtungen ${kurs.name} · Grade Garden`;
   const bereich = h("div", {});
   anhaengen(
     ziel,
@@ -247,7 +247,7 @@ function loeschenBestaetigen({ titel, text, sicherungsGrund }, ausfuehren) {
 
 function bibliothekSeite(ziel, neuZeichnen) {
   const z = tresor.daten();
-  document.title = "Bibliothek · Noten-App";
+  document.title = "Bibliothek · Grade Garden";
   const neu = () => neuZeichnenAnOrtSicher(neuZeichnen);
   anhaengen(
     ziel,

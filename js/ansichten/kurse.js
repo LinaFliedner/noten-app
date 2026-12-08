@@ -168,7 +168,7 @@ function kursSeite(ziel, id, neuZeichnen, reiter = "schueler") {
   const lesen = m.kursNurLesen(z, k);
   const sekII = m.istSekII(k);
   const zeiten = unterrichtszeiten(z, k, heuteIso());
-  document.title = `${k.name} · Noten-App`;
+  document.title = `${k.name} · Grade Garden`;
 
   // Schlanker Kopf (Auftrag 13): Name + Kicker, darunter Zeiten · Anzahl · Raum; rechts ⚡ und ✎
   const raum = k.standardRaum && raumVon(z, k.standardRaum);

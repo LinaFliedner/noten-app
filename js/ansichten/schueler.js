@@ -255,7 +255,7 @@ function schuelerSeite(ziel, id, sj, { nurStammdaten = false } = {}) {
   }
   const imGespraech = !nurStammdaten && gespraech.person === id;
   const lesen = nurLesen() || imGespraech;
-  document.title = `${m.anzeigeName(p)} · Noten-App`;
+  document.title = `${m.anzeigeName(p)} · Grade Garden`;
   const gespeichert = h("span", { class: "gespeichert-marke", role: "status" });
   const titel = ueberschrift(m.klasseVon(p, sj.id) ? `Klasse ${m.klasseVon(p, sj.id)}` : "Schüler/in", m.anzeigeName(p));
 

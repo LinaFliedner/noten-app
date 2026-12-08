@@ -243,11 +243,11 @@ export function pruefen(inhalt) {
   } catch {
     return fehler("Das ist keine Datei aus Teacher Workspace (der Inhalt ist beschädigt oder unvollständig).");
   }
-  if (!roh || typeof roh !== "object" || roh.format !== FORMAT) return fehler("Das ist keine Austauschdatei von Teacher Workspace und der Noten-App.");
+  if (!roh || typeof roh !== "object" || roh.format !== FORMAT) return fehler("Das ist keine Austauschdatei von Teacher Workspace und Grade Garden.");
   if (typeof roh.version !== "number" || roh.version < 1) return fehler("Die Version dieser Datei ist unbekannt.");
-  if (roh.version > VERSION) return fehler("Diese Datei hat ein neueres Format. Bitte aktualisiere zuerst die Noten-App.");
-  if (roh.richtung === RICHTUNG_AUS) return fehler("Das ist eine Aufgaben-Datei der Noten-App (für Teacher Workspace), keine Datei aus Teacher Workspace.");
-  if (roh.richtung !== RICHTUNG_EIN) return fehler("Diese Datei ist nicht für die Noten-App bestimmt.");
+  if (roh.version > VERSION) return fehler("Diese Datei hat ein neueres Format. Bitte aktualisiere zuerst Grade Garden.");
+  if (roh.richtung === RICHTUNG_AUS) return fehler("Das ist eine Aufgaben-Datei von Grade Garden (für Teacher Workspace), keine Datei aus Teacher Workspace.");
+  if (roh.richtung !== RICHTUNG_EIN) return fehler("Diese Datei ist nicht für Grade Garden bestimmt.");
   const sj = roh.schuljahr;
   if (!sj || typeof sj !== "object" || !istDatum(sj.start) || !istDatum(sj.ende)) return fehler("In der Datei fehlt das Schuljahr.");
   const erstellt = typeof roh.erstellt === "string" && !Number.isNaN(Date.parse(roh.erstellt)) ? roh.erstellt : null;
@@ -381,6 +381,110 @@ export function abweichung(z, twId) {
 // ===================================================================
 const gleich = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
+// ---------- Doppelungen erkennen (Auftrag 16, Teil G) ----------
+// Gleicher Inhalt = derselbe Eintrag, auch mit anderer ID:
+//   freie Zeiten: gleiche Art und gleiches Von-/Bis-Datum · Termine: gleicher Titel (ohne Groß-/Kleinschreibung
+//   und Leerzeichen am Rand) und gleiches Datum. Andere Arten vergleichen nur die ID.
+const titelNorm = (t) => String(t || "").trim().toLowerCase().replace(/\s+/g, " ");
+export function inhaltsSchluessel(art, x) {
+  if (!x) return null;
+  if (art === "freieZeiten") return `f|${x.art}|${x.von}|${x.bis || x.von}`;
+  if (art === "termine") return `t|${titelNorm(x.titel)}|${x.datum}`;
+  return null;
+}
+/** Zählt ein Termin als Noteneintragung? (Art „noteneintragung“ oder Titel mit Noteneintragung/Notenschluss/Noten eintragen) */
+export const istNoteneintragung = (t) => !!t && (t.art === "noteneintragung" || /noteneintragung|notenschluss|noten eintragen/i.test(String(t.titel || "")));
+
+/**
+ * Datei-Einträge einer Art gegen den vorhandenen Stand abgleichen:
+ * → [{ x, altId }] – altId = vorhandener Eintrag (gleiche ID oder gleicher Inhalt), null = wirklich neu.
+ * Doppelte Einträge innerhalb der Datei werden nur einmal übernommen (doppelt: true).
+ */
+export function abgleichen(art, alt, liste) {
+  const nachInhalt = new Map();
+  for (const a of werte(alt)) {
+    const k = inhaltsSchluessel(art, a);
+    if (k && !nachInhalt.has(k)) nachInhalt.set(k, a.id);
+  }
+  const ids = new Set(liste.map((x) => x.id));
+  const gesehen = new Set();
+  return liste.map((x) => {
+    const k = inhaltsSchluessel(art, x);
+    const doppelt = !!k && gesehen.has(k);
+    if (k) gesehen.add(k);
+    if (alt[x.id]) return { x, altId: x.id, doppelt };
+    // anderer Eintrag mit gleichem Inhalt, dessen ID nicht selbst in der Datei steht → derselbe Eintrag
+    const kandidat = k ? nachInhalt.get(k) : null;
+    return { x, altId: kandidat && !ids.has(kandidat) ? kandidat : null, doppelt };
+  });
+}
+
+/** Doppelungen im vorhandenen Stand (zum Aufräumen): [{ art, jahrId, behalten, entfernen: [ids], eintrag }] */
+export function doppelteFinden(z) {
+  const ergebnis = [];
+  const jahre = (z.tw && z.tw.jahre) || {};
+  const sjVon = (id) => (z.schuljahre || []).find((s) => s.id === id);
+  // Termine über alle Schuljahre: derselbe Termin gehört in das Schuljahr, in dessen Zeitraum er liegt
+  for (const art of ["freieZeiten", "termine"]) {
+    const gruppen = new Map();
+    for (const [jahrId, j] of Object.entries(jahre))
+      for (const x of werte(j[art])) {
+        const k = inhaltsSchluessel(art, x);
+        if (!k) continue;
+        if (!gruppen.has(k)) gruppen.set(k, []);
+        gruppen.get(k).push({ jahrId, x });
+      }
+    for (const liste of gruppen.values()) {
+      if (liste.length < 2) continue;
+      const datum = art === "termine" ? liste[0].x.datum : liste[0].x.von;
+      const passend = liste.find((e) => {
+        const sj = sjVon(e.jahrId);
+        return sj && sj.beginn <= datum && datum <= sj.ende;
+      });
+      const behalten = passend || liste[0];
+      ergebnis.push({ art, behalten: { jahrId: behalten.jahrId, id: behalten.x.id }, entfernen: liste.filter((e) => e !== behalten).map((e) => ({ jahrId: e.jahrId, id: e.x.id })), eintrag: behalten.x });
+    }
+  }
+  // Eigene Ferien/freie Tage, die es auch aus Teacher Workspace gibt (dort zählt der Eintrag mit der TW-ID)
+  for (const sj of z.schuljahre || []) {
+    const j = jahre[sj.id];
+    if (!j || !j.freieZeitenAktiv) continue;
+    const twZeiten = werte(j.freieZeiten);
+    for (const f of sj.ferien || []) {
+      const tw = twZeiten.find((t) => t.art === "ferien" && t.von === f.von && (t.bis || t.von) === f.bis);
+      if (tw) ergebnis.push({ art: "eigeneFerien", behalten: { jahrId: sj.id, id: tw.id }, entfernen: [{ jahrId: sj.id, id: f.id, eigen: "ferien" }], eintrag: tw });
+    }
+    for (const f of sj.freieTage || []) {
+      const tw = twZeiten.find((t) => t.von === f.datum && (t.bis || t.von) === f.datum);
+      if (tw) ergebnis.push({ art: "eigeneFerien", behalten: { jahrId: sj.id, id: tw.id }, entfernen: [{ jahrId: sj.id, id: f.id, eigen: "freieTage" }], eintrag: tw });
+    }
+  }
+  return ergebnis;
+}
+
+/** Doppelungen entfernen (auf der Kopie d, innerhalb von tresor.aendern). Gibt die Anzahl entfernter Einträge zurück. */
+export function doppelteEntfernen(d, funde) {
+  let n = 0;
+  for (const f of funde)
+    for (const e of f.entfernen) {
+      if (e.eigen) {
+        const sj = d.schuljahre.find((s) => s.id === e.jahrId);
+        if (!sj) continue;
+        const vorher = (sj[e.eigen] || []).length;
+        sj[e.eigen] = (sj[e.eigen] || []).filter((x) => x.id !== e.id);
+        n += vorher - sj[e.eigen].length;
+        continue;
+      }
+      const j = d.tw && d.tw.jahre[e.jahrId];
+      const art = f.art;
+      if (j && j[art] && j[art][e.id]) {
+        delete j[art][e.id];
+        n += 1;
+      }
+    }
+  return n;
+}
+
 /**
  * Was würde sich ändern? → {
  *   schuljahr, aelter, raster: { alt, neu, aenderungen[] },
@@ -417,9 +521,10 @@ export function vorschau(z, sjAlt, datei, zuordnung = {}) {
     const alt = j[art] || {};
     const r = { neu: [], geaendert: [], geloescht: [], unveraendert: 0 };
     const inDatei = new Set(datei[art].map((x) => x.id));
-    for (const x of datei[art]) {
-      if (!alt[x.id]) r.neu.push(x);
-      else if (!gleich(alt[x.id], x)) r.geaendert.push(x);
+    for (const { x, altId, doppelt } of abgleichen(art, alt, datei[art])) {
+      if (doppelt) continue; // doppelt in der Datei: nur einmal
+      if (!altId) r.neu.push(x);
+      else if (!gleich({ ...alt[altId], id: x.id }, x)) r.geaendert.push(x);
       else r.unveraendert += 1;
     }
     for (const g of datei.geloescht) if (g.art === art && alt[g.id] && !inDatei.has(g.id)) r.geloescht.push(alt[g.id]);
@@ -499,12 +604,22 @@ export function anwenden(d, sjId, datei, { zuordnung = {}, anlegen = [], jetztIs
   j.schuljahr = { id: datei.schuljahr.id, name: datei.schuljahr.name };
   for (const art of ARTEN) {
     const liste = { ...(j[art] || {}) };
-    for (const x of datei[art]) liste[x.id] = x;
+    for (const { x, altId, doppelt } of abgleichen(art, liste, datei[art])) {
+      if (doppelt) continue;
+      if (altId && altId !== x.id) delete liste[altId]; // gleicher Inhalt, andere ID → mit der neuen ID verknüpfen
+      liste[x.id] = x;
+    }
     const inDatei = new Set(datei[art].map((x) => x.id));
     for (const g of datei.geloescht) if (g.art === art && !inDatei.has(g.id)) delete liste[g.id];
     j[art] = liste;
   }
   if (datei.freieZeiten.length) j.freieZeitenAktiv = true;
+
+  // Eigene Noteneintragung (Teil H) am selben Datum wie eine aus Teacher Workspace: der TW-Termin gilt, der eigene wird verknüpft
+  for (const e of d.eigeneTermine || []) {
+    const tw = werte(j.termine).find((t) => istNoteneintragung(t) && t.datum === e.datum);
+    if (tw) e.twId = tw.id;
+  }
 
   // Stundenraster ersetzt das des Schuljahres (nur, wenn die Datei eines enthält)
   if (datei.stundenraster.length) {

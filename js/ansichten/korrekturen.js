@@ -20,6 +20,8 @@ import * as korr from "../speicher/korrekturen.js";
 import { angezeigtesSchuljahr } from "./schuljahrwahl.js";
 import { ohneSchuljahr } from "./kurse.js";
 import { notenAuswahl, notenAendern } from "../funktionen/notenauswahl.js";
+import { wordTabelleKopieren, wordEinstellungen } from "../funktionen/wordtabelle.js";
+import { wordZeilen as nrWordZeilen } from "../speicher/notenrechner.js";
 
 const heuteIso = () => m.isoDatum(jetzt());
 const komma = (x, stellen = 1) => (Math.round(x * 10 ** stellen) / 10 ** stellen).toString().replace(".", ",");
@@ -273,7 +275,7 @@ function korrekturSeite(ziel, id, neuZeichnen) {
   const sekII = m.istSekII(k);
   const lesen = m.kursNurLesen(z0, k);
   if (wahl.leistung !== id) Object.assign(wahl, { leistung: id, person: null });
-  document.title = `${l0.titel} · Korrektur · Noten-App`;
+  document.title = `${l0.titel} · Korrektur · Grade Garden`;
 
   let kopf = h("section", { class: `karte kurs-kopf kf-${k.farbe}` });
   const hinweise = h("div", {});
@@ -725,7 +727,14 @@ export function aufgabenPopup(id, danach) {
         textlink("Aufgabe hinzufügen", () => (entwurf.aufgaben.push({ id: m.neueId(), name: String(entwurf.aufgaben.length + 1), max: 10 }), zeichne()), { symbolName: "hinzufuegen", pfeil: false }),
         h("strong", {}, `Summe: ${komma(summe, 2)} Punkte`)
       ),
-      h("h3", { class: "kt-unter" }, sekII ? "Notenschlüssel (Notenpunkte ab … %)" : "Notenschlüssel (Note ab … %)"),
+      h(
+        "div",
+        { class: "nr-kopf-zeile" },
+        h("h3", { class: "kt-unter" }, sekII ? "Notenschlüssel (Notenpunkte ab … %)" : "Notenschlüssel (Note ab … %)"),
+        summe
+          ? textlink("Für Word kopieren", () => wordTabelleKopieren(nrWordZeilen(tresor.daten(), { sekII, gesamt: summe, tendenzen: true, schluesselEigen: { schluessel: entwurf.schluessel, rundung: entwurf.rundung } }), wordEinstellungen(tresor.daten())), { symbolName: "kopieren", pfeil: false, klasse: "textlink-leise" })
+          : null
+      ),
       h(
         "div",
         { class: "kt-schluessel" },

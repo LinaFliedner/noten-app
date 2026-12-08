@@ -127,7 +127,7 @@ function seite(ziel, kontext) {
   const geaendertMarkieren = () => (ent.geaendert = true);
 
   const titelName = kontext.person ? m.anzeigeName(kontext.person) : kontext.kurs.name;
-  document.title = `Feedback ${titelName} · Noten-App`;
+  document.title = `Feedback ${titelName} · Grade Garden`;
   anhaengen(
     ziel,
     h(

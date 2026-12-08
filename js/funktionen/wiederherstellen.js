@@ -15,11 +15,11 @@ const MAX_DATEIGROESSE = 100 * 1024 * 1024;
 
 export function fehlertextDatei(fehler) {
   const code = fehler && fehler.code;
-  if (code === "KEINE_SICHERUNG") return "Diese Datei ist keine Sicherung der Noten-App. Es wurde nichts verändert.";
+  if (code === "KEINE_SICHERUNG") return "Diese Datei ist keine Sicherung von Grade Garden. Es wurde nichts verändert.";
   if (code === "NEUERES_FORMAT")
     return "Diese Sicherung stammt aus einer neueren Version der App. Bitte aktualisiere zuerst die App. Es wurde nichts verändert.";
   if (code === "BESCHAEDIGT") return "Die Sicherungsdatei ist beschädigt und kann nicht gelesen werden. Es wurde nichts verändert.";
-  if (code === "ZU_GROSS") return "Diese Datei ist zu groß für eine Sicherung der Noten-App. Es wurde nichts verändert.";
+  if (code === "ZU_GROSS") return "Diese Datei ist zu groß für eine Sicherung von Grade Garden. Es wurde nichts verändert.";
   return "Die Datei konnte nicht gelesen werden. Es wurde nichts verändert.";
 }
 
@@ -29,7 +29,7 @@ function zeitText(iso) {
 }
 
 export function wiederherstellenPopup({ neuesGeraet = false, nachErfolg = () => {} } = {}) {
-  const popup = oeffnePopup({ kicker: "Sicherung", titel: "Wiederherstellen" });
+  const popup = oeffnePopup({ kicker: "Sicherung", titel: neuesGeraet ? "Wiederherstellen" : "Sicherung einlesen" });
   let datei = null;
   let geoeffnet = null;
 
@@ -62,7 +62,7 @@ export function wiederherstellenPopup({ neuesGeraet = false, nachErfolg = () => 
       if (f) dateiPruefen(f);
     });
     zeige(
-      h("p", {}, "Wähle eine Sicherungsdatei der Noten-App aus (Endung „.notenapp“)."),
+      h("p", {}, "Wähle eine Sicherungsdatei von Grade Garden aus („grade-garden_…json“ oder ältere „…notenapp“)."),
       ablage,
       fehlermeldung ? hinweis(fehlermeldung, { art: "hinweis-warm" }) : null
     );
@@ -124,9 +124,22 @@ export function wiederherstellenPopup({ neuesGeraet = false, nachErfolg = () => 
   }
 
   // 3. Vorschau und Bestätigung
-  function vorschau() {
+  async function vorschau() {
+    const anzahlNoten = (geoeffnet.zustand.leistungen || []).reduce((n, l) => n + Object.values(l.eintraege || {}).filter((e) => e && e.note !== undefined && e.note !== null && e.note !== "").length, 0);
+    // Neuere Änderungen auf diesem Gerät als in der Datei? (Teil C: ruhiger Hinweis, nichts wird zusammengeführt)
+    let neuer = null;
+    if (!neuesGeraet) {
+      try {
+        const aenderung = await tresor.letzteAenderung();
+        if (aenderung && aenderung > new Date(datei.erstellt)) neuer = aenderung;
+      } catch {
+        neuer = null;
+      }
+    }
     const zeilen = [
+      ["Von Gerät", datei.geraet || "unbekannt"],
       ["Erstellt am", zeitText(datei.erstellt)],
+      ["Noten (Einzelnoten)", String(anzahlNoten)],
       ["App-Version", datei.appVersion || "unbekannt"],
       ...zusammenfassung(geoeffnet.zustand).map(([name, wert]) =>
         name === "Datenformat" && typeof datei.formatVersion === "number" && datei.formatVersion < FORMAT_VERSION
@@ -135,11 +148,18 @@ export function wiederherstellenPopup({ neuesGeraet = false, nachErfolg = () => 
       ),
     ];
     const status = h("p", { class: "klein fehlertext", role: "status" });
-    const bestaetigen = knopfHaupt("Sicherung wiederherstellen", async () => {
+    const bestaetigen = knopfHaupt(neuesGeraet ? "Sicherung wiederherstellen" : "Sicherung übernehmen", async () => {
       bestaetigen.disabled = true;
       try {
         if (neuesGeraet) await tresor.einrichtenAusSicherung(geoeffnet);
         else await tresor.sicherungUebernehmen(geoeffnet);
+        // „Zuletzt übertragen: iPad → Mac“ (nur auf diesem Gerät gemerkt)
+        try {
+          const hier = (await tresor.geraetWertLesen("geraet-name")) || (/iPad|iPhone|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1 ? "iPad" : "Mac");
+          if (datei.geraet) await tresor.geraetWertSchreiben("letzte-uebertragung", { von: datei.geraet, nach: hier, zeit: new Date().toISOString() });
+        } catch {
+          /* nur Anzeige */
+        }
         geoeffnet = null;
         popup.schliessen();
         nachErfolg();
@@ -151,6 +171,9 @@ export function wiederherstellenPopup({ neuesGeraet = false, nachErfolg = () => 
     }, { symbolName: "wiederherstellen" });
     zeige(
       h("ul", { class: "liste" }, zeilen.map(([name, wert]) => h("li", {}, h("span", {}, name), h("span", { class: "wert" }, wert)))),
+      neuer
+        ? hinweis(`Auf diesem Gerät gibt es Änderungen nach dem ${String(neuer.getDate()).padStart(2, "0")}.${String(neuer.getMonth() + 1).padStart(2, "0")}., ${uhrzeit(neuer)}. Diese würden ersetzt.`, { art: "hinweis-butter" })
+        : null,
       neuesGeraet
         ? hinweis("Die Daten aus der Sicherung werden auf diesem Gerät eingerichtet. Du entsperrst die App danach mit dem Code dieser Sicherung.")
         : hinweis("Die aktuellen Daten werden durch die Sicherung ersetzt. Vorher wird automatisch ein Sicherungspunkt angelegt.", {

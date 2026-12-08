@@ -23,7 +23,7 @@ export function zeigeSitzhistorie(ziel, { param, neuZeichnen }) {
   const kurs = m.kurs(z, param);
   if (!kurs) return anhaengen(ziel, ueberschrift("Historie", "Nicht gefunden"));
   const lesen = m.kursNurLesen(z, kurs);
-  document.title = `Sitzplan-Historie ${kurs.name} · Noten-App`;
+  document.title = `Sitzplan-Historie ${kurs.name} · Grade Garden`;
   const neu = () => {
     const y = window.scrollY;
     neuZeichnen();

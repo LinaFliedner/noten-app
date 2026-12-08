@@ -13,7 +13,6 @@ import { STERN } from "./korrekturtracker.js";
 import { langDruck } from "./journal.js";
 import { aendern } from "./bewerten.js";
 import { adresseVon } from "../ansichten/schnellbewertung.js";
-import { wochensicherungFaellig, sicherungsKnopf } from "./wochensicherung.js";
 
 const NS = "http://www.w3.org/2000/svg";
 let offen = null; // aktuell offenes Pop-up
@@ -79,13 +78,6 @@ export async function zeigeWieLiefsHeute({ animiere = null } = {}) {
     if (hinweisZeigen) await tresor.geraetWertSchreiben("erinnerung-hinweis", n + 1);
   } catch (f) {
     protokolliere("Erinnerung Hinweis", f);
-  }
-  const freitag = jetzt().getDay() === 5;
-  let sicherungFaellig = false;
-  try {
-    sicherungFaellig = freitag && (await wochensicherungFaellig());
-  } catch {
-    sicherungFaellig = false;
   }
 
   const satz = h("p", { class: "wlh-satz" });
@@ -167,8 +159,7 @@ export async function zeigeWieLiefsHeute({ animiere = null } = {}) {
     satz,
     linie,
     hinweisZeigen ? h("p", { class: "wlh-hinweis" }, "Stern antippen zum Bewerten") : null,
-    gesternBereich,
-    sicherungFaellig ? h("p", { class: "wlh-sicherung" }, "Magst du noch kurz die Woche sichern? ", sicherungsKnopf({ text: "Jetzt sichern" })) : null
+    gesternBereich
   );
   anhaengen(
     popup.fuss,
