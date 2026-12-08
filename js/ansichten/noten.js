@@ -107,9 +107,10 @@ function notenSeite(ziel, kursId, { eingebettet = false } = {}) {
         chipAuswahl([["tracker", "Tracker"], ["tabelle", "Tabelle"]], auswahl.ansicht, (w) => ((auswahl.ansicht = w), zeichne()), { beschriftung: "Ansicht", klasse: "chips-klein" }),
         chipAuswahl(n.ZEITRAEUME, zr, (w) => ((auswahl.zeitraum = w), zeichne()), { beschriftung: "Zeitraum", klasse: "chips-klein" }),
         h("span", { class: "klein leise" }, `${m.datumDeutsch(e.von)} – ${m.datumDeutsch(e.bis)}` + (zr === "h2" && k.noten && k.noten.jahr === "jahr" ? " · ganzes Schuljahr" : "")),
-        auswahl.ansicht === "tracker" && sitzplanFuer(k.id).status === "ok"
+        auswahl.ansicht === "tracker"
           ? chipAuswahl([["alpha", "A–Z"], ["sitzplan", "Nach Sitzplan"]], auswahl.trackerSortierung, (w) => ((auswahl.trackerSortierung = w), zeichne()), { beschriftung: "Reihenfolge", klasse: "chips-klein" })
-          : null
+          : null,
+        auswahl.ansicht === "tracker" && auswahl.trackerSortierung === "sitzplan" && sitzplanFuer(k.id).status !== "ok" ? h("span", { class: "klein leise" }, "Noch kein Sitzplan – alphabetisch sortiert") : null
       ),
       auswahl.ansicht === "tracker" ? notenTracker(e, lesen, zeichne, { notePopup, detailPopup, leistungPopup }, { sortierung: auswahl.trackerSortierung }) : notenTabelle(e, lesen, zeichne)
     );

@@ -23,11 +23,14 @@ import * as stempel from "../speicher/stempel.js";
 import * as bo from "../speicher/beobachtungen.js";
 import { tischGruppe } from "../speicher/raeume.js";
 import { twZeichen } from "../funktionen/twzeichen.js";
+import { sitzplanAnpassen } from "../funktionen/sitzanpassen.js";
+import { planFuerRaumUebernehmen } from "../speicher/sitzplan.js";
 
 export const adresseVon = (stunde) => `#/schnellbewertung/${stunde.kurs}/${stunde.datum}/${stunde.stunden[0]}` + (stunde.zusaetzlich ? `/${stunde.stunden.join("-")}` : "");
 
 const listeSortierung = { nachSitzplan: false };
 let letzteZelle = null; // zuletzt berechnete Platzgröße (gegen Springen beim Neuzeichnen)
+let anpassenAn = false; // „Anpassen“ in der Sitzplan-Ansicht (nur Arbeitsspeicher)
 
 export async function zeigeSchnellbewertung(ziel, { params }) {
   const z = tresor.daten();
@@ -162,22 +165,40 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
           h("button", { type: "button", class: "chip", "aria-pressed": String(modus === w), disabled: w === "sitzplan" && !mitSitzplan, onclick: () => tresor.ansichtMerken(kurs.id, w).then(zeichne) }, t)
         )
       ),
-      modus === "liste" && mitSitzplan
+      modus === "liste"
         ? h("label", { class: "haken-zeile klein" }, (() => {
             const c = h("input", { type: "checkbox", checked: listeSortierung.nachSitzplan, onchange: (ev) => ((listeSortierung.nachSitzplan = ev.target.checked), zeichne()) });
-            return [c, h("span", { class: "haken-kasten" }, symbol("haken")), h("span", {}, "Nach Sitzplan sortieren")];
+            return [c, h("span", { class: "haken-kasten" }, symbol("haken")), h("span", {}, "Nach Sitzplan sortieren"), listeSortierung.nachSitzplan && !mitSitzplan ? h("span", { class: "leise" }, " · Noch kein Sitzplan – alphabetisch sortiert") : null];
           })())
         : null
     );
+    if (modus !== "sitzplan") anpassenAn = false;
 
     if (!mitSitzplan && sitz.status !== "kein-kurs") {
       flaeche.replaceChildren();
       anhaengen(
         flaeche,
-        h("div", { class: "sitzplan-leer" }, h("p", {}, "Für diesen Kurs gibt es noch keinen Sitzplan" + (raumObj ? ` in Raum ${raumObj.name}` : "") + "."), lesen ? null : h("div", { class: "aktionen" }, textlink("Sitzplan anlegen", () => (location.hash = raumObj ? `#/sitzplan/${kurs.id}/${raumObj.id}` : `#/sitzplan/${kurs.id}`))))
+        h(
+          "div",
+          { class: "sitzplan-leer" },
+          h("p", {}, "Noch kein Sitzplan für diesen Kurs."),
+          h("p", { class: "klein leise" }, raumObj && raumObj.tische.length ? `Die Tische aus Raum ${raumObj.name} sind schon da, alle Schüler*innen stehen bereit.` : "Alle Schüler*innen des Kurses stehen schon bereit."),
+          lesen ? null : h("div", { class: "aktionen" }, textlink("Sitzplan anlegen", () => (location.hash = raumObj ? `#/sitzplan/${kurs.id}/${raumObj.id}` : `#/sitzplan/${kurs.id}`), { symbolName: "hinzufuegen", pfeil: false }))
+        )
       );
       flaeche.append(listeAnsicht(daten, beobachtet));
       return;
+    }
+    if (modus === "sitzplan" && anpassenAn) {
+      // Anpassen: Smileys und Stempel ausgeblendet, damit nichts versehentlich bewertet wird
+      aktiv = null;
+      stempelLeiste.hidden = true;
+      return ersetze(flaeche, sitzplanAnpassen(sitz, {
+        kurs,
+        ansichtOptionen: { passend: "locker", zuschnitt: true },
+        beiFertig: (gespeichert) => ((anpassenAn = false), gespeichert ? neuZeichnenAnOrt() : zeichne()),
+        beiAbbrechen: () => ((anpassenAn = false), zeichne()),
+      }));
     }
     ersetze(flaeche, modus === "liste" ? listeAnsicht(daten, beobachtet) : sitzplanBereich(daten, beobachtet));
   }
@@ -346,6 +367,7 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
     return h(
       "div",
       { class: "sb-sitzplan" },
+      sitzKopf(),
       h("div", { class: "sp-raster-bereich sb-raster" }, ansicht),
       engHinweis,
       sitz.ohnePlatz.length
@@ -359,6 +381,37 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
           )
         : null
     );
+  }
+
+  /** Kopf über dem Plan: Herkunft (Plan aus anderem Raum → „Für … übernehmen“) und „Anpassen“. */
+  function sitzKopf() {
+    const ziel = sitz.stundenRaum;
+    return h(
+      "div",
+      { class: "sb-sitz-kopf" },
+      sitz.andererRaum && sitz.raum
+        ? h(
+            "p",
+            { class: "klein leise sb-sitz-herkunft" },
+            `Sitzplan aus Raum ${sitz.raum.name}`,
+            ziel && !lesen ? [" · ", h("button", { type: "button", class: "textlink", onclick: () => fuerRaumUebernehmen(ziel) }, `Für ${ziel.name} übernehmen`)] : null
+          )
+        : h("span", {}),
+      lesen ? null : textlink("Anpassen", () => ((anpassenAn = true), zeichne()), { symbolName: "bearbeiten", pfeil: false, klasse: "textlink-leise sb-anpassen" })
+    );
+  }
+  async function fuerRaumUebernehmen(ziel) {
+    const belegung = Object.fromEntries(sitz.plaetze.filter((p) => p.person).map((p) => [p.id, p.person.id]));
+    let r = null;
+    try {
+      await tresor.aendern((d) => void (r = planFuerRaumUebernehmen(d, kurs.id, sitz.raum.id, ziel.id, belegung, jetzt())));
+    } catch (f) {
+      protokolliere("Sitzplan übernehmen", f);
+      meldung("Das hat nicht geklappt.", { fehler: true });
+      return;
+    }
+    meldung(`Sitzplan für ${ziel.name} übernommen – gilt ab heute.` + (r.tischeKopiert ? " Die Tische wurden mitkopiert." : "") + (r.ohnePlatz ? ` ${r.ohnePlatz} ohne Platz.` : ""));
+    neuZeichnenAnOrt();
   }
 
   // ---------- Listenansicht: Knöpfe direkt in der Zeile ----------

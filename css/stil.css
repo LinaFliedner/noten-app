@@ -2591,3 +2591,43 @@ button.stk-linie { cursor: pointer; width: 100%; }
   .km-z-mail { grid-area: mail; } .km-z-geschlecht { grid-area: g; } .km-z-niveau { grid-area: n; }
   .km-zeile { padding: 8px 4px; }
 }
+
+/* ---------- Nachtrag: Tische größer, Zoom, Anpassen ---------- */
+.sitzplan { position: relative; }
+.sp-scroll { overflow: auto; max-width: 100%; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.sp-gross .sp-scroll { touch-action: pan-x pan-y; padding-top: 34px; }
+.sp-gross .sp-platz { font-size: 14px; line-height: 1.15; padding: 2px 5px; }
+.sp-gross .sp-name { white-space: normal; overflow-wrap: anywhere; text-align: center; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.sp-gross.sp-bewertung .sp-name { font-size: 14px; -webkit-line-clamp: 2; }
+.sp-gross .sp-tafel { font-size: 12px; }
+.sp-gross.sp-bewertung .sb-smiley-feld { width: clamp(30px, calc(var(--zelle) * 0.42), 46px); height: clamp(30px, calc(var(--zelle) * 0.42), 46px); }
+.sp-zoom { position: absolute; top: 0; right: 0; z-index: 5; display: inline-flex; gap: 2px; padding: 2px; background: var(--karte); border: 1px solid var(--kante); border-radius: 10px; box-shadow: var(--schatten); }
+.sp-zoom-knopf { min-width: 34px; min-height: 30px; padding: 0 8px; border: none; border-radius: 8px; background: none; color: var(--text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.sp-zoom-knopf:hover { background: var(--papier); }
+.sp-verschiebbar .sp-scroll { cursor: grab; }
+
+/* Kopf über dem Plan (Schnellbewertung, Kursseite): Herkunft und „Anpassen“ */
+.sb-sitz-kopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px var(--a3); margin-bottom: var(--a2); }
+.sb-sitz-herkunft { margin: 0; }
+.sb-anpassen { margin-left: auto; }
+
+/* Anpassen-Modus */
+.sa-anpassen { display: flex; flex-direction: column; gap: var(--a2); }
+.sa-kopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--a2); }
+.sa-kopf strong { display: inline-flex; align-items: center; gap: 6px; }
+.sa-kopf .symbol { width: 18px; height: 18px; }
+.sa-hinweis { margin: 0; }
+.sa-anpassen .sp-platz { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab; }
+.sa-anpassen .sp-platz.frei { border: 1px dashed var(--kante-stark); }
+.sa-anpassen .sp-platz.sa-gewaehlt { box-shadow: 0 0 0 3px var(--textmarker), 0 0 0 4.5px var(--butter-dunkel); }
+.sa-anpassen .sp-platz.sa-ziel:not(.sa-gewaehlt) { outline: 1.5px dashed var(--kante-stark); outline-offset: -2px; }
+.sa-zieht, .sa-zieht * { cursor: grabbing !important; }
+.sa-ohne { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: var(--a2) var(--a3); border: 1.5px dashed var(--kante-stark); border-radius: var(--radius); background: var(--karte); }
+.sa-ohne .namenskarte { touch-action: none; }
+.sa-ohne .namenskarte.sa-gewaehlt { box-shadow: 0 0 0 3px var(--textmarker); }
+.sp-verschieben-hinweis { margin: 4px 0 0; text-align: right; }
+.sp-verschieben-hinweis[hidden] { display: none; }
+/* Editor: „Ohne Platz“ als Leiste über dem Plan, damit der Plan die ganze Breite bekommt */
+.sp-arbeitsflaeche { grid-template-columns: minmax(0, 1fr); }
+.sp-arbeitsflaeche .ohne-platz { order: -1; position: sticky; top: var(--a2); z-index: 8; flex-direction: row; flex-wrap: wrap; align-items: center; padding: var(--a2) var(--a3); }
+.sp-arbeitsflaeche .ohne-platz .namens-kaertchen { flex: 1 1 auto; }

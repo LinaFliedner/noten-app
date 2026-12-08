@@ -38,7 +38,7 @@ export function zeigeSitzplanEditor(ziel, { params }) {
     return;
   }
   const lesen = m.kursNurLesen(z, kurs);
-  const start = sitzplanFuer(kurs.id, { raum: raumParam || null });
+  const start = sitzplanFuer(kurs.id, { raum: raumParam || null, ausweichen: !raumParam });
   document.title = `Sitzplan ${kurs.name} · Grade Garden`;
 
   const zurueck = h("div", { class: "aktionen" }, textlink(`Zum Kurs ${kurs.name}`, () => (location.hash = `#/kurse/${kurs.id}`), { symbolName: "zurueck", pfeil: false, klasse: "textlink-leise" }));
@@ -267,6 +267,7 @@ export function zeigeSitzplanEditor(ziel, { params }) {
         h(
           "div",
           { class: "aktionen" },
+          lesen ? null : knopfHaupt("Als Sitzplan übernehmen", () => speichern(), { symbolName: "diskette" }),
           textlink("Neuer Vorschlag", () => vorschlagErstellen(vorschlag.optionen, vorschlag.ohneRegeln), { pfeil: false }),
           vorschlagVerlauf.length > 1 ? textlink("Zurück zum vorherigen Vorschlag", () => zurueckZumVorigen(), { pfeil: false, klasse: "textlink-leise" }) : null,
           textlink("Erklärung schließen", () => ((vorschlag = null), zeichne()), { pfeil: false, klasse: "textlink-leise" })
@@ -291,7 +292,7 @@ export function zeigeSitzplanEditor(ziel, { params }) {
     const popup = oeffnePopup({ kicker: kurs.name, titel: "Vorschlag erstellen" });
     anhaengen(
       popup.koerper,
-      h("p", { class: "klein leise" }, "Die App verteilt nach deinen Regeln und Wünschen. Das Ergebnis ist ein Entwurf – gespeichert wird nur mit „Sitzplan speichern“."),
+      h("p", { class: "klein leise" }, "Die App verteilt nach deinen Regeln und Wünschen. Das Ergebnis ist ein Entwurf – mit „Als Sitzplan übernehmen“ gilt er ab heute, auch in Schnellbewertung und Listen."),
       schalter(`Fixierte Plätze behalten (${anzahlFix})`, optionen.fixiertBehalten, (an) => (optionen.fixiertBehalten = an), { hilfe: "Fixieren: Platz antippen → „Fixieren“ (Stecknadel)." }),
       h("span", { class: "feld-name" }, "Freie Plätze verteilen"),
       chipAuswahl([["gleichmaessig", "gleichmäßig verteilt"], ["hinten", "eher hinten"], ["rand", "eher am Rand"]], optionen.frei, (w) => (optionen.frei = w), { klasse: "chips-klein" }),
@@ -473,7 +474,7 @@ export function zeigeSitzplanEditor(ziel, { params }) {
       return false;
     }
     entwurfErledigt();
-    stand = sitzplanFuer(kurs.id, { raum: raum.id });
+    stand = sitzplanFuer(kurs.id, { raum: raum.id, ausweichen: false });
     basis = JSON.stringify(ausErgebnis(stand));
     belegung = ausErgebnis(stand);
     meldung("Sitzplan gespeichert.");

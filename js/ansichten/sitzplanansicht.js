@@ -194,7 +194,10 @@ export function sitzplanAnsicht(ergebnis, { blickrichtung: richtung = blickricht
     flaeche.append(el);
   }
 
-  const wurzel = h("div", { class: `sitzplan sp-${modus}` + (vorne ? " sp-vorne" : "") + (zuschnitt ? " sp-zugeschnitten" : "") + (kursFarbe ? ` kf-${kursFarbe}` : "") }, flaeche);
+  // Große Plätze (Nachtrag „Tische größer“): überall außer Mini-Vorschau und kleinen Auswahl-Rastern (maxZelle < 80)
+  const gross = modus !== "mini" && maxZelle >= 80;
+  const scroller = h("div", { class: "sp-scroll" }, flaeche);
+  const wurzel = h("div", { class: `sitzplan sp-${modus}` + (vorne ? " sp-vorne" : "") + (zuschnitt ? " sp-zugeschnitten" : "") + (kursFarbe ? ` kf-${kursFarbe}` : "") + (gross ? " sp-gross" : "") }, scroller);
   if (modus === "mini") {
     wurzel.style.setProperty("--zelle", "12px");
     wurzel.style.setProperty("--zelle-b", "12px");
@@ -205,9 +208,136 @@ export function sitzplanAnsicht(ergebnis, { blickrichtung: richtung = blickricht
       wurzel.style.setProperty("--zelle", `${startZelle.hoehe}px`);
       wurzel.style.setProperty("--zelle-b", `${startZelle.breite}px`);
     }
-    anpassen(wurzel, groesse, passend, reserve, maxZelle);
+    const raumId = ergebnis.raum ? ergebnis.raum.id : null;
+    if (gross) anpassenGross(wurzel, scroller, groesse, { passend, reserve, maxZelle, modus, raumId });
+    else anpassen(wurzel, groesse, passend, reserve, maxZelle);
   }
   return wurzel;
+}
+
+// =====================================================================
+// Große Plätze und Zoom (Nachtrag „Sitzplan überall verknüpfen · Tische größer“)
+// Der Plan füllt die Breite der Karte. Ein Platz ist mindestens 88 × 52 px (Bewertung: Höhe 76 px für Name und
+// Smiley); ist der Raum größer, lässt sich die Fläche verschieben. Zoom mit zwei Fingern oder − / + / Einpassen,
+// pro Raum auf diesem Gerät gemerkt (verschlüsselter Gerätewert „sitzZoom“, keine Schülerdaten).
+// =====================================================================
+const ZOOM = { min: 0.6, max: 2.5, schritt: 1.2 };
+let zoomWerte = null; // { <Raum-id>: Faktor }
+let zoomLaden = null;
+function zoomWerteLaden() {
+  if (zoomWerte) return Promise.resolve(zoomWerte);
+  if (!zoomLaden)
+    zoomLaden = (tresor.istEntsperrt() ? tresor.geraetWertLesen("sitzZoom") : Promise.resolve(null))
+      .then((w) => (zoomWerte = w && typeof w === "object" ? w : {}))
+      .catch(() => (zoomWerte = {}));
+  return zoomLaden;
+}
+const zoomVon = (raumId) => (zoomWerte && raumId && zoomWerte[raumId]) || 1;
+function zoomMerken(raumId, wert) {
+  if (!raumId) return;
+  zoomWerte = { ...(zoomWerte || {}), [raumId]: wert };
+  if (Math.abs(wert - 1) < 0.01) delete zoomWerte[raumId];
+  if (tresor.istEntsperrt()) tresor.geraetWertSchreiben("sitzZoom", zoomWerte).catch(() => {});
+}
+
+function anpassenGross(wurzel, scroller, { breite, tiefe }, { passend, reserve, maxZelle, modus, raumId }) {
+  const bewertung = modus === "bewertung";
+  const verhaeltnis = bewertung ? 0.72 : 0.58; // Höhe : Breite eines Platzes (110 × 64)
+  const minB = 88;
+  const minH = bewertung ? 76 : 52;
+  const maxH = Math.max(maxZelle, 130);
+  let zoom = zoomVon(raumId);
+  let war = false;
+  const berechnen = () => {
+    if (!wurzel.isConnected) {
+      if (war) {
+        window.removeEventListener("resize", berechnen);
+        beobachter.disconnect();
+      }
+      return;
+    }
+    war = true;
+    const w = Math.max(200, wurzel.clientWidth - 2);
+    let b = Math.min(w / breite, maxH / verhaeltnis, 240);
+    let hh = b * verhaeltnis;
+    if (passend) {
+      const oben = wurzel.getBoundingClientRect().top;
+      const strikt = window.innerHeight - Math.max(0, oben) - reserve;
+      const frei = passend === "locker" ? Math.max(strikt, window.innerHeight * 0.62) : strikt;
+      const passt = frei / (tiefe + 0.55);
+      // Höhe darf zum Einpassen schrumpfen, aber nicht unter 64 px (bzw. 76 px beim Bewerten)
+      if (hh > passt) hh = Math.max(passt, bewertung ? 76 : 64);
+    }
+    // Untergrenzen gelten beim normalen Zoom; mit „−“ darf es bewusst kleiner werden (alles auf einen Blick)
+    const klein = Math.min(1, zoom);
+    hh = Math.max(minH * klein, hh * zoom);
+    b = Math.max(minB * klein, b * zoom, hh / 0.9);
+    const hoeheK = Math.floor(hh);
+    const breiteK = Math.floor(b);
+    const altH = parseFloat(wurzel.style.getPropertyValue("--zelle")) || 0;
+    const altB = parseFloat(wurzel.style.getPropertyValue("--zelle-b")) || 0;
+    if (Math.abs(altH - hoeheK) > 1 || Math.abs(altB - breiteK) > 1) {
+      wurzel.style.setProperty("--zelle", `${hoeheK}px`);
+      wurzel.style.setProperty("--zelle-b", `${breiteK}px`);
+    }
+    wurzel.dataset.zelle = String(hoeheK);
+    const verschiebbar = scroller.scrollWidth > scroller.clientWidth + 2 || scroller.scrollHeight > scroller.clientHeight + 2;
+    wurzel.classList.toggle("sp-verschiebbar", verschiebbar);
+    verschiebenHinweis.hidden = !verschiebbar;
+    wurzel.dispatchEvent(new CustomEvent("zellgroesse", { detail: { hoehe: hoeheK, breite: breiteK } }));
+  };
+  const setzeZoom = (neu, merken = true) => {
+    zoom = Math.min(ZOOM.max, Math.max(ZOOM.min, neu));
+    berechnen();
+    if (merken) zoomMerken(raumId, zoom);
+  };
+  const verschiebenHinweis = h("p", { class: "klein leise sp-verschieben-hinweis", hidden: true }, "Nicht alles passt: zum Verschieben wischen – oder „−“ tippen.");
+  wurzel.append(verschiebenHinweis);
+  // Knöpfe − / + / Einpassen
+  const knopf = (text, label, fn) => h("button", { type: "button", class: "sp-zoom-knopf", "aria-label": label, title: label, onclick: fn }, text);
+  wurzel.prepend(
+    h("div", { class: "sp-zoom", role: "group", "aria-label": "Zoom" },
+      knopf("−", "Kleiner", () => setzeZoom(zoom / ZOOM.schritt)),
+      knopf("+", "Größer", () => setzeZoom(zoom * ZOOM.schritt)),
+      knopf("Einpassen", "Einpassen", () => setzeZoom(1)))
+  );
+  // Zwei Finger: zoomen (ein Finger verschiebt wie gewohnt)
+  const finger = new Map();
+  let pinch = null;
+  scroller.addEventListener("pointerdown", (ev) => {
+    if (ev.pointerType !== "touch") return;
+    finger.set(ev.pointerId, [ev.clientX, ev.clientY]);
+    if (finger.size === 2) {
+      const [a, c] = [...finger.values()];
+      pinch = { abstand: Math.hypot(a[0] - c[0], a[1] - c[1]) || 1, zoom };
+    }
+  });
+  scroller.addEventListener("pointermove", (ev) => {
+    if (!finger.has(ev.pointerId)) return;
+    finger.set(ev.pointerId, [ev.clientX, ev.clientY]);
+    if (pinch && finger.size === 2) {
+      const [a, c] = [...finger.values()];
+      setzeZoom(pinch.zoom * (Math.hypot(a[0] - c[0], a[1] - c[1]) / pinch.abstand), false);
+    }
+  });
+  const loslassen = (ev) => {
+    finger.delete(ev.pointerId);
+    if (pinch && finger.size < 2) {
+      pinch = null;
+      zoomMerken(raumId, zoom);
+    }
+  };
+  scroller.addEventListener("pointerup", loslassen);
+  scroller.addEventListener("pointercancel", loslassen);
+  const beobachter = new ResizeObserver(berechnen);
+  beobachter.observe(wurzel);
+  requestAnimationFrame(berechnen);
+  window.addEventListener("resize", berechnen, { passive: true });
+  wurzel.neuBerechnen = berechnen;
+  if (!zoomWerte) zoomWerteLaden().then(() => {
+    const z2 = zoomVon(raumId);
+    if (z2 !== zoom) (zoom = z2), berechnen();
+  });
 }
 
 /** Kästchengröße so wählen, dass das Raster in die Breite (und bei „passend“ auch in die Höhe) passt. */

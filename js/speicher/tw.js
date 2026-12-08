@@ -100,7 +100,7 @@ export function twPlaeneAb(z, sj) {
   return p.length ? p[0].gueltigAb : null;
 }
 
-const norm = (s) => String(s || "").replace(/\s+/g, "").toLocaleLowerCase("de");
+const norm = (s) => String(s || "").replace(/[\s\-‐-–]+/g, "").toLocaleLowerCase("de"); // „C108“ = „C 108“ = „c-108“
 /** Raum der Noten-App mit gleichem Namen (oder null). */
 export function raumNachName(z, name) {
   if (!name) return null;

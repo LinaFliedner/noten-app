@@ -412,6 +412,20 @@ Beispieldateien (erfunden) liegen im Projekt unter `testdaten/`. Zum Testen auf 
 - [ ] 276. „Angaben schnell setzen“ und Sitzplan-Vorschlag zeigen die Angaben aus der Maske.
 - [ ] 277. Elternmail steht auf der Schülerseite unter Kontakte; nicht im Aufgaben-Export an Teacher Workspace, nicht im Klassenlisten-PDF (dort nur Name und Telefon).
 
+## AQ. Sitzplan überall verknüpfen · Tische größer (Version 0.23.0)
+
+- [ ] 278. Testkurs mit Sitzplan in Raum „C 108“, Stunde im Stundenplan in „C108“ → Schnellbewertung → „Sitzplan“ zeigt den Plan.
+- [ ] 279. Testkurs mit Plan nur in B204, Stunde in C108 → Plan aus B204 mit Zeile „Sitzplan aus Raum B204 · Für C108 übernehmen“. Antippen → ab heute eigener Plan für C108 (leerer Raum bekommt die Tische mit).
+- [ ] 280. Testkurs ohne Plan → „Noch kein Sitzplan“ → „Sitzplan anlegen“: Tische des Raums sind da, alle Schüler*innen stehen unter „Ohne Platz“.
+- [ ] 281. Generator → Vorschlag → „Als Sitzplan übernehmen“ (Diskette) → sofort in der Schnellbewertung und bei „Nach Sitzplan“ in den Listen.
+- [ ] 282. Schnellbewertung → „Anpassen“: Smileys und Stempel sind weg. Zwei Personen nacheinander antippen tauscht sie; Ziehen mit dem Finger geht auch; „Vom Platz nehmen“ und „Noch ohne Platz“ funktionieren. „Fertig“ → „Sitzplan gespeichert – gilt ab heute“, Historie hat eine Version mehr, alle Bewertungen der Stunde bleiben bei den Personen. „Rückgängig“ nimmt die Version wieder weg.
+- [ ] 283. Kursseite → Reiter „Sitzplan“ → „Anpassen“: gleich wie in der Schnellbewertung.
+- [ ] 284. Listen und Noten-Tracker „Nach Sitzplan“: von vorne links bis hinten rechts, Personen ohne Platz am Ende. Ohne Plan: „Noch kein Sitzplan – alphabetisch sortiert“.
+- [ ] 285. Plätze deutlich größer, Namen gut lesbar (auch zweizeilig). Der Plan füllt die Breite. Großer Raum: Fläche lässt sich verschieben, Hinweis darunter.
+- [ ] 286. Zwei Finger zoomen, „−“ / „+“ / „Einpassen“. App schließen und neu öffnen: Zoom für diesen Raum ist noch da.
+- [ ] 287. Editor: „Ohne Platz“ steht als Leiste über dem Plan, Tische rasten weiter im Raster ein. Holzoptik unverändert.
+- [ ] 288. Bestehende Sitzpläne und Historie sind nach dem Update unverändert da.
+
 ## Nach dem Test
 
 Wenn du die Test-Einrichtung löschen und mit echten Daten neu beginnen willst: App-Symbol lange drücken → „App entfernen“. Dabei werden alle Daten **dieser** App gelöscht. Den Passkey „Noten-App“ kannst du unter Einstellungen → Passwörter löschen.

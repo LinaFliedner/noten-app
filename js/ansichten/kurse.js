@@ -24,7 +24,8 @@ import { zeigeBeobachtungen } from "./beobachtungen.js";
 import { kursKorrekturen } from "./korrekturen.js";
 import { neuZeichnenAnOrt } from "../kern/seite.js";
 import { aktiveRaeume, raum as raumVon } from "../speicher/raeume.js";
-import { sitzplanFuer, sitzReihenfolge } from "../speicher/sitzplan.js";
+import { sitzplanFuer, sitzReihenfolge, planFuerRaumUebernehmen } from "../speicher/sitzplan.js";
+import { sitzplanAnpassen } from "../funktionen/sitzanpassen.js";
 import { sitzplanAnsicht, blickrichtung, blickUmschalter } from "./sitzplanansicht.js";
 import * as bewertung from "../speicher/bewertung.js";
 import { adresseVon, wechselPopup } from "./schnellbewertung.js";
@@ -339,7 +340,8 @@ function kursSeite(ziel, id, neuZeichnen, reiter = "schueler", modus = "") {
           "div",
           { class: "chips chips-klein", role: "group", "aria-label": "Reihenfolge" },
           h("button", { type: "button", class: "chip", "aria-pressed": String(!kursAnsicht.nachSitzplan), onclick: () => ((kursAnsicht.nachSitzplan = false), neuZeichnenAnOrt()) }, "Nach Nachname"),
-          mitSitzplan ? h("button", { type: "button", class: "chip", "aria-pressed": String(kursAnsicht.nachSitzplan), onclick: () => ((kursAnsicht.nachSitzplan = true), neuZeichnenAnOrt()) }, "Nach Sitzplan") : null
+          h("button", { type: "button", class: "chip", "aria-pressed": String(kursAnsicht.nachSitzplan), onclick: () => ((kursAnsicht.nachSitzplan = true), neuZeichnenAnOrt()) }, "Nach Sitzplan"),
+          kursAnsicht.nachSitzplan && !mitSitzplan ? h("span", { class: "klein leise" }, "Noch kein Sitzplan – alphabetisch sortiert") : null
         ),
         h(
           "div",
@@ -576,16 +578,27 @@ function standardRaumPopup(k, anker) {
 }
 
 /** Sitzplan-Ansicht auf der Kursseite: nur anzeigen, Name antippen → Schülerseite. */
+let kursAnpassen = null; // Kurs-id, deren Sitzplan gerade angepasst wird (nur Arbeitsspeicher)
 function sitzplanBereich(k, e, lesen) {
+  if (e.status === "ok" && kursAnpassen === k.id && !lesen)
+    return sitzplanAnpassen(e, {
+      kurs: k,
+      ansichtOptionen: { passend: "locker", zuschnitt: true },
+      beiFertig: () => ((kursAnpassen = null), neuZeichnenAnOrt()),
+      beiAbbrechen: () => ((kursAnpassen = null), neuZeichnenAnOrt()),
+    });
   if (e.status === "kein-raum")
     return h("div", { class: "sitzplan-leer" }, h("p", {}, "Für diesen Kurs ist noch kein Raum festgelegt. Lege oben einen Standardraum fest."), lesen ? null : h("div", { class: "aktionen" }, textlink("Sitzplan anlegen", () => (location.hash = `#/sitzplan/${k.id}`))));
   if (e.status === "kein-sitzplan")
-    return h("div", { class: "sitzplan-leer" }, h("p", {}, `Für diesen Kurs gibt es noch keinen Sitzplan in Raum ${e.raum.name}.`), lesen ? null : h("div", { class: "aktionen" }, knopfHaupt("Sitzplan anlegen", () => (location.hash = `#/sitzplan/${k.id}/${e.raum.id}`), { symbolName: "sitzplaene" })));
+    return h("div", { class: "sitzplan-leer" }, h("p", {}, "Noch kein Sitzplan für diesen Kurs."), h("p", { class: "klein leise" }, e.raum.tische.length ? `Die Tische aus Raum ${e.raum.name} sind schon da, alle Schüler*innen stehen bereit.` : "Alle Schüler*innen des Kurses stehen schon bereit."), lesen ? null : h("div", { class: "aktionen" }, knopfHaupt("Sitzplan anlegen", () => (location.hash = `#/sitzplan/${k.id}/${e.raum.id}`), { symbolName: "sitzplaene" })));
   return h(
     "div",
     { class: "formular" },
-    h("div", { class: "aktionen" }, blickUmschalter(neuZeichnenAnOrt), h("span", { class: "klein leise" }, `Raum ${e.raum.name} · gespeichert am ${m.datumDeutsch(e.gespeichert.slice(0, 10))}`)),
-    sitzplanAnsicht(e, { modus: "anzeige", kursFarbe: k.farbe, passend: "locker", beiPlatzTipp: (p) => p.person && (location.hash = `#/schueler/${p.person.id}`) }),
+    h("div", { class: "aktionen" }, blickUmschalter(neuZeichnenAnOrt), h("span", { class: "klein leise" }, `Raum ${e.raum.name} · gültig ab ${m.datumDeutsch(e.gespeichert.slice(0, 10))}`), lesen ? null : textlink("Anpassen", () => ((kursAnpassen = k.id), neuZeichnenAnOrt()), { symbolName: "bearbeiten", pfeil: false, klasse: "textlink-leise sb-anpassen" })),
+    e.andererRaum && e.stundenRaum
+      ? h("p", { class: "klein leise sb-sitz-herkunft" }, `Sitzplan aus Raum ${e.raum.name} · `, lesen ? null : h("button", { type: "button", class: "textlink", onclick: () => planUebernehmen(k, e) }, `Für ${e.stundenRaum.name} übernehmen`))
+      : null,
+    sitzplanAnsicht(e, { modus: "anzeige", kursFarbe: k.farbe, passend: "locker", zuschnitt: true, beiPlatzTipp: (p) => p.person && (location.hash = `#/schueler/${p.person.id}`) }),
     e.ohnePlatz.length ? h("p", { class: "klein leise" }, `Ohne Platz: ${e.ohnePlatz.map((p) => p.anzeige).join(", ")}`) : null,
     h(
       "div",
@@ -595,6 +608,20 @@ function sitzplanBereich(k, e, lesen) {
       textlink("Regeln & Wünsche", () => (location.hash = `#/sitzregeln/${k.id}`), { pfeil: false, klasse: "textlink-leise" })
     )
   );
+}
+
+async function planUebernehmen(k, e) {
+  const belegung = Object.fromEntries(e.plaetze.filter((p) => p.person).map((p) => [p.id, p.person.id]));
+  let r = null;
+  try {
+    await tresor.aendern((d) => void (r = planFuerRaumUebernehmen(d, k.id, e.raum.id, e.stundenRaum.id, belegung, jetzt())));
+  } catch (f) {
+    protokolliere("Sitzplan übernehmen", f);
+    meldung("Das hat nicht geklappt.", { fehler: true });
+    return;
+  }
+  meldung(`Sitzplan für ${e.stundenRaum.name} übernommen – gilt ab heute.` + (r.tischeKopiert ? " Die Tische wurden mitkopiert." : ""));
+  neuZeichnenAnOrt();
 }
 
 function belegungsAuswahl(zu, lesen, p) {
