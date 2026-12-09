@@ -17,8 +17,9 @@ import { sitzplanAnsicht, blickrichtung } from "./sitzplanansicht.js";
 import { angezeigtesSchuljahr } from "./schuljahrwahl.js";
 import { ohneSchuljahr } from "./kurse.js";
 import { leistungZeichen, leistungBeschriftung, fehltZeichen } from "../funktionen/leistungsanzeige.js";
-import { aendern, rueckgaengig, kannRueckgaengig, markierung, platzMarkierung, fehltKlasse, bewertungsPopup } from "../funktionen/bewerten.js";
+import { aendern, rueckgaengig, kannRueckgaengig, markierung, platzMarkierung, fehltKlasse, bewertungsPopup, speicherModus, pufferStarten, pufferBeenden, aktuellerEintrag, ungespeichert, pufferSpeichern, pufferVerwerfen } from "../funktionen/bewerten.js";
 import { beobachtetZeichen, beobachtungsAuswahl } from "../funktionen/beobachten.js";
+import { bemerkungenWahl } from "../funktionen/bemerkungswahl.js";
 import * as stempel from "../speicher/stempel.js";
 import * as bo from "../speicher/beobachtungen.js";
 import { tischGruppe } from "../speicher/raeume.js";
@@ -32,10 +33,17 @@ const listeSortierung = { nachSitzplan: false };
 let letzteZelle = null; // zuletzt berechnete Platzgröße (gegen Springen beim Neuzeichnen)
 let anpassenAn = false; // „Anpassen“ in der Sitzplan-Ansicht (nur Arbeitsspeicher)
 
-export async function zeigeSchnellbewertung(ziel, { params }) {
+/**
+ * Optionen (Nachtrag 09.12., Pop-up): imFenster, neuZeichnen (nur das Pop-up neu), schliessen, adresseSetzen
+ * (Adresse des Pop-ups ändern, ohne die Seite darunter), vorSchliessen (Rückfrage bei ungespeicherten Änderungen).
+ */
+export async function zeigeSchnellbewertung(ziel, optionen = {}) {
+  const { params, imFenster = false, schliessen = null, vorSchliessen = () => {} } = optionen;
+  const neuHier = optionen.neuZeichnen || neuZeichnenAnOrt;
+  const adresseSetzen = optionen.adresseSetzen || ((adr) => history.replaceState(null, "", adr));
   const z = tresor.daten();
   const [kursId, datum, nr, zusatz] = params;
-  if (!kursId) return startAuswahl(ziel);
+  if (!kursId) return startAuswahl(ziel, optionen, adresseSetzen);
 
   const kurs = m.kurs(z, kursId);
   if (!kurs) return anhaengen(ziel, ueberschrift("Schnellbewertung", "Nicht gefunden"), h("div", { class: "karte" }, h("p", {}, "Diesen Kurs gibt es nicht mehr.")));
@@ -49,6 +57,11 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
   document.title = `Schnellbewertung ${kurs.name} · Grade Garden`;
   const sj = m.schuljahr(z, kurs.schuljahr);
   const lesen = m.kursNurLesen(z, kurs);
+  // Speichern: automatisch (jeder Tipp) oder nur mit „Speichern“ (Arbeitskopie, Einstellungen → Schnellbewertung)
+  const klick = !lesen && speicherModus() === "klick";
+  if (klick) await pufferStarten(stunde);
+  else pufferBeenden();
+  vorSchliessen(klick ? () => schliessenFragen() : null);
   const tagInfo = b.stundenEinesTages(z, stunde.datum);
   const raumObj = stunde.raum ? raumVon(z, stunde.raum) : null;
 
@@ -67,23 +80,18 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
   const smileyGroesse = (await tresor.geraetWertLesen("smileyGroesseListe").catch(() => null)) === "mittel" ? "mittel" : "klein";
   const arbeitsbereich = h("div", { class: `sb-arbeitsbereich sb-smiley-${smileyGroesse}` }, flaeche, stempelLeiste);
 
+  // Schlanke Kopfzeile (Nachtrag 09.12.): eine Zeile, weiß, Kursfarbe nur als Punkt
+  const ansichtOrt = h("span", { class: "sb-ansicht-ort" });
   anhaengen(
     ziel,
     h(
       "section",
-      { class: `karte kurs-kopf sb-kopf kf-${kurs.farbe}` },
-      h(
-        "div",
-        { class: "kurs-kopf-oben" },
-        ueberschrift("Schnellbewertung", kurs.name),
-        h(
-          "button",
-          { type: "button", class: "symbolknopf", "aria-label": "Weitere Aktionen", onclick: (e) => kopfMenue(e.currentTarget) },
-          symbol("mehr")
-        )
-      ),
+      { class: "sb-kopf-schlank" + (imFenster ? " im-fenster" : "") + (klick ? " mit-speichern" : "") },
+      h("span", { class: "sb-kursname" }, h("span", { class: `sb-kurspunkt kf-${kurs.farbe}`, "aria-hidden": "true" }), h("span", { class: "sb-kursname-text" }, kurs.name)),
       kopfZeile,
-      zwischenstand
+      ansichtOrt,
+      zwischenstand,
+      h("button", { type: "button", class: "symbolknopf", "aria-label": "Weitere Aktionen", onclick: (e) => kopfMenue(e.currentTarget) }, symbol("mehr"))
     ),
     tagInfo.art === "ferien" || tagInfo.art === "frei" ? hinweis(`${tagInfo.name}: An diesem Tag ist eigentlich kein Unterricht. Bewerten ist trotzdem möglich.`, { art: "hinweis-butter" }) : null,
     lesen ? h("p", { class: "klein leise" }, "Archiviert – nur lesen.") : null,
@@ -100,7 +108,8 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
     h(
       "button",
       { type: "button", class: "sb-stundenwahl", onclick: () => wechselPopup(stunde, kurs) },
-      `${datumMitTag(m.ausIso(stunde.datum))} · ${b.stundenText(stunde, { mitTag: false }).split(" · ")[1]}` + (raumObj ? ` · Raum ${raumObj.name}` : "") + (stunde.zusaetzlich ? " · zusätzlich" : ""),
+      // kompakt: „Di 8.12. · 5.–6. Std. · 204“
+      `${["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"][m.ausIso(stunde.datum).getDay()]} ${Number(stunde.datum.slice(8, 10))}.${Number(stunde.datum.slice(5, 7))}. · ${b.stundenText(stunde, { mitTag: false }).split(" · ")[1]}` + (raumObj ? ` · ${raumObj.name}` : "") + (stunde.zusaetzlich ? " · zus." : ""),
       symbol("unten")
     ),
     h("button", { type: "button", class: "symbolknopf", "aria-label": "Nächste Stunde dieses Kurses", disabled: !nachher, onclick: () => nachher && (location.hash = adresseVon(nachher)) }, symbol("rechts"))
@@ -113,7 +122,7 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
   const vollName = new Map(personen.map((p) => [p.id, m.person(z, p.id)]));
 
   function eintrag() {
-    return b.eintragVon(tresor.daten(), stunde);
+    return aktuellerEintrag(stunde);
   }
 
   function zeichne() {
@@ -128,13 +137,15 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
       if (d.leistung) bewertet += 1;
       if (b.fehlt(d)) fehlen += 1;
     }
-    ersetze(status, `${bewertet} bewertet · ${fehlen} ${fehlen === 1 ? "fehlt" : "fehlen"}`);
+    ersetze(status);
+    status.title = `${bewertet} bewertet · ${fehlen} ${fehlen === 1 ? "fehlt" : "fehlen"}`;
     zeichneZwischenstand(e);
 
     if (b.istAusgefallen(e, stunde)) {
       aktiv = null;
       zeichneStempel(e);
       ersetze(leiste);
+      ersetze(ansichtOrt);
       // Ausfall aus Teacher Workspace: nicht hier zurücknehmbar. Eigene Markierung: zurücknehmbar.
       const ausTw = stunde.ausfallTw;
       ersetze(
@@ -145,7 +156,7 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
           h("p", { class: "heute-frei" }, "Diese Stunde ist ausgefallen."),
           ausTw ? h("p", { class: "klein" }, `Ausgefallen${ausTw.grund ? `: ${ausTw.grund}` : ""} – voreingestellt aus Teacher Workspace `, twZeichen()) : null,
           hatEintraegeText(e),
-          lesen ? null : h("div", { class: "aktionen" }, knopfHaupt("Doch stattgefunden", () => aendern(stunde, (x) => (ausTw ? (x.stattgefunden = true) : null, (x.ausgefallen = false), x), "Doch stattgefunden", neuZeichnenAnOrt), { symbolName: "haken" }))
+          lesen ? null : h("div", { class: "aktionen" }, knopfHaupt("Doch stattgefunden", () => aendern(stunde, (x) => (ausTw ? (x.stattgefunden = true) : null, (x.ausgefallen = false), x), "Doch stattgefunden", neuHier), { symbolName: "haken" }))
         )
       );
       return;
@@ -154,17 +165,20 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
     const modus = mitSitzplan ? tresor.ansichtVon(kurs.id) || "sitzplan" : "liste";
     arbeitsbereich.classList.toggle("sb-modus-liste", modus === "liste" || !mitSitzplan);
     ersetze(
-      leiste,
+      ansichtOrt,
       h(
         "div",
-        { class: "chips chips-klein", role: "group", "aria-label": "Ansicht" },
+        { class: "sb-umschalter", role: "group", "aria-label": "Ansicht" },
         [
           ["sitzplan", "Sitzplan"],
           ["liste", "Liste"],
         ].map(([w, t]) =>
-          h("button", { type: "button", class: "chip", "aria-pressed": String(modus === w), disabled: w === "sitzplan" && !mitSitzplan, onclick: () => tresor.ansichtMerken(kurs.id, w).then(zeichne) }, t)
+          h("button", { type: "button", class: "sb-umschalter-knopf", "aria-pressed": String(modus === w), disabled: w === "sitzplan" && !mitSitzplan, onclick: () => tresor.ansichtMerken(kurs.id, w).then(zeichne) }, t)
         )
-      ),
+      )
+    );
+    ersetze(
+      leiste,
       modus === "liste"
         ? h("label", { class: "haken-zeile klein" }, (() => {
             const c = h("input", { type: "checkbox", checked: listeSortierung.nachSitzplan, onchange: (ev) => ((listeSortierung.nachSitzplan = ev.target.checked), zeichne()) });
@@ -196,7 +210,7 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
       return ersetze(flaeche, sitzplanAnpassen(sitz, {
         kurs,
         ansichtOptionen: { passend: "locker", zuschnitt: true },
-        beiFertig: (gespeichert) => ((anpassenAn = false), gespeichert ? neuZeichnenAnOrt() : zeichne()),
+        beiFertig: (gespeichert) => ((anpassenAn = false), gespeichert ? neuHier() : zeichne()),
         beiAbbrechen: () => ((anpassenAn = false), zeichne()),
       }));
     }
@@ -286,34 +300,37 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
       el.addEventListener("click", () => (lang ? (lang = false) : waehle(st)));
       return el;
     };
-    // ＋ / △: Antippen öffnet die Auswahl (nur Stärken bzw. Entwicklungsbereiche). Die gewählte Bemerkung ist dann
-    // der aktive Stempel und steht klein am Knopf. Aktiven Knopf noch einmal antippen → Stempel aus.
-    const bemerkung = (art, label) => {
-      const aktivHier = aktiv && aktiv.art === "beobachtung" && (bo.eintrag(tresor.daten(), aktiv.eintrag) || {}).art === art ? aktiv : null;
+    // Ein Feld „Bemerkungen“ (Nachtrag 09.12.): Antippen öffnet das Pop-up mit Kategorien. Die gewählte Bemerkung
+    // ist dann der aktive Stempel und steht gekürzt im Feld; × daneben hebt die Auswahl auf.
+    const bemerkungFeld = () => {
+      const aktivHier = aktiv && aktiv.art === "beobachtung" ? aktiv : null;
       const eintr = aktivHier && bo.eintrag(tresor.daten(), aktivHier.eintrag);
-      const n = aktivHier ? stempel.anzahl(e, ids, aktivHier) : ids.filter((pid) => bo.vonStunde(e, pid).some((x) => (bo.eintrag(tresor.daten(), x.eintrag) || {}).art === art)).length;
-      return h(
-        "button",
-        {
-          type: "button",
-          class: "sb-stempel sb-stempel-bem" + (aktivHier ? " aktiv" : ""),
-          "aria-pressed": String(!!aktivHier),
-          "aria-label": aktivHier ? `${label}: ${eintr.text} – noch einmal tippen beendet den Stempel` : `${label}: Bemerkung auswählen`,
-          title: aktivHier ? eintr.text : label,
-          onclick: () => {
-            if (aktivHier) return waehle(aktivHier);
-            beobachtungsAuswahl(stunde, [], () => {}, {
-              nurArt: art,
-              waehlen: (x) => {
-                aktiv = { art: "beobachtung", eintrag: x.id };
-                zeichne();
-              },
-            });
+      const n = aktivHier ? stempel.anzahl(e, ids, aktivHier) : ids.filter((pid) => bo.vonStunde(e, pid).length).length;
+      const oeffnen = () =>
+        bemerkungenWahl({
+          waehlen: (x) => {
+            aktiv = { art: "beobachtung", eintrag: x.id };
+            zeichne();
           },
-        },
-        h("span", { class: `sb-stempel-bemerkung bo-${art}` }, bo.ARTEN[art].zeichen),
-        aktivHier && !bo.istFest(eintr.id) ? h("span", { class: "sb-stempel-bem-text" }, eintr.text) : null,
-        n ? h("span", { class: "sb-stempel-zahl", "aria-label": `${n} in dieser Stunde` }, String(n)) : null
+        });
+      return h(
+        "div",
+        { class: "sb-bem-feld" + (aktivHier ? " aktiv" : "") },
+        h(
+          "button",
+          {
+            type: "button",
+            class: "sb-stempel sb-stempel-bem" + (aktivHier ? " aktiv" : ""),
+            "aria-pressed": String(!!aktivHier),
+            "aria-label": aktivHier ? `Bemerkung: ${eintr ? eintr.text : ""} – antippen wählt eine andere` : "Bemerkungen: auswählen",
+            title: aktivHier && eintr ? eintr.text : "Bemerkungen",
+            onclick: oeffnen,
+          },
+          h("span", { class: "sb-stempel-symbol" }, symbol("notiz")),
+          h("span", { class: "sb-bem-text" }, aktivHier && eintr ? `${bo.ARTEN[eintr.art].zeichen} ${bo.istFest(eintr.id) ? "" : eintr.text}`.trim() : "Bemerk."),
+          n ? h("span", { class: "sb-stempel-zahl", "aria-label": `${n} in dieser Stunde` }, String(n)) : null
+        ),
+        aktivHier ? h("button", { type: "button", class: "sb-bem-aus", "aria-label": "Bemerkung abwählen", onclick: () => ((aktiv = null), zeichne()) }, "×") : null
       );
     };
     ersetze(
@@ -321,10 +338,7 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
       b.LEISTUNGEN.map(([w]) => knopf({ art: "leistung", wert: w }, leistungZeichen(w), `Stempel ${leistungBeschriftung(w)} (lange drücken: allen ohne Smiley geben)`, "", () => allenOhneSmiley({ art: "leistung", wert: w }))),
       knopf({ art: "fehlt" }, fehltZeichen(), "Stempel: fehlt"),
       knopf({ art: "material" }, h("span", { class: "sb-stempel-symbol" }, symbol("material")), "Stempel: Material fehlt"),
-      h("span", { class: "sb-stempel-trenner", "aria-hidden": "true" }),
-      bemerkung("staerke", "Bemerkung positiv"),
-      bemerkung("entwicklung", "Bemerkung negativ"),
-      h("span", { class: "sb-stempel-trenner", "aria-hidden": "true" }),
+      bemerkungFeld(),
       knopf({ art: "radierer" }, h("span", { class: "sb-stempel-symbol" }, symbol("radierer")), "Radierer: entfernt Smiley bzw. „fehlt“"),
       h("button", { type: "button", class: "sb-stempel", "aria-label": "Rückgängig", title: "Rückgängig", disabled: !kannRueckgaengig(), onclick: () => rueckgaengig(zeichne) }, h("span", { class: "sb-stempel-symbol" }, symbol("wiederherstellen")))
     );
@@ -411,7 +425,7 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
       return;
     }
     meldung(`Sitzplan für ${ziel.name} übernommen – gilt ab heute.` + (r.tischeKopiert ? " Die Tische wurden mitkopiert." : "") + (r.ohnePlatz ? ` ${r.ohnePlatz} ohne Platz.` : ""));
-    neuZeichnenAnOrt();
+    neuHier();
   }
 
   // ---------- Listenansicht: Knöpfe direkt in der Zeile ----------
@@ -476,39 +490,65 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
     );
   }
 
-  // ---------- Zwischenstand / Stunde abschließen (Auftrag 15) ----------
+  // ---------- Stand, Zurücksetzen, Speichern, Stunde abschließen (Kopfzeile, Nachtrag 09.12.) ----------
   function zeichneZwischenstand(e) {
     const z0 = tresor.daten();
     const st = b.stundenStatus(z0, stunde, e);
     const { erledigt, gesamt } = b.bewertungsStand(z0, stunde, e);
     if (st === "ausgefallen") return ersetze(zwischenstand);
     const abgeschlossen = !!(e && e.abgeschlossen);
-    const text =
-      st === "eingetragen"
-        ? `${abgeschlossen ? "Stunde abgeschlossen" : e && e.keineBewertung ? "Keine Bewertung nötig" : "Alle eingetragen"} · ${erledigt} von ${gesamt}`
-        : `Zwischenstand gespeichert · ${erledigt} von ${gesamt}`;
+    const offen = klick && ungespeichert(stunde);
     ersetze(
       zwischenstand,
-      h("span", { class: "sb-zwischenstand-text" }, symbol(st === "eingetragen" ? "haken" : "diskette"), text),
+      h("span", { class: "sb-stand", title: st === "eingetragen" ? (abgeschlossen ? "Stunde abgeschlossen" : "Alle eingetragen") : "" }, st === "eingetragen" ? symbol("haken") : null, `${erledigt} von ${gesamt}`),
       lesen
         ? null
-        : h(
-            "span",
-            { class: "aktionen sb-zwischenstand-aktionen" },
+        : [
+            h("button", { type: "button", class: "textlink textlink-leise sb-kopf-knopf sb-reset", "aria-label": "Zurücksetzen", title: "Zurücksetzen", onclick: () => zuruecksetzen() }, symbol("wiederherstellen"), h("span", { class: "sb-kopf-text" }, "Zurücksetzen")),
+            klick
+              ? h("button", { type: "button", class: "textlink sb-kopf-knopf sb-speichern", onclick: () => speichernJetzt() }, symbol("diskette"), "Speichern", offen ? h("span", { class: "sb-ungespeichert", title: "Ungespeicherte Änderungen", "aria-label": "Ungespeicherte Änderungen" }) : null)
+              : null,
             abgeschlossen
-              ? textlink("Stunde wieder öffnen", () => aendern(stunde, (x) => ((x.abgeschlossen = false), x), "Stunde wieder geöffnet", zeichne), { pfeil: false, klasse: "textlink-leise" })
-              : st === "eingetragen"
-                ? null
-                : knopfHaupt("Stunde abschließen", () => aendern(stunde, (x) => ((x.abgeschlossen = true), x), "Stunde abgeschlossen", zeichne), { symbolName: "haken" }),
-            st === "eingetragen" ? null : textlink("Zwischenstand speichern", zwischenstandSpeichern, { pfeil: false, klasse: "textlink-leise" })
-          )
+              ? h("button", { type: "button", class: "textlink textlink-leise sb-kopf-knopf", onclick: () => (klick ? pufferSpeichern(stunde, (x) => ((x.abgeschlossen = false), x)).then(() => zeichne()) : aendern(stunde, (x) => ((x.abgeschlossen = false), x), "Stunde wieder geöffnet", zeichne)) }, "Wieder öffnen")
+              : h("button", { type: "button", class: "knopf-haupt sb-abschliessen", "aria-label": klick ? "Speichern und Stunde abschließen" : "Stunde abschließen", onclick: () => abschliessen() }, symbol("haken"), h("span", { class: "sb-lang" }, "Stunde abschließen"), h("span", { class: "sb-kurz" }, "Abschließen")),
+          ]
     );
   }
-  // Speichert nichts Neues (jeder Tipp ist schon gespeichert): bestätigt nur und schließt die Schnellbewertung.
-  function zwischenstandSpeichern() {
-    meldung("Zwischenstand gespeichert ✓");
-    if (history.length > 1) history.back();
-    else location.hash = "#/start";
+  async function speichernJetzt() {
+    if (await pufferSpeichern(stunde)) meldung("Gespeichert ✓");
+    zeichne();
+  }
+  async function abschliessen() {
+    if (klick) {
+      if (await pufferSpeichern(stunde, (x) => ((x.abgeschlossen = true), x))) meldung("Gespeichert · Stunde abgeschlossen ✓");
+      return zeichne();
+    }
+    aendern(stunde, (x) => ((x.abgeschlossen = true), x), "Stunde abgeschlossen", zeichne);
+  }
+  /** Beim Schließen mit ungespeicherten Änderungen: „Änderungen speichern?“ → true = schließen. */
+  function schliessenFragen() {
+    if (!ungespeichert(stunde)) return Promise.resolve(true);
+    return new Promise((fertig) => {
+      let entschieden = false;
+      const popup = oeffnePopup({ kicker: kurs.name, titel: "Änderungen speichern?", beimSchliessen: () => !entschieden && fertig(false) });
+      popup.koerper.append(h("p", {}, "Du hast Eingaben, die noch nicht gespeichert sind."));
+      anhaengen(
+        popup.fuss,
+        knopfHaupt("Speichern", async () => {
+          entschieden = true;
+          const ok = await pufferSpeichern(stunde);
+          popup.schliessen();
+          fertig(ok);
+        }),
+        textlink("Verwerfen", () => {
+          entschieden = true;
+          pufferVerwerfen(stunde);
+          popup.schliessen();
+          fertig(true);
+        }, { pfeil: false, klasse: "textlink-warnung" }),
+        textlink("Weiter bearbeiten", () => popup.schliessen(), { pfeil: false, klasse: "textlink-leise" })
+      );
+    });
   }
 
   // ---------- Menü im Kopf ----------
@@ -517,8 +557,7 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
     aktionsMenue(anker, "Diese Stunde", [
       { text: "Noten-Tracker des Kurses", symbolName: "verlauf", aktion: () => (location.hash = `#/kurse/${kurs.id}/noten`) },
       lesen ? null : kannRueckgaengig() ? { text: "Letzte Änderung rückgängig", symbolName: "wiederherstellen", aktion: () => rueckgaengig(zeichne) } : null,
-      lesen ? null : stunde.ausfallTw || (e && e.ausgefallen) ? { text: "Doch stattgefunden", symbolName: "haken", aktion: () => aendern(stunde, (x) => (stunde.ausfallTw ? (x.stattgefunden = true) : null, (x.ausgefallen = false), x), "Doch stattgefunden", neuZeichnenAnOrt) } : { text: "Stunde fiel aus", symbolName: "schliessen", aktion: () => ausfallen() },
-      lesen || !b.hatEintraege(e) ? null : { text: "Alle Bewertungen dieser Stunde zurücksetzen", symbolName: "loeschen", warnung: true, aktion: () => zuruecksetzen() },
+      lesen ? null : stunde.ausfallTw || (e && e.ausgefallen) ? { text: "Doch stattgefunden", symbolName: "haken", aktion: () => aendern(stunde, (x) => (stunde.ausfallTw ? (x.stattgefunden = true) : null, (x.ausgefallen = false), x), "Doch stattgefunden", neuHier) } : { text: "Stunde fiel aus", symbolName: "schliessen", aktion: () => ausfallen() },
     ]);
   }
 
@@ -531,19 +570,29 @@ export async function zeigeSchnellbewertung(ziel, { params }) {
     anhaengen(popup.fuss, knopfHaupt("Als ausgefallen markieren", () => (popup.schliessen(), setzen())), textlink("Abbrechen", () => popup.schliessen(), { pfeil: false, klasse: "textlink-leise" }));
   }
 
+  /** Zurücksetzen: nur diese Stunde. Vorher ein Sicherungspunkt, danach 10 Sekunden „Rückgängig“. */
   function zuruecksetzen() {
-    const popup = oeffnePopup({ kicker: kurs.name, titel: "Alles zurücksetzen?" });
-    popup.koerper.append(h("p", {}, "Alle Bewertungen, Fehlzeiten und Material-Markierungen dieser Stunde werden entfernt. Vorher wird automatisch ein Sicherungspunkt angelegt."));
-    const knopf = knopfHaupt("Zurücksetzen", async () => {
-      knopf.disabled = true;
+    const alleEntfernen = async (popup) => {
       try {
         await tresor.sicherungspunktAnlegen("Vor dem Zurücksetzen einer Stunde");
       } catch (f) {
         protokolliere("Sicherungspunkt", f);
       }
       popup.schliessen();
-      aendern(stunde, (x) => ((x.eintraege = {}), x), "Stunde zurückgesetzt", zeichne);
-    }, { symbolName: "loeschen" });
+      aendern(stunde, (x) => ((x.eintraege = {}), delete x.beobachtungen, delete x.tpu, x), "Alle Eingaben dieser Stunde entfernt", zeichne, { dauer: 10000 });
+    };
+    const popup = oeffnePopup({ kicker: kurs.name, titel: klick ? "Zurücksetzen" : "Alle Eingaben dieser Stunde entfernen?" });
+    popup.koerper.append(h("p", {}, "Smileys, „fehlt“, Material und Bemerkungen dieser Stunde. Andere Stunden bleiben unverändert. Vorher wird automatisch ein Sicherungspunkt angelegt."));
+    if (klick) {
+      anhaengen(
+        popup.fuss,
+        knopfHaupt("Zum letzten gespeicherten Stand", () => (pufferVerwerfen(stunde), popup.schliessen(), meldung("Zurück zum gespeicherten Stand."), zeichne()), { symbolName: "wiederherstellen" }),
+        textlink("Alle Eingaben dieser Stunde entfernen", () => alleEntfernen(popup), { pfeil: false, klasse: "textlink-warnung" }),
+        textlink("Abbrechen", () => popup.schliessen(), { pfeil: false, klasse: "textlink-leise" })
+      );
+      return;
+    }
+    const knopf = knopfHaupt("Entfernen", () => ((knopf.disabled = true), alleEntfernen(popup)), { symbolName: "loeschen" });
     knopf.classList.add("knopf-warnung");
     anhaengen(popup.fuss, knopf, textlink("Abbrechen", () => popup.schliessen(), { pfeil: false, klasse: "textlink-leise" }));
   }
@@ -615,14 +664,14 @@ export function wechselPopup(stunde, kursStart) {
 // =====================================================================
 // Einstieg ohne Stunde: laufende Stunde, sonst letzte von heute, sonst Auswahl
 // =====================================================================
-function startAuswahl(ziel) {
+function startAuswahl(ziel, optionen = {}, adresseSetzen = (adr) => history.replaceState(null, "", adr)) {
   const z = tresor.daten();
   const sj = angezeigtesSchuljahr();
   if (!sj) return ohneSchuljahr(ziel, "Schnellbewertung");
   const aktuell = b.aktuelleStunde(z, jetzt());
   if (aktuell) {
-    history.replaceState(null, "", adresseVon(aktuell.stunde));
-    return zeigeSchnellbewertung(ziel, { params: [aktuell.stunde.kurs, aktuell.stunde.datum, String(aktuell.stunde.stunden[0])] });
+    adresseSetzen(adresseVon(aktuell.stunde));
+    return zeigeSchnellbewertung(ziel, { ...optionen, params: [aktuell.stunde.kurs, aktuell.stunde.datum, String(aktuell.stunde.stunden[0])] });
   }
   const kurse = m.kurseSortiert(m.kurseImJahr(z, sj.id));
   anhaengen(

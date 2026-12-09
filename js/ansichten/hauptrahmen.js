@@ -15,6 +15,8 @@ import { zeigeSitzplaene } from "./sitzplaene.js";
 import { zeigeSitzplanEditor } from "./sitzplaneditor.js";
 import { zeigeRaumEditor } from "./raumeditor.js";
 import { zeigeSchnellbewertung } from "./schnellbewertung.js";
+import { sbAnmelden, sbOeffnen } from "../funktionen/sbfenster.js";
+sbAnmelden(zeigeSchnellbewertung);
 import { zeigeVerlauf } from "./verlauf.js";
 import { zeigeNoten, zeigeSchnelleingabe } from "./noten.js";
 import { zeigeBeobachtungen } from "./beobachtungen.js";
@@ -241,8 +243,15 @@ function zeichneSeitenleiste() {
   });
 }
 
+const istSb = (adr) => /^#\/?schnellbewertung(\/|$)/.test(adr || "");
 function zeichneInhalt() {
   if (!rahmen || !rahmen.element.isConnected || !tresor.istEntsperrt()) return;
+  // Direkt aufgerufene Schnellbewertung (Lesezeichen, Weiterarbeiten): Startseite darunter, Pop-up darüber
+  if (istSb(location.hash)) {
+    const sb = location.hash;
+    history.replaceState(null, "", aktuelleAdresse && !istSb(aktuelleAdresse) ? aktuelleAdresse : "#/start");
+    setTimeout(() => sbOeffnen(sb), 0);
+  }
   const { bereich, param, params } = adresse();
   aktuelleAdresse = location.hash;
   editorAbmelden();
@@ -306,6 +315,12 @@ export function zeigeHauptrahmen(ziel) {
 window.addEventListener("hashchange", () => {
   const neu = location.hash;
   if (neu === aktuelleAdresse) return;
+  // Schnellbewertung als Pop-up: Seite darunter bleibt, Adresse zurück auf die Seite
+  if (istSb(neu) && rahmen && tresor.istEntsperrt()) {
+    history.replaceState(null, "", aktuelleAdresse || "#/start");
+    sbOeffnen(neu);
+    return;
+  }
   if (editorOffen()) {
     // Ungespeicherte Änderungen: Adresse zurücksetzen und nachfragen
     history.replaceState(null, "", aktuelleAdresse || "#/start");

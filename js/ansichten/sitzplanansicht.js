@@ -135,10 +135,17 @@ export function sitzplanAnsicht(ergebnis, { blickrichtung: richtung = blickricht
         class: "sp-tisch" + klassen + (ausgewaehlt && ausgewaehlt.has(t.id) ? " ausgewaehlt" : ""),
         "data-teil": t.id,
         style: bereich(t),
-      }, modus === "mini" ? null : holzTisch(zellen(t), { form: t.form, vorne }))
+      }, modus === "mini" || modus === "bewertung" ? null : holzTisch(zellen(t), { form: t.form, vorne }))
     );
   }
 
+  // Für schlichte Kästen (Schnellbewertung): Plätze nach dem ersten eines Tisches bekommen eine feine Trennlinie
+  const tischVon = new Map(ergebnis.tische.map((t) => [t.id, t]));
+  const trennKlasse = (p) => {
+    const t = tischVon.get(p.tisch);
+    if (!t || t.plaetze.indexOf(p.id) < 1) return "";
+    return t.richtung === "v" ? (vorne ? " trenn-unten" : " trenn-oben") : vorne ? " trenn-rechts" : " trenn-links";
+  };
   for (const p of ergebnis.plaetze) {
     const tippbar = !!beiPlatzTipp;
     const inhalt = [];
@@ -154,7 +161,7 @@ export function sitzplanAnsicht(ergebnis, { blickrichtung: richtung = blickricht
       tippbar ? "button" : "div",
       {
         type: tippbar ? "button" : null,
-        class: "sp-platz" + (p.person ? " besetzt" : " frei") + (p.id === hervorheben ? " hervorgehoben" : "") + (platzKlasse ? " " + (platzKlasse(p) || "") : ""),
+        class: "sp-platz" + (p.person ? " besetzt" : " frei") + trennKlasse(p) + (p.id === hervorheben ? " hervorgehoben" : "") + (platzKlasse ? " " + (platzKlasse(p) || "") : ""),
         "data-platz": p.id,
         "data-person": p.person ? p.person.id : null,
         "data-ablage": modus === "editor" ? "platz" : null,

@@ -426,6 +426,19 @@ Beispieldateien (erfunden) liegen im Projekt unter `testdaten/`. Zum Testen auf 
 - [ ] 287. Editor: „Ohne Platz“ steht als Leiste über dem Plan, Tische rasten weiter im Raster ein. Holzoptik unverändert.
 - [ ] 288. Bestehende Sitzpläne und Historie sind nach dem Update unverändert da.
 
+## AR. Schnellbewertung als Pop-up, Speichern, Bemerkungen (Version 0.24.0)
+
+- [ ] 289. Seitenleiste → „Schnellbewertung“: großes Pop-up über der Startseite. × / daneben tippen / nach unten wischen → Startseite wie vorher. Der Eintrag „Schnellbewertung“ ist nicht als aktive Seite markiert.
+- [ ] 290. Blitz in Woche oder Heute und „Wie lief's heute?“ öffnen ebenfalls das Pop-up.
+- [ ] 291. Pop-up offen lassen, App aus dem App-Umschalter wischen, neu öffnen und entsperren: Pop-up ist wieder offen.
+- [ ] 292. Kopfzeile: eine Zeile, weiß, Kursfarbe nur als Punkt; „x von y“, „Zurücksetzen“, „Stunde abschließen“. Kein „Zwischenstand speichern“ mehr.
+- [ ] 293. Einstellungen → Schnellbewertung → „nur mit Speichern“: Smiley setzen → Terracotta-Punkt bei „Speichern“. Schließen → „Änderungen speichern?“; „Verwerfen“ → nichts gespeichert; „Speichern“ → gespeichert.
+- [ ] 294. „nur mit Speichern“: Smileys setzen, App schließen, neu öffnen → Eingaben sind noch da (aber erst nach „Speichern“ gültig).
+- [ ] 295. „Zurücksetzen“ (automatisch): Rückfrage → alle Eingaben der Stunde weg, 10 Sekunden „Rückgängig“. Andere Stunden unverändert. Einstellungen → Sicherungspunkte: „Vor dem Zurücksetzen einer Stunde“.
+- [ ] 296. „Zurücksetzen“ (nur mit Speichern): „Zum letzten gespeicherten Stand“ und „Alle Eingaben dieser Stunde entfernen“.
+- [ ] 297. Werkzeugleiste: eine schmale Spalte; ein Feld „Bemerkungen“. Pop-up: Kategorien aufklappen, links △, rechts +, Suche, „nur △ / nur + (ohne Text)“. Bemerkung wählen → steht im Feld → Personen antippen; × hebt die Auswahl auf.
+- [ ] 298. Sitzplan im Pop-up: schlichte helle Kästen (kein Holz), Name und kleiner Smiley mittig, freie Plätze ohne Kreis. Sitzplan-Seite des Kurses: weiterhin Holztische.
+
 ## Nach dem Test
 
 Wenn du die Test-Einrichtung löschen und mit echten Daten neu beginnen willst: App-Symbol lange drücken → „App entfernen“. Dabei werden alle Daten **dieser** App gelöscht. Den Passkey „Noten-App“ kannst du unter Einstellungen → Passwörter löschen.

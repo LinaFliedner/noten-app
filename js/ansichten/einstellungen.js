@@ -62,6 +62,14 @@ function erinnerungKarte(neuZeichnen) {
       neuZeichnen();
     }, { beschriftung: "Darstellung der Leistung", klasse: "chips-klein" }),
     smileyGroesseFeld(),
+    h("span", { class: "feld-name" }, "Bewertungen speichern"),
+    chipAuswahl([["auto", "automatisch"], ["klick", "nur mit „Speichern“"]], tresor.daten().einstellungen.schnellbewertungSpeichern === "klick" ? "klick" : "auto", async (w) => {
+      await tresor.aendern((z) => void (z.einstellungen.schnellbewertungSpeichern = w));
+      neuZeichnen();
+    }, { beschriftung: "Bewertungen speichern", klasse: "chips-klein" }),
+    h("p", { class: "klein leise" }, tresor.daten().einstellungen.schnellbewertungSpeichern === "klick"
+      ? "Eingaben gelten erst nach „Speichern“. Bis dahin liegen sie verschlüsselt auf diesem Gerät – auch wenn die App geschlossen wird."
+      : "Jede Eingabe wird sofort gespeichert (Smileys, fehlt, Material, Bemerkungen)."),
     h("span", { class: "feld-name" }, "Erinnerungen"),
     h("p", { class: "klein leise" }, "Nach der letzten Stunde des Tages erinnert ein kleiner Zettel „Wie lief's heute?“ an noch offene Stunden – höchstens einmal am Tag (nach „Später“ noch einmal). Frühere Tage summieren sich nicht auf; sie bleiben in der Woche auf der Startseite bewertbar."),
     schalter("Erinnerung „Wie lief's heute?“", e.an, (an) => speichern({ an })),

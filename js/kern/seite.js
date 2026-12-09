@@ -14,3 +14,6 @@ export function neuZeichnenAnOrt() {
 
 /** Wird bei jedem Seitenwechsel mit der neuen Adresse aufgerufen (z. B. Gesprächsansicht ausschalten). */
 export const seitenwechsel = new Set();
+
+/** Offenes Schnellbewertungs-Pop-up (Adresse oder null) – für „Weiterarbeiten“, ohne Ring-Importe. */
+export const sbZustand = { adresse: null };

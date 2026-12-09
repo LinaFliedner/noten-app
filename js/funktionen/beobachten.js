@@ -9,7 +9,7 @@ import { jetzt } from "../kern/zeit.js";
 import * as tresor from "../speicher/tresor.js";
 import * as bo from "../speicher/beobachtungen.js";
 import { eintragVon } from "../speicher/bewertung.js";
-import { aendern } from "./bewerten.js";
+import { aendern, aktuellerEintrag } from "./bewerten.js";
 
 // Zuletzt gewählte Kategorie (nur Anzeige, wird nicht gespeichert)
 let letzteKategorie = null;
@@ -59,7 +59,7 @@ export function beobachtungsAuswahl(stunde, personen, danach = () => {}, { beimS
 
   /** Wie viele der ausgewählten Personen haben diese Kurzbeobachtung in dieser Stunde schon? */
   function schonDa(eintragId) {
-    const e = eintragVon(tresor.daten(), stunde);
+    const e = aktuellerEintrag(stunde);
     return ids.filter((pid) => bo.vonStunde(e, pid).some((x) => x.eintrag === eintragId)).length;
   }
 
@@ -150,7 +150,7 @@ export function beobachtungsAuswahl(stunde, personen, danach = () => {}, { beimS
  */
 export function beobachtungenAbschnitt(stunde, person, danach, { schliessen, lesen = false }) {
   const z = tresor.daten();
-  const liste = bo.vonStunde(eintragVon(z, stunde), person.id);
+  const liste = bo.vonStunde(aktuellerEintrag(stunde), person.id);
   return h(
     "div",
     { class: "bo-abschnitt" },

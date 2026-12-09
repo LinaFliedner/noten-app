@@ -9,7 +9,8 @@
 import { h } from "../kern/dom.js";
 import { dauerMeldung } from "../kern/popup.js";
 import { protokolliere } from "../kern/geraet.js";
-import { seitenwechsel } from "../kern/seite.js";
+import { seitenwechsel, sbZustand } from "../kern/seite.js";
+import { sbBeobachten } from "./sbfenster.js";
 import * as tresor from "../speicher/tresor.js";
 import * as m from "../speicher/modell.js";
 
@@ -27,7 +28,7 @@ const istEntwurfsfeld = (el) =>
   !el.disabled &&
   !el.readOnly &&
   !el.closest("[data-kein-entwurf]") &&
-  el.closest("#inhalt, .popup");
+  el.closest("#inhalt, .popup, .sb-fenster");
 
 /** Stabiler Schlüssel eines Feldes: Beschriftung/Platzhalter + Nummer unter gleichartigen Feldern. */
 function feldSchluessel(el) {
@@ -58,7 +59,8 @@ async function felderSchreiben() {
 function ortJetzt() {
   const inhalt = document.getElementById("inhalt");
   const details = inhalt ? [...inhalt.querySelectorAll("details")] : [];
-  return { adresse: location.hash || "#/start", scroll: Math.round(window.scrollY), offen: details.map((d, i) => (d.open ? i : -1)).filter((i) => i >= 0), zeit: Date.now() };
+  // sb: offenes Schnellbewertungs-Pop-up (Nachtrag 09.12.) – wird nach dem Entsperren wieder geöffnet
+  return { adresse: location.hash || "#/start", scroll: Math.round(window.scrollY), offen: details.map((d, i) => (d.open ? i : -1)).filter((i) => i >= 0), sb: sbZustand.adresse || null, zeit: Date.now() };
 }
 export async function ortMerken() {
   if (!tresor.istEntsperrt() || !wiederhergestellt) return;
@@ -108,6 +110,7 @@ export async function ortWiederherstellen() {
     const details = inhalt ? [...inhalt.querySelectorAll("details")] : [];
     for (const i of ort.offen || []) if (details[i]) details[i].open = true;
     window.scrollTo(0, ort.scroll || 0);
+    if (ort.sb && ortGueltig(tresor.daten(), ort.sb)) location.hash = ort.sb;
   };
   return ort.adresse;
 }
@@ -183,6 +186,7 @@ export function weiterarbeitenAnmelden(neuZeichnen) {
   document.addEventListener("input", (ev) => tresor.istEntsperrt() && istEntwurfsfeld(ev.target) && ev.isTrusted && feldGeaendert(ev.target), true);
   document.addEventListener("change", (ev) => tresor.istEntsperrt() && istEntwurfsfeld(ev.target) && feldGespeichert(ev.target), true);
   window.addEventListener("scroll", () => tresor.istEntsperrt() && ortBald(), { passive: true });
+  sbBeobachten(() => tresor.istEntsperrt() && wiederhergestellt && ortBald());
   document.addEventListener("toggle", () => tresor.istEntsperrt() && ortBald(), true);
   const sofort = () => {
     if (!tresor.istEntsperrt()) return;

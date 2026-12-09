@@ -17,7 +17,76 @@ let rueckgaengigLeiste = null;
 tresor.beiSperre(() => {
   verlauf.length = 0;
   if (rueckgaengigLeiste) rueckgaengigLeiste.remove();
+  puffer = null;
 });
+
+// ---------- Modus „nur mit Speichern“ (Nachtrag 09.12.): Arbeitskopie einer Stunde ----------
+// Alle Änderungen (Smileys, fehlt, Material, Bemerkungen, TPU) gehen in die Arbeitskopie. Erst „Speichern“
+// schreibt sie in die Daten. Die Arbeitskopie liegt verschlüsselt als Gerätewert „sb-puffer“ (nicht in der
+// Sicherung), damit beim Schließen der App nichts verloren geht – sie zählt aber erst nach „Speichern“.
+const PUFFER = "sb-puffer";
+let puffer = null; // { stunde, eintrag, basis (JSON des gespeicherten Stands) }
+let pufferTakt = null;
+export const speicherModus = () => ((tresor.daten().einstellungen || {}).schnellbewertungSpeichern === "klick" ? "klick" : "auto");
+const gleicheStunde = (a, b) => !!a && !!b && a.kennung === b.kennung && a.schuljahr === b.schuljahr;
+export const pufferAktiv = (stunde) => !!puffer && gleicheStunde(puffer.stunde, stunde);
+const kopie = (e) => (e ? structuredClone(e) : null);
+
+/** Arbeitskopie für diese Stunde beginnen (oder einen gesicherten Entwurf dieser Stunde fortsetzen). */
+export async function pufferStarten(stunde) {
+  if (pufferAktiv(stunde)) return;
+  const basis = eintragVon(tresor.daten(), stunde);
+  puffer = { stunde, eintrag: kopie(basis), basis: JSON.stringify(basis || null) };
+  try {
+    const alt = await tresor.geraetWertLesen(PUFFER);
+    if (alt && alt.schuljahr === stunde.schuljahr && alt.kennung === stunde.kennung && puffer && gleicheStunde(puffer.stunde, stunde)) puffer.eintrag = alt.eintrag;
+  } catch {
+    /* kein Entwurf */
+  }
+}
+export function pufferBeenden() {
+  puffer = null;
+}
+/** Der Stand, den die Schnellbewertung zeigt: Arbeitskopie oder gespeicherter Eintrag. */
+export function aktuellerEintrag(stunde) {
+  return pufferAktiv(stunde) ? puffer.eintrag : eintragVon(tresor.daten(), stunde);
+}
+export const ungespeichert = (stunde) => pufferAktiv(stunde) && JSON.stringify(puffer.eintrag || null) !== puffer.basis;
+function pufferSichern() {
+  clearTimeout(pufferTakt);
+  const p = puffer;
+  pufferTakt = setTimeout(() => {
+    if (!tresor.istEntsperrt()) return;
+    const wert = p && JSON.stringify(p.eintrag || null) !== p.basis ? { schuljahr: p.stunde.schuljahr, kennung: p.stunde.kennung, eintrag: p.eintrag } : null;
+    tresor.geraetWertSchreiben(PUFFER, wert).catch((f) => protokolliere("Entwurf Schnellbewertung", f));
+  }, 300);
+}
+/** Arbeitskopie speichern (fn kann zusätzlich etwas setzen, z. B. „abgeschlossen“). */
+export async function pufferSpeichern(stunde, fn = (e) => e) {
+  if (!pufferAktiv(stunde)) return false;
+  if (nurLesen(stunde)) return meldung("Archiviert – nur lesen."), false;
+  try {
+    const neu = aufraeumen(fn(kopie(puffer.eintrag) || neuerEintrag(stunde)));
+    await tresor.unterrichtAendern(stunde.schuljahr, stunde.kennung, () => neu);
+    puffer.eintrag = kopie(eintragVon(tresor.daten(), stunde));
+    puffer.basis = JSON.stringify(puffer.eintrag || null);
+    verlauf.length = 0;
+    pufferSichern();
+    return true;
+  } catch (fehler) {
+    protokolliere("Speichern", fehler);
+    meldung("Das hat nicht geklappt. Deine Eingaben sind noch da.", { fehler: true });
+    return false;
+  }
+}
+/** Arbeitskopie auf den gespeicherten Stand zurücksetzen. */
+export function pufferVerwerfen(stunde) {
+  if (!pufferAktiv(stunde)) return;
+  puffer.eintrag = kopie(eintragVon(tresor.daten(), stunde));
+  puffer.basis = JSON.stringify(puffer.eintrag || null);
+  verlauf.length = 0;
+  pufferSichern();
+}
 
 const nurLesen = (stunde) => {
   const z = tresor.daten();
@@ -30,10 +99,21 @@ const nurLesen = (stunde) => {
  * Eine Änderung an einer Unterrichtsstunde – genau eine Speicherung.
  * fn(eintrag) bekommt eine bearbeitbare Kopie (oder einen neuen Eintrag) und gibt ihn zurück.
  */
-export async function aendern(stunde, fn, text, danach = () => {}) {
+export async function aendern(stunde, fn, text, danach = () => {}, { dauer = 5000 } = {}) {
   if (nurLesen(stunde)) {
     meldung("Archiviert – nur lesen.");
     return false;
+  }
+  if (pufferAktiv(stunde)) {
+    // Modus „nur mit Speichern“: nur die Arbeitskopie ändern
+    const vorher = kopie(puffer.eintrag);
+    puffer.eintrag = aufraeumen(fn(kopie(puffer.eintrag) || neuerEintrag(stunde)));
+    verlauf.push({ stunde, vorher, text, puffer: true });
+    if (verlauf.length > 50) verlauf.shift();
+    pufferSichern();
+    zeigeRueckgaengig(text, danach, dauer);
+    danach();
+    return true;
   }
   const vorher = eintragVon(tresor.daten(), stunde);
   try {
@@ -41,7 +121,7 @@ export async function aendern(stunde, fn, text, danach = () => {}) {
     if (!ok) return false;
     verlauf.push({ stunde, vorher, text });
     if (verlauf.length > 50) verlauf.shift();
-    zeigeRueckgaengig(text, danach);
+    zeigeRueckgaengig(text, danach, dauer);
     danach();
     return true;
   } catch (fehler) {
@@ -55,6 +135,13 @@ export async function aendern(stunde, fn, text, danach = () => {}) {
 export async function rueckgaengig(danach = () => {}) {
   const letzte = verlauf.pop();
   if (!letzte) return meldung("Es gibt nichts rückgängig zu machen.");
+  if (letzte.puffer) {
+    if (pufferAktiv(letzte.stunde)) puffer.eintrag = letzte.vorher;
+    pufferSichern();
+    if (rueckgaengigLeiste) rueckgaengigLeiste.remove();
+    meldung(`Rückgängig: ${letzte.text}`);
+    return danach();
+  }
   try {
     await tresor.unterrichtAendern(letzte.stunde.schuljahr, letzte.stunde.kennung, () => (letzte.vorher ? structuredClone(letzte.vorher) : null));
     if (rueckgaengigLeiste) rueckgaengigLeiste.remove();
@@ -68,11 +155,11 @@ export async function rueckgaengig(danach = () => {}) {
 
 export const kannRueckgaengig = () => verlauf.length > 0;
 
-function zeigeRueckgaengig(text, danach) {
+function zeigeRueckgaengig(text, danach, dauer = 5000) {
   if (rueckgaengigLeiste) rueckgaengigLeiste.remove();
   const leiste = dauerMeldung([h("span", {}, text), h("button", { type: "button", class: "textlink", onclick: () => rueckgaengig(danach) }, "Rückgängig")], "rueckgaengig-leiste");
   rueckgaengigLeiste = leiste;
-  setTimeout(() => leiste.remove(), 5000);
+  setTimeout(() => leiste.remove(), dauer);
 }
 
 // ---------- Markierungen auf Platz / Zeile ----------
@@ -95,7 +182,7 @@ export function platzMarkierung(p = {}, { beobachtet = false } = {}) {
   return h(
     "span",
     { class: "sb-platz" },
-    h("span", { class: "sb-smiley-feld" }, fehlt(p) ? fehltZeichen() : p.leistung ? leistungZeichen(p.leistung) : h("span", { class: "sb-smiley-platzhalter", "aria-hidden": "true" })),
+    h("span", { class: "sb-smiley-feld" }, fehlt(p) ? fehltZeichen() : p.leistung ? leistungZeichen(p.leistung) : null),
     p.material ? h("span", { class: "sb-ecke unten-links", title: "Material fehlt", "aria-label": "Material fehlt" }, symbol("material")) : null,
     // Beobachtung in dieser Stunde: neutraler Stift unten rechts (kein Hinweis auf Stärke/Entwicklungsbereich)
     beobachtet ? h("span", { class: "sb-ecke unten-rechts" }, beobachtetZeichen()) : null
@@ -112,7 +199,7 @@ export const fehltKlasse = (p) => (fehlt(p) ? "fehlt" : "");
 export function bewertungsPopup(stunde, person, anker, danach) {
   const popup = oeffnePopup({ kicker: "", titel: person.anzeige, anker });
   popup.fenster.classList.add("bewertungs-popup");
-  const akt = () => (eintragVon(tresor.daten(), stunde)?.eintraege || {})[person.id] || {};
+  const akt = () => (aktuellerEintrag(stunde)?.eintraege || {})[person.id] || {};
 
   function zeichne() {
     const p = akt();
@@ -186,7 +273,7 @@ export function bewertungsPopup(stunde, person, anker, danach) {
  * (stattgefunden: true) – spätere Übernahmen überschreiben das nie. Nichts wird gelöscht.
  */
 export function ausfallAktionen(s, name, danach = () => {}) {
-  const e = eintragVon(tresor.daten(), s);
+  const e = aktuellerEintrag(s);
   if (s.ausfallTw)
     return [{ text: "Doch stattgefunden", symbolName: "haken", aktion: () => aendern(s, (x) => ((x.stattgefunden = true), (x.ausgefallen = false), x), `${name}: doch stattgefunden`, danach) }];
   if (e && e.ausgefallen) return [{ text: "Doch stattgefunden", symbolName: "haken", aktion: () => aendern(s, (x) => ((x.ausgefallen = false), x), `${name}: doch stattgefunden`, danach) }];

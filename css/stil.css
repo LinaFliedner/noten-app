@@ -61,6 +61,7 @@
   --kurs-dunkel-basis: #231d18;  /* Mischfarbe für den dunklen Kurston */
   /* Erinnerung „Wie lief's heute?“ */
   --stempel-linie: #d8d2c8;      /* gestrichelte Linie der Sternenlinie */
+  --kasten-weiss: #fffdf9;       /* schlichte Tische in der Schnellbewertung (Nachtrag 09.12.) */
   /* Grade Garden (Auftrag 16) */
   --marke-braun: #4a2a1c;        /* Schriftzug wie im Logo */
   --logo-grund: #cbd3db;         /* Hintergrund des Logos / App-Icons */
@@ -2631,3 +2632,99 @@ button.stk-linie { cursor: pointer; width: 100%; }
 .sp-arbeitsflaeche { grid-template-columns: minmax(0, 1fr); }
 .sp-arbeitsflaeche .ohne-platz { order: -1; position: sticky; top: var(--a2); z-index: 8; flex-direction: row; flex-wrap: wrap; align-items: center; padding: var(--a2) var(--a3); }
 .sp-arbeitsflaeche .ohne-platz .namens-kaertchen { flex: 1 1 auto; }
+
+/* =====================================================================
+   Nachtrag 09.12.: Schnellbewertung als Pop-up, schlanke Kopfzeile, schlichte Kästen, schmale Werkzeugleiste
+   ===================================================================== */
+.sb-fenster-hintergrund { position: fixed; inset: 0; z-index: 50; background: var(--schleier); display: flex; align-items: center; justify-content: center; animation: einblenden 0.15s ease-out; }
+html.sb-fenster-offen { overflow: hidden; }
+.sb-fenster { position: relative; width: 94vw; height: 94vh; height: 94dvh; background: var(--paper-grund, var(--karte)); border-radius: 18px; box-shadow: 0 20px 60px var(--schleier); display: flex; flex-direction: column; overflow: hidden; transition: transform 0.15s ease-out; }
+.sb-fenster-inhalt { flex: 1; overflow: auto; padding: 10px 16px 16px; overscroll-behavior: contain; }
+.sb-fenster-zu { position: absolute; top: 8px; right: 8px; z-index: 7; background: var(--karte); }
+.sb-fenster .sb-kopf-schlank { padding-right: 48px; }
+
+.sb-kopf-schlank { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-height: 56px; padding: 6px 12px; margin-bottom: 8px; background: var(--karte); border: 1px solid var(--kante); border-radius: var(--radius); }
+.sb-kursname { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.sb-kurspunkt { width: 11px; height: 11px; border-radius: 50%; background: var(--k, var(--accent)); flex: none; }
+.sb-kursname-text { font-family: var(--schrift-titel); font-size: 20px; line-height: 1.2; white-space: nowrap; }
+.sb-kopf-schlank .sb-kopfzeile { display: inline-flex; align-items: center; gap: 2px; margin: 0; padding: 0; border: none; }
+.sb-kopf-schlank .sb-stundenwahl { min-height: 40px; padding: 2px 10px; font-size: 14px; }
+.sb-kopf-schlank .symbolknopf { min-width: 40px; min-height: 40px; }
+.sb-umschalter { display: inline-flex; border: 1px solid var(--kante-stark); border-radius: 10px; overflow: hidden; }
+.sb-umschalter-knopf { min-height: 36px; padding: 0 12px; border: none; background: none; font: inherit; font-size: 14px; color: var(--text-leise); cursor: pointer; }
+.sb-umschalter-knopf + .sb-umschalter-knopf { border-left: 1px solid var(--kante); }
+.sb-umschalter-knopf[aria-pressed="true"] { background: var(--butter); color: var(--text); font-weight: 600; }
+.sb-kopf-schlank .sb-zwischenstand { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0 0 0 auto; padding: 0; border: none; background: none; }
+.sb-stand { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--text-leise); white-space: nowrap; }
+.sb-stand .symbol { width: 15px; height: 15px; }
+.sb-kopf-knopf { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; font-size: 14px; position: relative; }
+.sb-kopf-knopf .symbol { width: 16px; height: 16px; }
+.sb-ungespeichert { width: 8px; height: 8px; border-radius: 50%; background: var(--label); display: inline-block; margin-left: 2px; }
+.sb-abschliessen { min-height: 40px; padding: 0 14px; font-size: 14px; }
+.sb-zeile:empty, .sb-zeile:has(.sb-leiste:empty):has(.sb-status:empty) { display: none; }
+.sb-zeile { margin-bottom: 6px; }
+
+/* Schlichte Kästen statt Holztische (nur Schnellbewertung) */
+.sp-bewertung .sp-tisch { background: var(--kasten-weiss); border: 1px solid var(--stempel-linie); border-radius: 8px; box-shadow: none; }
+.sp-bewertung .sp-tisch.an-oben, .sp-bewertung .sp-tisch.an-unten, .sp-bewertung .sp-tisch.an-links, .sp-bewertung .sp-tisch.an-rechts { border-color: var(--stempel-linie); }
+.sp-bewertung .sp-platz, .sp-bewertung .sp-platz.besetzt { margin: 3px; background: transparent; border: none; border-radius: 6px; justify-content: center; align-items: center; padding: 8px 4px 6px; gap: 3px; }
+.sp-bewertung .sp-platz.trenn-links { box-shadow: inset 1px 0 0 var(--stempel-linie); margin-left: 0; border-radius: 0 6px 6px 0; }
+.sp-bewertung .sp-platz.trenn-rechts { box-shadow: inset -1px 0 0 var(--stempel-linie); margin-right: 0; border-radius: 6px 0 0 6px; }
+.sp-bewertung .sp-platz.trenn-oben { box-shadow: inset 0 1px 0 var(--stempel-linie); margin-top: 0; }
+.sp-bewertung .sp-platz.trenn-unten { box-shadow: inset 0 -1px 0 var(--stempel-linie); margin-bottom: 0; }
+.sp-bewertung .sp-name { flex: none; font-size: 14px; }
+.sp-bewertung .sb-platz { flex: none; padding: 0; }
+.sp-bewertung .sb-platz:empty, .sp-bewertung .sb-smiley-feld:empty { display: none; }
+.sp-gross.sp-bewertung .sb-smiley-feld, .sp-bewertung .sb-smiley-feld { width: 26px; height: 26px; }
+.sp-bewertung .sb-platz:has(.sb-smiley-feld:empty) { display: none; }
+
+/* Werkzeugleiste: eine Spalte, ca. 56 px */
+.sb-arbeitsbereich .sb-stempelleiste, .sb-modus-liste .sb-stempelleiste { grid-template-columns: 48px; width: 56px; gap: 2px; padding: 4px; }
+.sb-arbeitsbereich .sb-stempel, .sb-modus-liste .sb-stempel { min-width: 48px; width: 48px; min-height: 44px; padding: 2px; border-radius: 10px; }
+.sb-arbeitsbereich .sb-stempel .smiley-bild, .sb-arbeitsbereich .sb-stempel .leistung-zeichen { width: 28px; height: 28px; }
+.sb-arbeitsbereich .sb-stempel .leistung-zeichen.als-symbol { width: auto; height: auto; font-size: 15px; }
+.sb-arbeitsbereich .sb-stempel .fehlt-zeichen .symbol, .sb-arbeitsbereich .sb-stempel-symbol .symbol { width: 20px; height: 20px; }
+.sb-arbeitsbereich .sb-stempel.aktiv { border-color: transparent; background: var(--papier); box-shadow: 0 0 0 1.5px var(--ink); }
+.sb-arbeitsbereich .sb-stempel-zahl { font-size: 9px; top: 1px; right: 2px; }
+.sb-bem-feld { position: relative; display: flex; flex-direction: column; align-items: center; }
+.sb-stempel-bem { flex-direction: column; gap: 1px; min-height: 52px !important; }
+.sb-bem-text { display: block; max-width: 46px; font-size: 9.5px; line-height: 1.1; color: var(--text-leise); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-bem-feld.aktiv .sb-bem-text { color: var(--text); font-weight: 600; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.sb-bem-aus { position: absolute; top: -4px; left: -4px; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--kante-stark); background: var(--karte); font-size: 13px; line-height: 1; padding: 0; cursor: pointer; }
+@media (orientation: portrait) {
+  .sb-arbeitsbereich .sb-stempelleiste { width: auto; grid-template-columns: repeat(auto-fill, 48px); }
+}
+
+/* Pop-up „Bemerkungen“ */
+.bw-popup { max-width: 760px; }
+.bw-oben { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.bw-suche { flex: 1 1 200px; max-width: 280px; min-height: 36px; padding: 4px 10px; border: 1px solid var(--kante); border-radius: 8px; font: inherit; font-size: 14px; }
+.bw-liste { display: flex; flex-direction: column; gap: 4px; }
+.bw-kategorie { border: 1px solid var(--kante); border-radius: 10px; background: var(--karte); }
+.bw-kategorie > summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; cursor: pointer; font-weight: 600; font-size: 15px; list-style: none; }
+.bw-kategorie > summary::-webkit-details-marker { display: none; }
+.bw-kategorie > summary::after { content: "›"; color: var(--text-leise); transition: transform 0.15s; margin-left: 8px; }
+.bw-kategorie[open] > summary::after { transform: rotate(90deg); }
+.bw-anzahl { margin-left: auto; font-size: 12px; font-weight: 400; color: var(--text-leise); }
+.bw-spalten { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; padding: 0 12px 8px; border-top: 1px dashed var(--kante); }
+.bw-spaltenkopf { display: flex; align-items: center; gap: 6px; padding: 8px 0 4px; font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-leise); }
+.bw-zeichen { font-size: 15px; font-weight: 700; color: var(--text); }
+.bw-zeile { display: block; width: 100%; min-height: 44px; padding: 6px 8px; border: none; border-bottom: 1px solid var(--hauch-stark); background: none; text-align: left; font: inherit; font-size: 15px; color: var(--text); cursor: pointer; border-radius: 6px; }
+.bw-zeile:hover { background: var(--papier); }
+.bw-leer { margin: 6px 8px; color: var(--text-leise); }
+@media (max-width: 600px) { .bw-spalten { grid-template-columns: 1fr; } }
+.sb-kopf-schlank { gap: 6px 8px; }
+.sb-fenster .sb-kopf-schlank { padding-right: 44px; }
+.sb-kopf-schlank .sb-zwischenstand { gap: 4px 8px; }
+.sb-kopf-schlank .sb-stundenwahl { padding: 2px 8px; font-size: 13.5px; }
+.sb-kursname-text { max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+.sb-kopf-schlank .sb-kopfzeile .symbolknopf { min-width: 36px; }
+/* Mit „Speichern“ wird „Zurücksetzen“ zum Symbol, damit die Kopfzeile einzeilig bleibt */
+@media (max-width: 1300px) { .sb-kopf-schlank.mit-speichern .sb-reset .sb-kopf-text { display: none; } }
+.bw-spalten { align-items: start; }
+.sb-kurz { display: none; }
+@media (max-width: 1300px) {
+  .sb-kopf-schlank.mit-speichern .sb-lang { display: none; }
+  .sb-kopf-schlank.mit-speichern .sb-kurz { display: inline; }
+}
+.sb-umschalter-knopf { padding: 0 10px; }
