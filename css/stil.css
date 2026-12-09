@@ -67,6 +67,12 @@
   --bem-minus-flaeche: #fbe7eb; --bem-minus-text: #8a4a57;
   --bem-plus-flaeche: #e4f1e1;  --bem-plus-text: #46604a;
   --schloss: #657187;            /* „Note eingetragen“ (Nachtrag 09.12.) */
+  /* Merkmal-Chips (Nachtrag 09.12.): zarte Pastelltöne, dunkle Schrift – keine Ampelfarben */
+  --merk-e-f: #dbe8f4; --merk-e-t: #3c5a78;   --merk-g-f: #efe3f3; --merk-g-t: #6a4a78;
+  --merk-lk-f: #f3e3dc; --merk-lk-t: #7a4e3c; --merk-gks-f: #e6eef0; --merk-gks-t: #3f5a60;
+  --merk-gkm-f: #eceae4; --merk-gkm-t: #5a564c; --merk-ab-f: #e4f1e1; --merk-ab-t: #46604a;
+  --merk-fb-f: #fdf0d5; --merk-fb-t: #7a5a20; --merk-daz-f: #e0f0ec; --merk-daz-t: #3f6158;
+  --merk-sb-f: #f6e1d8; --merk-sb-t: #7f4f3d; --merk-nta-f: #e8e6f6; --merk-nta-t: #4f4a7a;
   --rm-tipp-flaeche: #fdf3d6;    /* Rückmeldung „So kannst du dich verbessern“ */
   /* Grade Garden (Auftrag 16) */
   --marke-braun: #4a2a1c;        /* Schriftzug wie im Logo */
@@ -2856,3 +2862,55 @@ html.sb-fenster-offen { overflow: hidden; }
 .rs-grenzen { margin: 8px 12px; display: flex; flex-direction: column; gap: 4px; }
 .rs-grenze-zeile { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; }
 .rs-grenze { width: 90px; }
+/* Leistungstypen (Einstellungen) */
+.lt-liste { list-style: none; margin: 6px 12px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.lt-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.lt-zeile.aus .lt-name { color: var(--text-sehr-leise); text-decoration: line-through; }
+.lt-name { flex: 1 1 180px; min-height: 36px; }
+.lt-gewicht { width: 70px; min-height: 36px; }
+.nt-typ { display: block; font-size: 10.5px; color: var(--text-leise); letter-spacing: 0.02em; }
+.sperr-uebernommen { font-size: 9.5px; color: var(--schloss); margin-left: 2px; letter-spacing: 0.02em; }
+.uebernahme-name { font-family: var(--schrift-titel); font-size: 22px; margin: 4px 0 10px; }
+
+/* ---------- Merkmal-Chips, Angaben unter dem Namen, Filter (Nachtrag 09.12.) ---------- */
+.merk-chip, .info-symbol.merk-chip { display: inline-flex; align-items: center; justify-content: center; height: 18px; min-width: 22px; padding: 0 6px; border-radius: 9px; border: none; font: inherit; font-size: 11px; font-weight: 700; letter-spacing: 0.02em; line-height: 1; cursor: pointer; }
+.merk-e { background: var(--merk-e-f); color: var(--merk-e-t); }
+.merk-g { background: var(--merk-g-f); color: var(--merk-g-t); }
+.merk-lk1, .merk-lk2 { background: var(--merk-lk-f); color: var(--merk-lk-t); }
+.merk-gks { background: var(--merk-gks-f); color: var(--merk-gks-t); }
+.merk-gkm { background: var(--merk-gkm-f); color: var(--merk-gkm-t); }
+.merk-ab3, .merk-ab4, .merk-ab5 { background: var(--merk-ab-f); color: var(--merk-ab-t); }
+.merk-fb { background: var(--merk-fb-f); color: var(--merk-fb-t); }
+.merk-daz { background: var(--merk-daz-f); color: var(--merk-daz-t); }
+.merk-sb { background: var(--merk-sb-f); color: var(--merk-sb-t); }
+.merk-nta { background: var(--merk-nta-f); color: var(--merk-nta-t); }
+.info-symbol.niveau.merk-e, .info-symbol.niveau.merk-g { border: none; }
+select.belegung.merk-lk1, select.belegung.merk-lk2, select.belegung.merk-gks, select.belegung.merk-gkm, select.belegung.merk-ab3, select.belegung.merk-ab4, select.belegung.merk-ab5 { border-color: transparent; font-weight: 700; }
+.filter-chip.merk-e, .filter-chip.merk-g, .filter-chip[class*="merk-"] { border-color: transparent; }
+.filter-chip[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--ink); font-weight: 700; }
+.geb-stern { color: var(--label); }
+.name-angaben { display: block; font-size: 11px; font-weight: 400; color: var(--text-leise); line-height: 1.2; letter-spacing: 0.01em; }
+.filter-knopf { display: inline-flex; align-items: center; gap: 4px; }
+.filter-knopf .symbol { width: 15px; height: 15px; }
+.filter-knopf.aktiv { color: var(--text); font-weight: 600; }
+.filter-leiste { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 10px; padding: 8px 10px; background: var(--papier); border: 1px solid var(--kante); border-radius: 10px; }
+.filter-gruppe { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.filter-titel { min-width: 100px; font-size: 12px; font-weight: 600; color: var(--text-leise); }
+.filter-stand { margin: 0; font-size: 13px; font-weight: 600; }
+.nt-durchschnitt th, .nt-durchschnitt td { font-size: 13px; color: var(--text-leise); border-top: 1px dashed var(--kante); }
+.kontakt-zusatz { margin-top: 10px; border: 1px dashed var(--kante); border-radius: 10px; padding: 0 10px; }
+.kontakt-zusatz > summary { min-height: 40px; display: flex; align-items: center; cursor: pointer; font-weight: 600; color: var(--text-leise); }
+.km-schalter-zeile { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.km-z-belegung .km-knopf { width: 38px; min-width: 38px; font-size: 12px; }
+@media (orientation: portrait), (max-width: 760px) {
+  .km-zeile, .km-mit-smail .km-zeile { grid-template-areas: "vor nach mehr" "mail mail mail" "smail smail smail" "g n n" "bel bel bel" "kl kl kl"; }
+  .km-z-belegung { grid-area: bel; } .km-z-klasse { grid-area: kl; }
+}
+/* Belegung in „Angaben schnell setzen“: gewählter Chip in seiner Farbe */
+.angaben-knopf.merk-chip-knopf[aria-pressed="true"] { border-color: transparent; box-shadow: inset 0 0 0 1.5px currentColor; font-weight: 800; }
+.angaben-knopf.merk-chip-knopf[aria-pressed="true"].merk-lk1, .angaben-knopf.merk-chip-knopf[aria-pressed="true"].merk-lk2 { background: var(--merk-lk-f); color: var(--merk-lk-t); }
+.angaben-knopf.merk-chip-knopf[aria-pressed="true"].merk-gks { background: var(--merk-gks-f); color: var(--merk-gks-t); }
+.angaben-knopf.merk-chip-knopf[aria-pressed="true"].merk-gkm { background: var(--merk-gkm-f); color: var(--merk-gkm-t); }
+.angaben-knopf.merk-chip-knopf[aria-pressed="true"].merk-ab3, .angaben-knopf.merk-chip-knopf[aria-pressed="true"].merk-ab4, .angaben-knopf.merk-chip-knopf[aria-pressed="true"].merk-ab5 { background: var(--merk-ab-f); color: var(--merk-ab-t); }
+.belegung-chips .angaben-knopf { min-width: 40px; padding: 0 4px; font-size: 12px; }
+.klasse-knopf.leer { color: var(--text-sehr-leise); font-weight: 400; }

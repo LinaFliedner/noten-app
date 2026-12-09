@@ -35,7 +35,7 @@ const text = [
 ].join("\r\n");
 const erkannt = kl.listeErkennen(text);
 gleich("12 Zeilen aus Tabellenkalkulation, Kopfzeile übersprungen", erkannt.length, 12);
-gleich("Spalten richtig verteilt (weiblich → w, E → E)", erkannt[1], { personId: null, vorname: "Testkind", nachname: "B", mail: "eltern.b@example.org", schuelermail: "", geschlecht: "w", niveau: "E" });
+gleich("Spalten richtig verteilt (weiblich → w, E → E)", erkannt[1], { personId: null, vorname: "Testkind", nachname: "B", mail: "eltern.b@example.org", schuelermail: "", geschlecht: "w", niveau: "E", klasse: "", belegung: "" });
 gleich("Ohne Tabulator: „Nachname, Vorname“", kl.listeErkennen("A, Testkind\nTestkind B")
   .map((x) => [x.vorname, x.nachname]), [["Testkind", "A"], ["Testkind", "B"]]);
 gleich("Mehrere Mails mit Komma", kl.mailsAus("eltern.a@example.org, eltern.a2@example.org;"), ["eltern.a@example.org", "eltern.a2@example.org"]);

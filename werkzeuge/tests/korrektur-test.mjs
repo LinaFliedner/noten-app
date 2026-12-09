@@ -32,7 +32,7 @@ function datenstand() {
   ];
   z.personen = ["a", "b", "c", "d", "e"].map((id) => ({ id, vorname: id.toUpperCase(), nachname: id, klassen: {} }));
   const zu = (kurs, person, belegung = null) => ({ id: kurs + person, kurs, person, belegung, seit: "2026-08-01", bis: null });
-  z.zugehoerigkeiten = [zu("k1", "a"), zu("k1", "b"), zu("k1", "c"), zu("k2", "a", "LK1"), zu("k2", "b", "Schriftlich"), zu("k2", "c", "Mündlich"), zu("k2", "d", null), zu("k2", "e", "AB3")];
+  z.zugehoerigkeiten = [zu("k1", "a"), zu("k1", "b"), zu("k1", "c"), zu("k2", "a", "LK1"), zu("k2", "b", "GKS"), zu("k2", "c", "GKM"), zu("k2", "d", null), zu("k2", "e", "AB3")];
   z.leistungen = [
     { id: "ka", kurs: "k1", bereich: "schriftlich", titel: "KA 1", datum: "2026-11-20", gewicht: 1, eintraege: { a: { note: "2" } } },
     { id: "kl", kurs: "k2", bereich: "schriftlich", titel: "Klausur", datum: "2026-12-03", gewicht: 1, eintraege: {} },

@@ -97,6 +97,42 @@ export function sperren(d, z, kursId, schluessel, pids, zeitpunkt) {
   return ergebnis;
 }
 
+/**
+ * Bereits vergebene Zeitraumnote übernehmen (Nachtrag 09.12., „Quartalsnote (bereits vergeben)“):
+ * wird als eingetragene Note gespeichert (Schloss, Vermerk „übernommen“). noten: { <pid>: { anzeige, schriftlich?, somi? } }
+ * anzeige: Sek I Tendenz („2−“), Sek II Punkte (11). Ersetzt eine vorhandene Sperre dieses Zeitraums.
+ */
+export function uebernehmen(d, kursId, schluessel, noten, zeitpunkt) {
+  const k = d.kurse.find((x) => x.id === kursId);
+  if (!k) throw new m.ModellFehler("KEIN_KURS");
+  m.pruefeKursBeschreibbar(d, k);
+  const sekII = m.istSekII(k);
+  const zahl = (w) => (w === null || w === undefined || w === "" ? null : sekII ? Number(w) : n.tendenzZahl(w));
+  const ziel = ablage(d, kursId, schluessel);
+  const datum = zeitpunkt.toISOString();
+  let anzahl = 0;
+  for (const [pid, x] of Object.entries(noten)) {
+    const wert = zahl(x.anzeige);
+    if (wert === null || Number.isNaN(wert)) continue;
+    const alt = ziel[pid];
+    const halbjahr = schluessel === "h1" || schluessel === "h2";
+    ziel[pid] = {
+      aktiv: true,
+      uebernommen: true,
+      anzeige: String(x.anzeige),
+      wert,
+      zeugnis: null,
+      vorschlag: halbjahr ? (sekII ? n.ganzePunkte(wert) : n.ganzeNote(wert)) : null,
+      teile: { schriftlich: zahl(x.schriftlich), somi: zahl(x.somi), bereiche: {} },
+      schnappschuss: null,
+      datum,
+      verlauf: [...((alt && alt.verlauf) || []), { art: "eingetragen", datum, uebernommen: true }],
+    };
+    anzahl += 1;
+  }
+  return anzahl;
+}
+
 /** Sperre aufheben (innerhalb von tresor.aendern). Die Note rechnet wieder automatisch. */
 export function aufheben(d, kursId, schluessel, pid, zeitpunkt) {
   const s0 = (((d.notenSperren || {})[kursId] || {})[schluessel] || {})[pid];

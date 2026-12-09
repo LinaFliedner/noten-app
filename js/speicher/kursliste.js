@@ -5,8 +5,8 @@
 // kein zweites Feld. Nichts hier schreibt Namen oder Mailadressen in Logs.
 import * as m from "./modell.js";
 
-export const leereZeile = () => ({ personId: null, vorname: "", nachname: "", mail: "", schuelermail: "", geschlecht: "", niveau: "" });
-export const istLeer = (z) => !z.vorname.trim() && !z.nachname.trim() && !z.mail.trim() && !(z.schuelermail || "").trim() && !z.geschlecht && !z.niveau;
+export const leereZeile = () => ({ personId: null, vorname: "", nachname: "", mail: "", schuelermail: "", geschlecht: "", niveau: "", klasse: "", belegung: "" });
+export const istLeer = (z) => !z.vorname.trim() && !z.nachname.trim() && !z.mail.trim() && !(z.schuelermail || "").trim() && !z.geschlecht && !z.niveau && !(z.klasse || "").trim() && !z.belegung;
 
 /** Kurs hat eine E/G-Spalte? Nur Sek I, nur mit Schalter, nicht bei reinen E- oder G-Kursen. */
 export function mitNiveau(k) {
@@ -122,7 +122,7 @@ export function zeilenAusKurs(z, kursId) {
     .map((zu) => ({ zu, p: m.person(z, zu.person) }))
     .filter((x) => x.p)
     .sort((a, b) => a.p.nachname.localeCompare(b.p.nachname, "de") || a.p.vorname.localeCompare(b.p.vorname, "de"))
-    .map(({ zu, p }) => ({ personId: p.id, vorname: p.vorname, nachname: p.nachname, mail: elternmailsVon(p), schuelermail: p.schuelermail || "", geschlecht: p.geschlecht || "", niveau: fest || zu.niveau || "" }));
+    .map(({ zu, p }) => ({ personId: p.id, vorname: p.vorname, nachname: p.nachname, mail: elternmailsVon(p), schuelermail: p.schuelermail || "", geschlecht: p.geschlecht || "", niveau: fest || zu.niveau || "", klasse: k ? m.klasseVon(p, k.schuljahr) : "", belegung: zu.belegung || "" }));
   return [...liste, leereZeile()];
 }
 
@@ -157,6 +157,16 @@ export function maskeSpeichern(d, kursId, zeilen, heute) {
   const hinweise = zeilenPruefen(zeilen);
   const ergebnis = { neu: 0, aktualisiert: 0, entfernt: 0, uebersprungen: 0 };
   const behalten = new Set();
+  // Klasse/Tutorium (dasselbe Feld „Klasse im Schuljahr“) und Sek-II-Belegung (Nachtrag 09.12.)
+  const sekII = m.istSekII(k);
+  const zusatzSetzen = (personId, z0, nurLeer = false) => {
+    if (z0.klasse !== undefined && (z0.klasse || "").trim() && !(nurLeer && m.klasseVon(d.personen.find((x) => x.id === personId) || {}, k.schuljahr))) m.setzeKlasse(d, personId, k.schuljahr, z0.klasse.trim());
+    else if (z0.klasse !== undefined && !nurLeer && z0.personId === personId && !(z0.klasse || "").trim()) m.setzeKlasse(d, personId, k.schuljahr, "");
+    if (sekII && z0.belegung !== undefined) {
+      const zu = d.zugehoerigkeiten.find((x) => x.kurs === kursId && x.person === personId && !x.bis);
+      if (zu && (!nurLeer || !zu.belegung) && (z0.belegung || !nurLeer)) zu.belegung = z0.belegung || null;
+    }
+  };
   const niveauSetzen = (personId, niveau) => {
     if (!niveauErlaubt) return;
     const zu = d.zugehoerigkeiten.find((x) => x.kurs === kursId && x.person === personId && !x.bis);
@@ -181,6 +191,7 @@ export function maskeSpeichern(d, kursId, zeilen, heute) {
       p.schuelermail = (z.schuelermail || "").trim();
       m.inKursAufnehmen(d, kursId, p.id, heute);
       niveauSetzen(p.id, z.niveau);
+      zusatzSetzen(p.id, z);
       ergebnis.aktualisiert += 1;
     } else {
       p = m.findeDoppelte(d, { vorname, nachname });
@@ -192,6 +203,7 @@ export function maskeSpeichern(d, kursId, zeilen, heute) {
         m.inKursAufnehmen(d, kursId, p.id, heute);
         const zu = d.zugehoerigkeiten.find((x) => x.kurs === kursId && x.person === p.id && !x.bis);
         if (zu && !zu.niveau && z.niveau) niveauSetzen(p.id, z.niveau);
+        zusatzSetzen(p.id, z, true);
         ergebnis.aktualisiert += 1;
       } else {
         p = m.neuePerson({ vorname, nachname });
@@ -201,6 +213,7 @@ export function maskeSpeichern(d, kursId, zeilen, heute) {
         d.personen.push(p);
         m.inKursAufnehmen(d, kursId, p.id, heute);
         niveauSetzen(p.id, z.niveau);
+        zusatzSetzen(p.id, z);
         ergebnis.neu += 1;
       }
     }

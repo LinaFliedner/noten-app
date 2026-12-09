@@ -9,6 +9,8 @@ import * as tresor from "../speicher/tresor.js";
 import * as m from "../speicher/modell.js";
 import * as n from "../speicher/noten.js";
 import * as ns from "../speicher/notensperre.js";
+import { notenAuswahl } from "./notenauswahl.js";
+import { chipAuswahl, schalter } from "../kern/dom.js";
 
 export const zeitraumName = (zr) => (n.ZEITRAEUME.find(([k]) => k === zr) || [zr, zr])[1];
 const datumKurz = (iso) => (iso ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.` : "");
@@ -32,7 +34,8 @@ export function schloss(r, { fuerMich = true } = {}) {
     "span",
     { class: "sperr-schloss", title: `eingetragen am ${datumKurz(g.datum)}`, "aria-label": `Note eingetragen am ${datumKurz(g.datum)}` },
     symbol("schloss"),
-    fuerMich && g.abweichung ? h("span", { class: "sperr-punkt", title: `Aktuell berechnet: ${g.aktuell}. Eingetragen: ${g.anzeige}.` }) : null
+    fuerMich && g.abweichung ? h("span", { class: "sperr-punkt", title: `Aktuell berechnet: ${g.aktuell}. Eingetragen: ${g.anzeige}.` }) : null,
+    fuerMich && g.uebernommen ? h("span", { class: "sperr-uebernommen", title: "übernommen – nicht in Grade Garden berechnet" }, "übern.") : null
   );
 }
 
@@ -59,7 +62,7 @@ export function sperrAbschnitt(e, p, r, { lesen = false, danach = () => {} } = {
     h("div", { class: "nt-detail-kopf" }, h("strong", {}, symbol("schloss"), " Note eingetragen"), r.gesperrt ? h("span", {}, r.gesperrt.anzeige) : h("span", { class: "leise" }, "noch nicht")),
     r.gesperrt
       ? [
-          h("p", { class: "klein" }, `Eingetragen am ${datumKurz(r.gesperrt.datum)} – diese Note bleibt so und wird weiterverwendet.`),
+          h("p", { class: "klein" }, `${r.gesperrt.uebernommen ? "Übernommen" : "Eingetragen"} am ${datumKurz(r.gesperrt.datum)} – diese Note bleibt so und wird weiterverwendet.`, r.gesperrt.uebernommen ? " Sie ist nicht aus Grade Garden berechnet." : ""),
           r.gesperrt.abweichung ? h("p", { class: "klein sperr-hinweis" }, `Aktuell berechnet: ${r.gesperrt.aktuell}. Eingetragen: ${r.gesperrt.anzeige}.`) : null,
           neuNach ? h("p", { class: "klein leise" }, `${neuNach} ${neuNach === 1 ? "Eintrag" : "Einträge"} nach Eintragung erfasst.`) : null,
         ]
@@ -147,4 +150,87 @@ export function alleSperrenPopup(e, danach) {
       : null,
     textlink("Abbrechen", () => popup.schliessen(), { pfeil: false, klasse: "textlink-leise" })
   );
+}
+
+/**
+ * „Quartals-/Halbjahresnote (bereits vergeben)“: Zeitraum wählen, dann Person für Person mit der normalen
+ * Notenauswahl („Weiter zur nächsten Person“), optional mit Teilnoten. Gespeichert als eingetragene Note
+ * (Schloss, „übernommen“) – erst mit „Speichern“.
+ */
+export function uebernahmePopup(k, danach = () => {}) {
+  const z = tresor.daten();
+  const sekII = m.istSekII(k);
+  const personen = m.personenSortiert(m.mitgliederVon(z, k.id));
+  const noten = {};
+  let zeitraum = "q1";
+  let mitTeilen = false;
+  const popup = oeffnePopup({ kicker: k.name, titel: "Bereits vergebene Note eintragen", breit: true });
+  const inhalt = h("div", {});
+  anhaengen(popup.koerper, inhalt);
+
+  function start() {
+    ersetze(
+      inhalt,
+      h("p", { class: "klein leise" }, "Für Noten, die du schon vergeben hast (z. B. aus einer anderen App oder vom Zeugnis). Sie gelten als Zeitraumnote, werden nicht berechnet und sind als „Note eingetragen“ gesperrt."),
+      h("div", { class: "feld" }, h("span", { class: "feld-name" }, "Zeitraum"), chipAuswahl(n.ZEITRAEUME, zeitraum, (w) => (zeitraum = w), { beschriftung: "Zeitraum", klasse: "chips-klein" })),
+      schalter("Auch Teilnoten eintragen (schriftlich, sonstige Mitarbeit)", mitTeilen, (an) => (mitTeilen = an), { hilfe: "Standard: nur die Gesamtnote." })
+    );
+    ersetze(popup.fuss, knopfHaupt("Los geht's", () => person(0, "anzeige"), { symbolName: "pfeil" }), textlink("Abbrechen", () => popup.schliessen(), { pfeil: false, klasse: "textlink-leise" }));
+  }
+  const schritte = () => (mitTeilen ? ["anzeige", "schriftlich", "somi"] : ["anzeige"]);
+  const schrittName = { anzeige: "Gesamtnote", schriftlich: "schriftlich", somi: "sonstige Mitarbeit" };
+
+  function person(i, schritt) {
+    if (i >= personen.length) return zusammenfassung();
+    const p = personen[i];
+    const weiter = () => {
+      const s0 = schritte();
+      const j = s0.indexOf(schritt);
+      if (schritt === "anzeige" && !(noten[p.id] || {}).anzeige) return person(i + 1, "anzeige");
+      return j < s0.length - 1 ? person(i, s0[j + 1]) : person(i + 1, "anzeige");
+    };
+    const naechste = personen[i + 1];
+    ersetze(
+      inhalt,
+      h("p", { class: "kicker" }, `${zeitraumName(zeitraum)} · ${schrittName[schritt]} · ${i + 1} von ${personen.length}`),
+      h("p", { class: "uebernahme-name" }, `${p.vorname} ${p.nachname}`),
+      notenAuswahl(sekII, (noten[p.id] || {})[schritt] ?? null, (w) => {
+        noten[p.id] = { ...(noten[p.id] || {}), [schritt]: w };
+        weiter();
+      }),
+      naechste ? h("p", { class: "klein leise" }, `Nächste: ${naechste.vorname} ${naechste.nachname}`) : null
+    );
+    ersetze(
+      popup.fuss,
+      textlink(schritt === "anzeige" ? "Überspringen" : "ohne Teilnote weiter", weiter, { pfeil: false, klasse: "textlink-leise" }),
+      i > 0 || schritt !== "anzeige" ? textlink("Zurück", () => person(schritt === "anzeige" ? Math.max(0, i - 1) : i, "anzeige"), { pfeil: false, klasse: "textlink-leise" }) : null,
+      textlink("Fertig", zusammenfassung, { pfeil: false })
+    );
+  }
+
+  function zusammenfassung() {
+    const mit = personen.filter((p) => (noten[p.id] || {}).anzeige);
+    ersetze(
+      inhalt,
+      h("p", {}, `${zeitraumName(zeitraum)}: ${mit.length} ${mit.length === 1 ? "Note" : "Noten"} eintragen.`),
+      mit.length ? h("ul", { class: "liste sperr-vorschau" }, mit.map((p) => h("li", {}, h("span", {}, `${p.nachname}, ${p.vorname}`), h("span", { class: "wert" }, String(noten[p.id].anzeige), noten[p.id].schriftlich || noten[p.id].somi ? h("small", { class: "leise" }, ` (schriftl. ${noten[p.id].schriftlich ?? "–"} · SoMi ${noten[p.id].somi ?? "–"})`) : null)))) : null,
+      h("p", { class: "klein leise" }, "Eine vorhandene Sperre dieses Zeitraums wird durch die übernommene Note ersetzt.")
+    );
+    ersetze(
+      popup.fuss,
+      mit.length
+        ? knopfHaupt("Speichern", async () => {
+            const auswahl = Object.fromEntries(mit.map((p) => [p.id, noten[p.id]]));
+            let anzahl = 0;
+            if (!(await aendernMitText((d) => void (anzahl = ns.uebernehmen(d, k.id, zeitraum, auswahl, jetzt()))))) return;
+            popup.schliessen();
+            meldung(`${anzahl} ${anzahl === 1 ? "Note" : "Noten"} für ${zeitraumName(zeitraum)} übernommen.`);
+            danach();
+          })
+        : null,
+      textlink("Zurück", () => person(0, "anzeige"), { pfeil: false, klasse: "textlink-leise" }),
+      textlink("Abbrechen", () => popup.schliessen(), { pfeil: false, klasse: "textlink-leise" })
+    );
+  }
+  start();
 }

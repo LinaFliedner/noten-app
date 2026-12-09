@@ -1,4 +1,6 @@
 // Kurse: Übersicht (#/kurse), Kursseite (#/kurse/<id>), Kurs anlegen und bearbeiten.
+import * as mk from "../funktionen/merkmale.js";
+import * as n from "../speicher/noten.js";
 import { h, ersetze, ueberschrift, knopfHaupt, textlink, hinweis, feld, eingabe, hakenZeile, chipAuswahl, anhaengen, schalter } from "../kern/dom.js";
 import { symbol } from "../kern/symbole.js";
 import { oeffnePopup, meldung, aktionsMenue } from "../kern/popup.js";
@@ -17,7 +19,7 @@ import { zeigeAuslosen } from "./auslosen.js";
 import { notengespraechOeffnen, stammdatenPopup } from "./schueler.js";
 import { gewichtungPopup } from "./noten.js";
 import { kursKorrekturenKompakt } from "./korrekturen.js";
-import { hatGeburtstagAm } from "../speicher/klassen.js";
+import { hatGeburtstagAm, meineKlassen } from "../speicher/klassen.js";
 import { schuelerAnlegenPopup } from "../funktionen/schuelerimport.js";
 import { schlankerKopf } from "../funktionen/kopfleiste.js";
 import { zeigeBeobachtungen } from "./beobachtungen.js";
@@ -246,12 +248,12 @@ function kursSeite(ziel, id, neuZeichnen, reiter = "schueler", modus = "") {
   const niveauKnopf = (zu, p) => {
     if (sekII) return null;
     const wert = festesNiveau || zu.niveau || "";
-    if (festesNiveau || lesen) return wert ? info(wert, wert === "E" ? "Erweiterungsniveau (E)" : "Grundniveau (G)", "niveau") : null;
+    if (festesNiveau || lesen) return wert ? info(wert, wert === "E" ? "Erweiterungsniveau (E)" : "Grundniveau (G)", `niveau merk-chip merk-${wert.toLowerCase()}`) : null;
     return h(
       "button",
       {
         type: "button",
-        class: "info-symbol niveau" + (wert ? "" : " leer"),
+        class: "info-symbol niveau" + (wert ? ` merk-chip merk-${wert.toLowerCase()}` : " leer"),
         "aria-label": `Kursniveau von ${m.anzeigeName(p)}: ${wert || "nicht festgelegt"} (antippen: E → G → leer)`,
         title: "Kursniveau: E → G → leer",
         onclick: async () => {
@@ -267,13 +269,16 @@ function kursSeite(ziel, id, neuZeichnen, reiter = "schueler", modus = "") {
       wert || "E/G"
     );
   };
+  // Farbige Merkmal-Chips (Nachtrag 09.12.): FB, DaZ, SB, NTA nur mit „Sensible Symbole anzeigen“
   const symbole = (p) => [
-    sensibel && p.foerderbedarf ? info("FB", "Förderbedarf") : null,
-    sensibel && p.daz ? info("DaZ", "Deutsch als Zweitsprache") : null,
-    sensibel && p.schulbegleitung ? info("SB", "Schulbegleitung") : null,
-    sensibel && p.nachteilsausgleich && p.nachteilsausgleich.an ? info("NA", `Nachteilsausgleich${p.nachteilsausgleich.notiz ? `: ${p.nachteilsausgleich.notiz}` : ""}`) : null,
-    hatGeburtstagAm(p, heute) ? h("span", { class: "info-stern", title: "Hat heute Geburtstag", "aria-label": "Hat heute Geburtstag" }, symbol("stern")) : null,
+    ...mk.sensibleChips(z, p),
+    hatGeburtstagAm(p, heute) ? h("span", { class: "info-stern geb-stern", title: "Hat heute Geburtstag", "aria-label": "Hat heute Geburtstag" }, symbol("stern")) : null,
   ];
+  // Filter (Nachtrag 09.12.): bleibt, solange man im Kurs ist; ändert nichts an den Daten
+  const zeitraumFilter = n.zeitraumAm(sj, heute);
+  const filter = mk.filterBedienung(z, `kurs:${k.id}`, mitglieder.map((x) => x.p), { kurs: k, zeitraum: zeitraumFilter, sj }, neuZeichnenAnOrt);
+  const sichtbar = new Set(filter.gefiltert(mitglieder.map((x) => x.p)).map((p) => p.id));
+  mitglieder = mitglieder.filter((x) => sichtbar.has(x.p.id));
 
   const liste = mitglieder.length
     ? h(
@@ -310,7 +315,7 @@ function kursSeite(ziel, id, neuZeichnen, reiter = "schueler", modus = "") {
       h(
         "div",
         { class: "karten-kopf" },
-        ueberschrift(`${mitglieder.length} im Kurs`, "Schülerinnen und Schüler", "h2"),
+        ueberschrift(`${m.mitgliedschaften(z, k.id).length} im Kurs`, "Schülerinnen und Schüler", "h2"),
         h(
           "div",
           { class: "aktionen" },
@@ -341,7 +346,8 @@ function kursSeite(ziel, id, neuZeichnen, reiter = "schueler", modus = "") {
           { class: "chips chips-klein", role: "group", "aria-label": "Reihenfolge" },
           h("button", { type: "button", class: "chip", "aria-pressed": String(!kursAnsicht.nachSitzplan), onclick: () => ((kursAnsicht.nachSitzplan = false), neuZeichnenAnOrt()) }, "Nach Nachname"),
           h("button", { type: "button", class: "chip", "aria-pressed": String(kursAnsicht.nachSitzplan), onclick: () => ((kursAnsicht.nachSitzplan = true), neuZeichnenAnOrt()) }, "Nach Sitzplan"),
-          kursAnsicht.nachSitzplan && !mitSitzplan ? h("span", { class: "klein leise" }, "Noch kein Sitzplan – alphabetisch sortiert") : null
+          kursAnsicht.nachSitzplan && !mitSitzplan ? h("span", { class: "klein leise" }, "Noch kein Sitzplan – alphabetisch sortiert") : null,
+          filter.knopf
         ),
         h(
           "div",
@@ -355,6 +361,7 @@ function kursSeite(ziel, id, neuZeichnen, reiter = "schueler", modus = "") {
         )
       ),
       sekII && fehlend ? h("p", { class: "klein leise" }, `Belegung: bei ${fehlend === 1 ? "einer Person" : `${fehlend} Personen`} noch nicht festgelegt (gestrichelt markiert).`) : null,
+      filter.leiste,
       liste
     )
   );
@@ -384,6 +391,29 @@ function angabenSchnell(ziel, k, sj, lesen) {
     await tresor.aendern((d) => void fn(d));
     neuZeichnenAnOrt();
   };
+  const klasseWort = sekII ? "Tutorium" : "Klasse";
+  /** Klasse/Tutorium wählen: bekannte Werte (Klassenleitung und vergebene) als Chips, „+ neu“. Für mehrere: Rückfrage beim Überschreiben. */
+  function klasseWaehlen(personen) {
+    const zd = tresor.daten();
+    const bekannt = [...new Set([...meineKlassen(zd, sj.id).map((x) => x.bezeichnung), ...zd.personen.map((x) => m.klasseVon(x, sj.id))].filter(Boolean))].sort((a, b) => a.localeCompare(b, "de", { numeric: true }));
+    const popup = oeffnePopup({ kicker: personen.length > 1 ? `${klasseWort} für alle` : m.anzeigeName(personen[0]), titel: klasseWort });
+    const neuFeld = eingabe("text", "", { placeholder: sekII ? "z. B. Q1-2" : "z. B. 8A", autocomplete: "off", "aria-label": `Neue ${klasseWort}` });
+    const setzen = (wert) => {
+      const schon = personen.filter((x) => m.klasseVon(x, sj.id) && m.klasseVon(x, sj.id) !== wert);
+      const los = () => (popup.schliessen(), speichern((d) => personen.forEach((x) => m.setzeKlasse(d, x.id, sj.id, wert))));
+      if (personen.length > 1 && schon.length) {
+        ersetze(popup.koerper, h("p", {}, `${schon.length} ${schon.length === 1 ? "Person hat" : "Personen haben"} schon eine andere ${klasseWort}. Überschreiben?`));
+        ersetze(popup.fuss, knopfHaupt("Alle überschreiben", los), textlink("Nur leere setzen", () => ((personen = personen.filter((x) => !m.klasseVon(x, sj.id))), los()), { pfeil: false }), textlink("Abbrechen", () => popup.schliessen(), { pfeil: false, klasse: "textlink-leise" }));
+        return;
+      }
+      los();
+    };
+    anhaengen(
+      popup.koerper,
+      bekannt.length ? h("div", { class: "chips chips-klein" }, bekannt.map((b) => h("button", { type: "button", class: "chip", onclick: () => setzen(b) }, b))) : h("p", { class: "klein leise" }, "Noch keine Werte."),
+      h("div", { class: "formular-zeile" }, neuFeld, textlink("+ neu", () => neuFeld.value.trim() && setzen(neuFeld.value.trim()), { pfeil: false }))
+    );
+  }
   anhaengen(
     ziel,
     h("div", { class: "aktionen" }, textlink("Zurück zu Schüler*innen", () => (location.hash = `#/kurse/${k.id}`), { symbolName: "zurueck", pfeil: false, klasse: "textlink-leise" })),
@@ -391,7 +421,8 @@ function angabenSchnell(ziel, k, sj, lesen) {
       "section",
       { class: "karte" },
       ueberschrift(k.name, "Angaben schnell setzen", "h2"),
-      h("p", { class: "klein leise" }, `Für den Sitzplan-Generator (Jungen/Mädchen und E/G gemischt). Nochmal tippen nimmt die Angabe zurück.${festesNiveau ? ` Alle sind im ${k.kursart}.` : ""}`),
+      h("p", { class: "klein leise" }, `Für den Sitzplan-Generator (Jungen/Mädchen und E/G gemischt)${sekII ? ", die Klausuren (Belegung)" : ""} und die Angaben unter dem Namen. Nochmal tippen nimmt die Angabe zurück.${festesNiveau ? ` Alle sind im ${k.kursart}.` : ""}`),
+      lesen ? null : h("div", { class: "aktionen" }, textlink(`${klasseWort}: für alle setzen`, () => klasseWaehlen(mitglieder.map((x) => x.p)), { pfeil: false, klasse: "textlink-leise" })),
       h(
         "ul",
         { class: "angaben-liste" },
@@ -402,12 +433,24 @@ function angabenSchnell(ziel, k, sj, lesen) {
             h("span", { class: "angaben-name" }, h("strong", {}, p.nachname), `, ${p.vorname}`),
             umschalter([["m", "m"], ["w", "w"], ["d", "d"]], p.geschlecht || "", (w) => speichern((d) => (d.personen.find((x) => x.id === p.id).geschlecht = w)), `Geschlecht von ${m.anzeigeName(p)}`, lesen),
             sekII
-              ? null
+              ? // Sek-II-Belegung (Nachtrag 09.12.): genau eine pro Person und Kurs; zweiter Tipp hebt auf
+                h(
+                  "div",
+                  { class: "angaben-umschalter belegung-chips", role: "group", "aria-label": `Belegung von ${m.anzeigeName(p)}` },
+                  m.BELEGUNGEN.map((b) =>
+                    h("button", { type: "button", class: `angaben-knopf merk-chip-knopf ${zu.belegung === b ? `merk-${b.toLowerCase()}` : ""}`.trim(), "aria-pressed": String(zu.belegung === b), title: m.BELEGUNG_NAMEN[b], disabled: lesen, onclick: () => speichern((d) => {
+                      const x = d.zugehoerigkeiten.find((y) => y.id === zu.id);
+                      x.belegung = x.belegung === b ? null : b;
+                    }) }, b)
+                  )
+                )
               : umschalter([["E", "E"], ["G", "G"]], festesNiveau || zu.niveau || "", (w) => speichern((d) => {
                   const x = d.zugehoerigkeiten.find((y) => y.id === zu.id);
                   if (w) x.niveau = w;
                   else delete x.niveau;
-                }), `Kursniveau von ${m.anzeigeName(p)}`, lesen || !!festesNiveau)
+                }), `Kursniveau von ${m.anzeigeName(p)}`, lesen || !!festesNiveau),
+            // Klasse bzw. Tutorium (Sek II): dasselbe Feld „Klasse im Schuljahr“, keine zweite Angabe
+            h("button", { type: "button", class: "angaben-knopf klasse-knopf" + (m.klasseVon(p, sj.id) ? "" : " leer"), disabled: lesen, "aria-label": `${klasseWort} von ${m.anzeigeName(p)}`, onclick: () => klasseWaehlen([p]) }, m.klasseVon(p, sj.id) || `${klasseWort} …`)
           )
         )
       )
@@ -629,7 +672,7 @@ function belegungsAuswahl(zu, lesen, p) {
   const auswahl = h(
     "select",
     {
-      class: "belegung" + (zu.belegung ? "" : " fehlt"),
+      class: "belegung" + (zu.belegung ? ` merk-${zu.belegung.toLowerCase()}` : " fehlt"),
       "aria-label": `Belegung von ${m.anzeigeName(p)}`,
       disabled: lesen,
       onchange: async (e) => {

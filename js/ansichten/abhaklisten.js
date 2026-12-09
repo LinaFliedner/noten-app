@@ -4,6 +4,8 @@
 //   Tabelle und Sitzplan lesen dieselben Einträge (speicher/listen.js) und rufen dieselben Funktionen auf.
 //   Ein Tipp = eine Speicherung (mit Rückgängig). Leer = nicht gespeichert.
 // ===================================================================
+import * as mk from "../funktionen/merkmale.js";
+import * as n from "../speicher/noten.js";
 import { h, ersetze, anhaengen, knopfHaupt, textlink, hinweis, feld, eingabe, chipAuswahl, schalter } from "../kern/dom.js";
 import { symbol } from "../kern/symbole.js";
 import { oeffnePopup, meldung, dauerMeldung, aktionsMenue } from "../kern/popup.js";
@@ -224,9 +226,14 @@ function listeSeite(ziel, l0, { ort, farbe, lesen, neu }) {
           beiZelle: lesen ? null : (zl) => tippen(zl.id, s.id),
           beiLang: lesen ? null : (zl, sp, anker) => menue(zl.id, s.id, anker),
         }));
+    // Filter und Angaben unter dem Namen (Nachtrag 09.12.): nur Anzeige, ändert keine Einträge
+    const kursObj = l.kurs ? m.kurs(z, l.kurs) : null;
+    const sjObj = kursObj ? m.schuljahr(z, kursObj.schuljahr) : m.aktivesSchuljahr(z);
+    const filter = mk.filterBedienung(z, l.kurs ? `kurs:${l.kurs}` : `klasse:${l.klasse}`, personen, { kurs: kursObj, zeitraum: kursObj && sjObj ? n.zeitraumAm(sjObj, m.isoDatum(jetzt())) : null, sj: sjObj }, neu);
+    const sichtbar = filter.gefiltert(personen);
     const raster = journalRaster({
       gruppen: [{ id: "spalten", titel: li.artName(l.art), spalten }],
-      zeilen: personen.map((p) => ({ id: p.id, name: `${p.nachname}, ${p.vorname}`.replace(/, $/, ""), beiName: () => (location.hash = `#/schueler/${p.id}`) })),
+      zeilen: sichtbar.map((p) => ({ id: p.id, name: `${p.nachname}, ${p.vorname}`.replace(/, $/, ""), unter: kursObj && mk.angabenUnterNameAn(z) ? mk.angabenText(z, kursObj, p, null) || null : null, beiName: () => (location.hash = `#/schueler/${p.id}`) })),
       zelle: (zl, s) => {
         if (sonstige) return li.kategorienVon(l, zl.id).includes(s.id) ? h("span", { class: `jl-kat kf-${s.kat.farbe}`, title: s.kat.name }) : null;
         const e = li.eintrag(l, s.id, zl.id) || {};
@@ -244,6 +251,8 @@ function listeSeite(ziel, l0, { ort, farbe, lesen, neu }) {
       klasse: `kf-${farbe}`,
     });
     return [
+      h("div", { class: "aktionen jl-filter" }, filter.knopf),
+      filter.leiste,
       raster,
       lesen
         ? null

@@ -3,6 +3,8 @@
 // Liest NUR: Noten aus der zentralen Berechnung (noten.berechneKurs), Smileys aus der Schnellbewertung.
 // Eingaben nutzen die bestehenden Pop-ups (Pop-up am Platz, Noteneingabe, Detailberechnung, Leistung bearbeiten).
 // ===================================================================
+import * as mk from "../funktionen/merkmale.js";
+import * as lt from "../speicher/leistungstypen.js";
 import { schloss } from "../funktionen/notensperrung.js";
 import { h } from "../kern/dom.js";
 import { jetzt } from "../kern/zeit.js";
@@ -21,6 +23,12 @@ const TAG = ["S", "M", "D", "M", "D", "F", "S"];
 const zeitraumName = (k) => (n.ZEITRAEUME.find(([x]) => x === k) || [k, k])[1];
 
 /** Kurztitel einer Leistung: „Test 1“ → „T1“, „Vokabeltest 3“ → „V3“. */
+/** Leistungstyp als Zusatz („ · Projekt“), wenn er nicht schon der Titel ist. */
+function typName(l) {
+  const t = l.typ ? lt.typ(tresor.daten(), l.typ) : null;
+  return t && t.name !== l.titel ? ` · ${t.name}` : "";
+}
+
 export function kurztitel(titel) {
   const t = String(titel || "").trim();
   if (t.length <= 4) return t || "–";
@@ -35,13 +43,14 @@ export function kurztitel(titel) {
  * pop = { notePopup, detailPopup, leistungPopup } aus der Notenseite (dieselben Pop-ups wie in der Tabelle).
  * sortierung: "alpha" | "sitzplan"
  */
-export function notenTracker(e, lesen, zeichne, pop, { sortierung = "alpha" } = {}) {
+export function notenTracker(e, lesen, zeichne, pop, { sortierung = "alpha", sichtbar = null } = {}) {
   const z = tresor.daten();
   const k = e.kurs;
   const sekII = e.sekII;
   const verdeckt = augeZu();
   let personen = m.personenSortiert([...e.personen.keys()].map((id) => m.person(z, id)).filter(Boolean));
   if (!personen.length) return h("section", { class: "karte" }, h("p", {}, "Noch niemand in diesem Kurs."));
+  if (sichtbar) personen = personen.filter((p) => sichtbar.has(p.id)); // Filter (Nachtrag 09.12.)
   if (sortierung === "sitzplan") {
     const sitz = sitzplanFuer(k.id);
     if (sitz.status === "ok") {
@@ -118,7 +127,7 @@ export function notenTracker(e, lesen, zeichne, pop, { sortierung = "alpha" } = 
         id: `l:${l.id}`,
         oben: m.tagMonat(l.datum).slice(0, 5),
         unten: kurztitel(l.titel),
-        titel: `${l.titel} · ${m.datumDeutsch(l.datum)}`,
+        titel: `${l.titel}${typName(l)} · ${m.datumDeutsch(l.datum)}`,
         art: "leistung",
         leistung: l,
         beiKopf: lesen ? null : () => pop.leistungPopup(k, l, zeichne),
@@ -141,7 +150,7 @@ export function notenTracker(e, lesen, zeichne, pop, { sortierung = "alpha" } = 
             id: `l:${l.id}`,
             oben: m.tagMonat(l.datum).slice(0, 5),
             unten: kurztitel(l.titel),
-            titel: `${l.titel} · ${m.datumDeutsch(l.datum)}`,
+            titel: `${l.titel}${typName(l)} · ${m.datumDeutsch(l.datum)}`,
             art: "leistung",
             leistung: l,
             beiKopf: lesen ? null : () => pop.leistungPopup(k, l, zeichne),
@@ -196,7 +205,7 @@ export function notenTracker(e, lesen, zeichne, pop, { sortierung = "alpha" } = 
     return null;
   };
 
-  const zeilen = personen.map((p) => ({ id: p.id, name: `${p.nachname}, ${p.vorname}`.replace(/, $/, ""), beiName: () => (location.hash = `#/schueler/${p.id}`) }));
+  const zeilen = personen.map((p) => ({ id: p.id, name: `${p.nachname}, ${p.vorname}`.replace(/, $/, ""), unter: mk.angabenUnterNameAn(z) ? mk.angabenText(z, k, p, null) || null : null, beiName: () => (location.hash = `#/schueler/${p.id}`) }));
   const zr = zeitraumName(e.zeitraum);
   const raster = journalRaster({ gruppen, zeilen, zelle });
   // Aufgeklappte Stunden: zu den neuesten Stunden scrollen (rechts), die Namensspalte bleibt stehen

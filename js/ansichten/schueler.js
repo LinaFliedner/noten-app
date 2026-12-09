@@ -451,8 +451,7 @@ function schuelerSeite(ziel, id, sj, { nurStammdaten = false } = {}) {
     const aktuell = m.person(tresor.daten(), id) || p;
     ersetze(
       kontaktInhalt,
-      feld("Telefon der Schülerin / des Schülers", textFeld(aktuell.telefon, (x, v) => (x.telefon = v), { typ: "tel", inputmode: "tel" })),
-      feld("Schülermail (z. B. Schuladresse)", textFeld(aktuell.schuelermail || "", (x, v) => (x.schuelermail = v), { typ: "email", inputmode: "email", autocapitalize: "off" })),
+      // Nachtrag 09.12.: Erziehungsberechtigte zuerst (aufgeklappt), Kontakt der Schülerin/des Schülers als Zusatz darunter
       h("span", { class: "feld-name" }, "Erziehungsberechtigte"),
       aktuell.kontakte.length
         ? aktuell.kontakte.map((k) =>
@@ -498,10 +497,17 @@ function schuelerSeite(ziel, id, sj, { nurStammdaten = false } = {}) {
             "div",
             { class: "aktionen" },
             textlink("Kontakt hinzufügen", async () => {
-              await speichere((x) => x.kontakte.push({ id: m.neueId(), name: "", beziehung: "", telefon: "", email: "", nichtVerteiler: false }));
+              await speichere((x) => x.kontakte.push({ id: m.neueId(), name: "", beziehung: "Erziehungsberechtigte*r", telefon: "", email: "", nichtVerteiler: false }));
               zeichneKontakte();
             }, { symbolName: "hinzufuegen", pfeil: false })
-          )
+          ),
+      h(
+        "details",
+        { class: "kontakt-zusatz" },
+        h("summary", {}, "Zusatz: Kontakt Schüler*in"),
+        feld("Telefon der Schülerin / des Schülers", textFeld(aktuell.telefon, (x, v) => (x.telefon = v), { typ: "tel", inputmode: "tel" })),
+        feld("Schülermail (z. B. Schuladresse)", textFeld(aktuell.schuelermail || "", (x, v) => (x.schuelermail = v), { typ: "email", inputmode: "email", autocapitalize: "off" }))
+      )
     );
   }
   const kontaktSetzen = (x, kid, schluessel, v) => {

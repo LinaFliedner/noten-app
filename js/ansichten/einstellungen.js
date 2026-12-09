@@ -11,6 +11,8 @@ import { LEISTUNGEN } from "../speicher/bewertung.js";
 import * as bo from "../speicher/beobachtungen.js";
 import * as tpu from "../speicher/tpu.js";
 import * as rm from "../speicher/rueckmeldung.js";
+import * as lt from "../speicher/leistungstypen.js";
+import * as m from "../speicher/modell.js";
 import { beobachtungsChip } from "../funktionen/beobachten.js";
 import { leistungZeichen } from "../funktionen/leistungsanzeige.js";
 import { setzeSitzungsRichtungZurueck } from "./sitzplanansicht.js";
@@ -187,6 +189,66 @@ function vorlagenKarte(neuZeichnen) {
       })
     ),
     h("div", { class: "aktionen" }, textlink("Vorlage", () => speichern((liste) => [...liste, { id: crypto.randomUUID(), titel: "Neue Vorlage", spalten: ["Spalte 1"] }]), { symbolName: "hinzufuegen", pfeil: false }))
+  );
+}
+
+/** Einstellungen → Noten → Leistungstypen (Nachtrag 09.12.): umbenennen, Bereich/Gewichtung, ausblenden, eigene Typen. */
+function leistungstypenKarte(neuZeichnen) {
+  const z = tresor.daten();
+  const aendern = async (fn) => {
+    await tresor.aendern((d) => void fn(d));
+    neuZeichnen();
+  };
+  const zeile = (t) =>
+    h(
+      "li",
+      { class: "lt-zeile" + (t.ausgeblendet ? " aus" : "") },
+      eingabe("text", t.name, { "aria-label": "Name", class: "lt-name", onchange: (ev) => ev.target.value.trim() && aendern((d) => lt.typSetzen(d, t.id, { name: ev.target.value.trim() })) }),
+      h("select", { "aria-label": "Bereich", class: "nr-auswahl-kompakt", onchange: (ev) => aendern((d) => lt.typSetzen(d, t.id, { bereich: ev.target.value })) }, h("option", { value: "schriftlich", selected: t.bereich === "schriftlich" }, "schriftlich"), h("option", { value: "somi", selected: t.bereich !== "schriftlich" }, "sonstige Mitarbeit")),
+      eingabe("number", String(t.gewicht || 1), { "aria-label": "Gewichtung", class: "lt-gewicht", min: 0.5, max: 10, step: 0.5, inputmode: "decimal", onchange: (ev) => aendern((d) => lt.typSetzen(d, t.id, { gewicht: Number(ev.target.value) || 1 })) }),
+      textlink(t.ausgeblendet ? "einblenden" : "ausblenden", () => aendern((d) => lt.typSetzen(d, t.id, { ausgeblendet: !t.ausgeblendet })), { pfeil: false, klasse: "textlink-leise" }),
+      !t.fest && !lt.verwendet(z, t.id) ? textlink("löschen", () => aendern((d) => lt.typLoeschen(d, t.id)), { pfeil: false, klasse: "textlink-warnung" }) : null
+    );
+  const gruppe = (stufe, titel) =>
+    h(
+      "details",
+      { class: "rs-kategorie" },
+      h("summary", {}, titel),
+      h("ul", { class: "lt-liste" }, lt.alleTypen(z).filter((t) => t.stufe === stufe).map(zeile)),
+      h("div", { class: "aktionen" }, textlink("+ eigener Typ", () => aendern((d) => lt.typAnlegen(d, { name: "Neuer Typ", stufe, bereich: "somi", gewicht: 1 })), { pfeil: false, klasse: "textlink-leise" }))
+    );
+  return h(
+    "section",
+    { class: "karte" },
+    ueberschrift("Noten", "Leistungstypen", "h2"),
+    schalter("Angaben unter dem Namen anzeigen", ((z.einstellungen.kursseite || {}).angabenUnterName ?? true), async (an) => {
+      await tresor.aendern((d) => void (d.einstellungen.kursseite = { ...(d.einstellungen.kursseite || {}), angabenUnterName: an }));
+      neuZeichnen();
+    }, { hilfe: "z. B. „E · 8A“ bzw. „LK1 · Q1-2“ klein unter dem Namen in Notentabelle, Tracker, Korrekturliste und Listen." }),
+    h("p", { class: "klein leise" }, "Beim Anlegen einer Leistung wählbar; setzen Bereich und Gewichtung vor. Benutzte Typen lassen sich nur ausblenden."),
+    gruppe("I", "Sek I"),
+    gruppe("II", "Sek II")
+  );
+}
+
+/** Einstellungen → Noten → Sek II: Welche Belegung schreibt Klausuren? (Standard: alle außer GKM) */
+function klausurenKarte(neuZeichnen) {
+  const z = tresor.daten();
+  const an = new Set(m.klausurBelegungen(z));
+  return h(
+    "section",
+    { class: "karte" },
+    ueberschrift("Noten · Sek II", "Wer schreibt Klausuren?", "h2"),
+    h("p", { class: "klein leise" }, "Je Belegung: schreibt Klausuren ja/nein. Das kann je nach Halbjahr anders sein. Wer keine Klausuren schreibt, hat 100 % sonstige Mitarbeit."),
+    m.BELEGUNGEN.map((b) =>
+      schalter(`${b} – ${m.BELEGUNG_NAMEN[b]}`, an.has(b), async (ja) => {
+        await tresor.aendern((d) => {
+          d.einstellungen.noten = d.einstellungen.noten || {};
+          d.einstellungen.noten.klausuren = { ...m.KLAUSUR_STANDARD, ...(d.einstellungen.noten.klausuren || {}), [b]: ja };
+        });
+        neuZeichnen();
+      })
+    )
   );
 }
 
@@ -594,7 +656,7 @@ export async function zeigeEinstellungen(ziel, { neuZeichnen, param }) {
     h("p", { class: "klein" }, h("strong", {}, "Mac-Dock: "), "In Safari „Ablage → Zum Dock hinzufügen“ – der Name lautet schon „Grade Garden“. Die Dock-App hat einen eigenen Speicher und ist zuerst leer: Dort „Sicherung einlesen“ wählen und die übertragene Datei öffnen. Eine schon vorhandene Dock-App erst entfernen, nachdem du gesichert hast – auch auf dem Mac kann das Entfernen ihre Daten löschen.")
   );
 
-  anhaengen(ziel, h("div", { class: "raster" }, sicherheit, sicherung), h("div", { class: "raster" }, sicherungspunkte, speicher), h("div", { class: "raster" }, datenschutz, notenKarte(neuZeichnen)), h("div", { class: "raster" }, vorlagenKarte(neuZeichnen), wordKarte(neuZeichnen)), h("div", { class: "raster" }, ueber));
+  anhaengen(ziel, h("div", { class: "raster" }, sicherheit, sicherung), h("div", { class: "raster" }, sicherungspunkte, speicher), h("div", { class: "raster" }, datenschutz, notenKarte(neuZeichnen)), h("div", { class: "raster" }, leistungstypenKarte(neuZeichnen), klausurenKarte(neuZeichnen)), h("div", { class: "raster" }, vorlagenKarte(neuZeichnen), wordKarte(neuZeichnen)), h("div", { class: "raster" }, ueber));
 
   // ---------- Abläufe in Pop-ups ----------
   function codeAendern() {

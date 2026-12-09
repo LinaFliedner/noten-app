@@ -1,6 +1,7 @@
 // Notenverwaltung: Übersicht (#/noten), Notenseite eines Kurses (#/noten/<Kurs>) und Schnelleingabe (#/leistung/<id>).
 // Alle Noten kommen aus der zentralen Berechnung noten.berechneKurs() – keine Ansicht rechnet selbst.
 // Gespeichert wird nur bei einer Eingabe (ein Tipp = eine Speicherung), nie beim Öffnen oder Umschalten.
+import * as mk from "../funktionen/merkmale.js";
 import { h, ersetze, anhaengen, ueberschrift, knopfHaupt, textlink, hinweis, feld, eingabe, chipAuswahl, hakenZeile } from "../kern/dom.js";
 import { symbol } from "../kern/symbole.js";
 import { oeffnePopup, meldung, aktionsMenue } from "../kern/popup.js";
@@ -10,7 +11,8 @@ import { neuZeichnenAnOrt } from "../kern/seite.js";
 import * as tresor from "../speicher/tresor.js";
 import * as m from "../speicher/modell.js";
 import * as n from "../speicher/noten.js";
-import { schloss, sperrAbschnitt, alleSperrenPopup } from "../funktionen/notensperrung.js";
+import { schloss, sperrAbschnitt, alleSperrenPopup, uebernahmePopup } from "../funktionen/notensperrung.js";
+import * as lt from "../speicher/leistungstypen.js";
 import * as korr from "../speicher/korrekturen.js";
 import { korrekturAnlegenPopup } from "./korrekturen.js";
 import { sitzplanFuer, sitzReihenfolge } from "../speicher/sitzplan.js";
@@ -93,6 +95,10 @@ function notenSeite(ziel, kursId, { eingebettet = false } = {}) {
     const k = m.kurs(zd, kursId);
     const zr = standardZeitraum(zd, k);
     const e = n.berechneKurs(zd, kursId, zr);
+    // Filter (Nachtrag 09.12.): gilt für Tracker und Tabelle, solange man im Kurs ist
+    const allePersonen = [...e.personen.keys()].map((id) => m.person(zd, id)).filter(Boolean);
+    const filter = mk.filterBedienung(zd, `kurs:${k.id}`, allePersonen, { kurs: k, zeitraum: zr, sj: m.schuljahr(zd, k.schuljahr) }, zeichne);
+    const sichtbar = new Set(filter.gefiltert(allePersonen).map((p) => p.id));
     ersetze(
       kopfAktionen,
       lesen ? null : textlink("Gewichtung", () => gewichtungPopup(k, zeichne), { symbolName: "bearbeiten", pfeil: false, klasse: "textlink-leise" }),
@@ -111,20 +117,23 @@ function notenSeite(ziel, kursId, { eingebettet = false } = {}) {
         auswahl.ansicht === "tracker"
           ? chipAuswahl([["alpha", "A–Z"], ["sitzplan", "Nach Sitzplan"]], auswahl.trackerSortierung, (w) => ((auswahl.trackerSortierung = w), zeichne()), { beschriftung: "Reihenfolge", klasse: "chips-klein" })
           : null,
-        auswahl.ansicht === "tracker" && auswahl.trackerSortierung === "sitzplan" && sitzplanFuer(k.id).status !== "ok" ? h("span", { class: "klein leise" }, "Noch kein Sitzplan – alphabetisch sortiert") : null
+        auswahl.ansicht === "tracker" && auswahl.trackerSortierung === "sitzplan" && sitzplanFuer(k.id).status !== "ok" ? h("span", { class: "klein leise" }, "Noch kein Sitzplan – alphabetisch sortiert") : null,
+        filter.knopf
       ),
-      auswahl.ansicht === "tracker" ? notenTracker(e, lesen, zeichne, { notePopup, detailPopup, leistungPopup }, { sortierung: auswahl.trackerSortierung }) : notenTabelle(e, lesen, zeichne)
+      filter.leiste,
+      auswahl.ansicht === "tracker" ? notenTracker(e, lesen, zeichne, { notePopup, detailPopup, leistungPopup }, { sortierung: auswahl.trackerSortierung, sichtbar: mk.filterAktiv(mk.filterVon(`kurs:${k.id}`)) ? sichtbar : null }) : notenTabelle(e, lesen, zeichne, mk.filterAktiv(mk.filterVon(`kurs:${k.id}`)) ? sichtbar : null)
     );
   }
   zeichne();
 }
 
 // ---------- Notentabelle ----------
-function notenTabelle(e, lesen, zeichne) {
+function notenTabelle(e, lesen, zeichne, sichtbar = null) {
   const z = tresor.daten();
   const k = e.kurs;
-  const personen = m.personenSortiert([...e.personen.keys()].map((id) => m.person(z, id)).filter(Boolean));
+  let personen = m.personenSortiert([...e.personen.keys()].map((id) => m.person(z, id)).filter(Boolean));
   if (!personen.length) return h("section", { class: "karte" }, h("p", {}, "Noch niemand in diesem Kurs."));
+  if (sichtbar) personen = personen.filter((p) => sichtbar.has(p.id));
   const schriftAnteil = Number(k.noten.schriftlich) || 0;
   const nachDatum = (a, b) => (a.datum < b.datum ? -1 : a.datum > b.datum ? 1 : 0);
   const gruppen = [];
@@ -147,6 +156,7 @@ function notenTabelle(e, lesen, zeichne) {
             "button",
             { type: "button", class: "nt-kopf", disabled: lesen, onclick: (ev) => leistungMenue(ev.currentTarget, k, l, zeichne) },
             l.titel,
+            l.typ && lt.typ(z, l.typ) && lt.typ(z, l.typ).name !== l.titel ? h("small", { class: "nt-typ" }, lt.typ(z, l.typ).name) : null,
             h("small", {}, `${m.tagMonat(l.datum)}${l.gewicht !== 1 ? ` · ×${String(l.gewicht).replace(".", ",")}` : ""}`),
             korrekturMarke(z, l)
           )
@@ -166,11 +176,11 @@ function notenTabelle(e, lesen, zeichne) {
 
   const zeilen = personen.map((p) => {
     const r = e.personen.get(p.id);
-    const tr = h("tr", {}, h("th", { class: "vl-name", scope: "row" }, h("a", { href: `#/schueler/${p.id}` }, `${p.nachname}, ${p.vorname}`)));
+    const tr = h("tr", {}, h("th", { class: "vl-name", scope: "row" }, h("a", { href: `#/schueler/${p.id}` }, `${p.nachname}, ${p.vorname}`), mk.angabenZeile(z, k, p)));
     for (const g of gruppen) {
       for (const l of g.leistungen) {
         const ein = (l.eintraege || {})[p.id] || {};
-        const gesperrt = g.id === "schriftlich" && e.sekII && !n.SCHRIFTLICHE_BELEGUNG.includes(r.belegung);
+        const gesperrt = g.id === "schriftlich" && e.sekII && !n.schreibtKlausur(z, r.belegung);
         tr.append(
           h(
             "td",
@@ -199,9 +209,25 @@ function notenTabelle(e, lesen, zeichne) {
   return h(
     "div",
     { class: "formular" },
-    h("div", { class: "vl-rahmen nt-rahmen" }, h("table", { class: "vl-tabelle nt-tabelle" }, h("thead", {}, gruppenZeile, spaltenZeile), h("tbody", {}, zeilen))),
+    h("div", { class: "vl-rahmen nt-rahmen" }, h("table", { class: "vl-tabelle nt-tabelle" }, h("thead", {}, gruppenZeile, spaltenZeile), h("tbody", {}, zeilen, sichtbar ? durchschnittZeile(e, personen, gruppen, zeugnis) : null))),
     h("p", { class: "klein leise" }, "Zelle antippen zum Ändern · Spaltenkopf: Leistung bearbeiten · Ergebnis antippen: Berechnung ansehen und überschreiben · ✎ = überschrieben · vorl. = ohne schriftliche Leistung · grau = Vorschlag")
   );
+}
+
+/** „Durchschnitt Auswahl“ bei aktivem Filter (nur Anzeige; Gesamt, SoMi, schriftlich). */
+function durchschnittZeile(e, personen, gruppen, zeugnis) {
+  const mittel = (f) => {
+    const w = personen.map((p) => f(e.personen.get(p.id))).filter((x) => x !== null && x !== undefined);
+    return w.length ? kurz(e, w.reduce((a0, x) => a0 + x, 0) / w.length) : "";
+  };
+  const zellen = [];
+  for (const g of gruppen) {
+    for (let i = 0; i < g.leistungen.length; i++) zellen.push(h("td", {}, ""));
+    zellen.push(h("td", { class: "nt-ergebnis" }, mittel((r) => (g.id === "schriftlich" ? r.schriftlich.wert : r.bereiche[g.id].wert))));
+  }
+  zellen.push(h("td", { class: "nt-ergebnis" }, mittel((r) => r.somi.wert)), h("td", { class: "nt-ergebnis nt-gesamt" }, mittel((r) => r.gesamt.wert)));
+  if (zeugnis) zellen.push(h("td", {}, ""));
+  return h("tr", { class: "nt-durchschnitt" }, h("th", { class: "vl-name", scope: "row" }, `Durchschnitt Auswahl (${personen.length})`), zellen);
 }
 
 /** Kleines Korrektur-Symbol mit Fortschritt im Spaltenkopf einer verfolgten Leistung. */
@@ -295,7 +321,7 @@ export function detailPopup(e, p, fokus, zeichne = () => {}, lesen = false, { ge
         e.sekII ? "Klausuren" : "Schriftlich",
         r.schriftlich,
         r.schriftlich.zaehlt === false
-          ? h("p", { class: "klein leise" }, "Belegung „Mündlich“: Klausuren zählen nicht – 100 % sonstige Mitarbeit.")
+          ? h("p", { class: "klein leise" }, `Belegung ${r.belegung || "fehlt"}: schreibt keine Klausuren – 100 % sonstige Mitarbeit.`)
           : h("ul", { class: "liste nt-liste" }, r.schriftlich.details.length ? r.schriftlich.details.map((d) => zeile(`${d.titel} (Gewicht ${d.gewicht})`, d.wert === null ? (d.eintrag && d.eintrag.nb ? "NB – zählt nicht" : d.eintrag && d.eintrag.nachschreiben ? "nachschreiben – zählt nicht" : "keine Note – zählt nicht") : eingabeText(d.eintrag.note))) : h("li", { class: "liste-leer" }, "Keine schriftliche Leistung im Zeitraum."))
       )
     );
@@ -387,6 +413,32 @@ function ueberschreibenLinks(e, p, teilId, t, popup, zeichne) {
   return bereich;
 }
 
+/** „+ eigener Typ“: Name, Bereich (schriftlich / sonstige Mitarbeit), Gewichtung. */
+function eigenerTypPopup(k, danach) {
+  const popup = oeffnePopup({ kicker: "Leistungstyp", titel: "Eigener Typ" });
+  const name = eingabe("text", "", { placeholder: "z. B. Hörverstehen", autocomplete: "off" });
+  let bereich = "somi";
+  const gewicht = eingabe("number", "1", { min: 0.5, max: 10, step: 0.5, inputmode: "decimal" });
+  anhaengen(
+    popup.koerper,
+    feld("Name", name),
+    h("div", { class: "feld" }, h("span", { class: "feld-name" }, "Bereich"), chipAuswahl([["schriftlich", m.istSekII(k) ? "Klausuren (schriftlich)" : "schriftlich"], ["somi", "sonstige Mitarbeit"]], bereich, (w) => (bereich = w), { klasse: "chips-klein" })),
+    feld("Standardgewichtung", gewicht)
+  );
+  anhaengen(
+    popup.fuss,
+    knopfHaupt("Anlegen", async () => {
+      if (!name.value.trim()) return name.focus();
+      let neu = null;
+      await tresor.aendern((d) => void (neu = lt.typAnlegen(d, { name: name.value, stufe: lt.stufeVon(k), bereich, gewicht: Number(gewicht.value) || 1 })));
+      popup.schliessen();
+      danach(neu);
+    }, { symbolName: "hinzufuegen" }),
+    textlink("Abbrechen", () => popup.schliessen(), { pfeil: false, klasse: "textlink-leise" })
+  );
+  name.focus({ preventScroll: true });
+}
+
 // ---------- Zeugnisnote ----------
 function zeugnisPopup(e, p, anker, zeichne) {
   const r = e.personen.get(p.id);
@@ -470,7 +522,7 @@ export function gewichtungPopup(k, zeichne) {
         { class: "feld" },
         h("span", { class: "feld-name" }, `${sekII ? "Klausuren" : "Schriftliche Leistungen"} – Anteil an der Gesamtnote`),
         h("div", { class: "eingabe-mit-knopf" }, schriftFeld, h("span", {}, "%"), h("span", { class: "klein leise" }, `Sonstige Mitarbeit: ${100 - vorlage.schriftlich} %`)),
-        sekII ? h("span", { class: "klein leise" }, "Personen mit Belegung „Mündlich“ zählen automatisch zu 100 % sonstige Mitarbeit.") : null,
+        sekII ? h("span", { class: "klein leise" }, "Wer keine Klausuren schreibt (Standard: GKM), zählt automatisch zu 100 % sonstige Mitarbeit.") : null,
         beispielText
       ),
       h("span", { class: "feld-name" }, "Bereiche der sonstigen Mitarbeit"),
@@ -582,12 +634,57 @@ export function leistungPopup(k, l, zeichne) {
   const popup = oeffnePopup({ kicker: k.name, titel: l ? "Leistung bearbeiten" : "Neue Leistung" });
   const bereiche = [...((Number(k.noten.schriftlich) || 0) > 0 ? [["schriftlich", sekII ? "Klausur" : "Klassenarbeit (schriftlich)"]] : []), ...k.noten.bereiche.filter((b) => b.art !== "muendlich" && b.art !== "eva" && !b.ausgeblendet).map((b) => [b.id, b.name])];
   let bereich = l ? l.bereich : bereiche[0] ? bereiche[0][0] : null;
+  let typId = l ? l.typ || "" : "";
   const titel = eingabe("text", l ? l.titel : "", { placeholder: "z. B. Klassenarbeit 2 oder Vokabeltest Unit 3", autocomplete: "off" });
   const datum = eingabe("date", l ? l.datum : heuteIso());
   const gewicht = eingabe("number", String(l ? l.gewicht : 1), { min: 0.5, max: 10, step: 0.5, inputmode: "decimal" });
   const status = h("p", { class: "klein fehlertext", role: "status" });
+  // Leistungstyp (Nachtrag 09.12.): setzt Bereich und Gewichtung vor – beides bleibt änderbar
+  const bereichOrt = h("div", {});
+  const zeichneBereich = () =>
+    ersetze(bereichOrt, bereiche.length ? h("div", { class: "feld" }, h("span", { class: "feld-name" }, "Bereich"), chipAuswahl(bereiche, bereich, (w) => (bereich = w), { klasse: "chips-klein" })) : hinweis("Es gibt noch keinen Bereich für Einzelleistungen. Lege unter „Gewichtung“ einen Bereich an."));
+  zeichneBereich();
+  const typWahl = h("select", { class: "nr-auswahl-kompakt", "aria-label": "Leistungstyp" });
+  const typOptionen = () => {
+    const zd = tresor.daten();
+    ersetze(
+      typWahl,
+      h("option", { value: "" }, "ohne Typ"),
+      lt.typenFuer(zd, k).map((t) => h("option", { value: t.id, selected: t.id === typId }, t.name)),
+      typId && !lt.typenFuer(zd, k).some((t) => t.id === typId) && lt.typ(zd, typId) ? h("option", { value: typId, selected: true }, lt.typ(zd, typId).name) : null,
+      h("option", { value: "__eigen" }, "+ eigener Typ …"),
+      l ? null : h("option", { value: "__vergeben" }, sekII ? "Quartals-/Halbjahresnote (bereits vergeben) …" : "Quartals-/Halbjahresnote (bereits vergeben) …")
+    );
+  };
+  typOptionen();
+  typWahl.addEventListener("change", () => {
+    const w = typWahl.value;
+    if (w === "__vergeben") {
+      popup.schliessen();
+      return uebernahmePopup(k, zeichne);
+    }
+    if (w === "__eigen") {
+      typWahl.value = typId;
+      return eigenerTypPopup(k, (neu) => {
+        typId = neu.id;
+        typOptionen();
+        typAnwenden(neu);
+      });
+    }
+    typId = w;
+    const t = lt.typ(tresor.daten(), w);
+    if (t) typAnwenden(t);
+  });
+  function typAnwenden(t) {
+    const b0 = lt.bereichFuer(k, t);
+    if (b0 && bereiche.some(([id]) => id === b0)) bereich = b0;
+    gewicht.value = String(t.gewicht || 1);
+    if (!titel.value.trim()) titel.value = t.name;
+    zeichneBereich();
+  }
   popup.koerper.append(
-    bereiche.length ? h("div", { class: "feld" }, h("span", { class: "feld-name" }, "Bereich"), chipAuswahl(bereiche, bereich, (w) => (bereich = w), { klasse: "chips-klein" })) : hinweis("Es gibt noch keinen Bereich für Einzelleistungen. Lege unter „Gewichtung“ einen Bereich an."),
+    h("label", { class: "feld" }, h("span", { class: "feld-name" }, "Leistungstyp"), typWahl),
+    bereichOrt,
     feld("Titel", titel),
     h("div", { class: "formular-zeile" }, feld("Datum (bestimmt den Zeitraum)", datum), feld("Gewicht", gewicht, "Standard 1, z. B. 2 für einen großen Test")),
     status
@@ -604,8 +701,13 @@ export function leistungPopup(k, l, zeichne) {
         await tresor.aendern((d) => {
           m.pruefeKursBeschreibbar(d, k);
           d.leistungen = d.leistungen || [];
-          if (l) Object.assign(d.leistungen.find((x) => x.id === l.id), { bereich, titel: titel.value.trim(), datum: datum.value, gewicht: g });
-          else d.leistungen.push({ id, kurs: k.id, bereich, titel: titel.value.trim(), datum: datum.value, gewicht: g, eintraege: {} });
+          const typ = typId && !typId.startsWith("__") ? typId : undefined;
+          if (l) {
+            const ziel = d.leistungen.find((x) => x.id === l.id);
+            Object.assign(ziel, { bereich, titel: titel.value.trim(), datum: datum.value, gewicht: g });
+            if (typ) ziel.typ = typ;
+            else delete ziel.typ;
+          } else d.leistungen.push({ id, kurs: k.id, bereich, titel: titel.value.trim(), datum: datum.value, gewicht: g, eintraege: {}, ...(typ ? { typ } : {}) });
         });
       } catch (f) {
         protokolliere("Leistung", f);
@@ -720,7 +822,7 @@ export function zeigeSchnelleingabe(ziel, { param }) {
       liste,
       personen.map((p) => {
         const e = l.eintraege[p.id] || {};
-        if (zaehltNicht(p)) return h("li", { class: "fehlt" }, h("span", { class: "sb-name" }, h("span", {}, h("strong", {}, p.nachname), `, ${p.vorname}`)), h("span", { class: "klein leise" }, fehltBelegung.has(p.id) ? "Belegung fehlt – bitte im Kurs festlegen" : "Belegung „Mündlich“ – schreibt keine Klausur"));
+        if (zaehltNicht(p)) return h("li", { class: "fehlt" }, h("span", { class: "sb-name" }, h("span", {}, h("strong", {}, p.nachname), `, ${p.vorname}`)), h("span", { class: "klein leise" }, fehltBelegung.has(p.id) ? "Belegung fehlt – bitte im Kurs festlegen" : "schreibt keine Klausur (Belegung)"));
         return h(
           "li",
           {},

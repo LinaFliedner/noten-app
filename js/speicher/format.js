@@ -183,7 +183,7 @@ function ausAbhaklisteAlt(alt) {
 /** Bereich „EVA / OLZ / Hausaufgaben“ der sonstigen Mitarbeit (Auftrag 14). */
 export const EVA_BEREICH = (prozent = 0) => ({ id: "eva", name: "EVA / OLZ / Hausaufgaben", prozent, art: "eva", ausgeblendet: false });
 
-export const FORMAT_VERSION = 25;
+export const FORMAT_VERSION = 26;
 export const STANDARD_SMILEY_PUNKTE = { "1": 14, "2": 11, "3": 8, "4": 5, "5": 2 };
 
 export class FormatFehler extends Error {
@@ -206,7 +206,7 @@ export function neuerZustand(zeitpunkt) {
       blickrichtung: "vorne",
       erinnerungBewerten: { an: true, zeitraum: "heute" },
       leistungDarstellung: "smileys",
-      noten: { halbe: "zugunsten", smileyPunkte: { ...STANDARD_SMILEY_PUNKTE } },
+      noten: { halbe: "zugunsten", smileyPunkte: { ...STANDARD_SMILEY_PUNKTE }, leistungstypen: standardLeistungstypen(), klausuren: { LK1: true, LK2: true, GKS: true, GKM: false, AB3: true, AB4: true, AB5: true } },
       beobachtungen: { ...STANDARD_EINSTELLUNGEN },
       korrektur: { vorlageSekI: null, vorlageSekII: null },
       sitzplan: { abwechslung: 2 },
@@ -434,7 +434,44 @@ const UMWANDLUNGEN = {
     rueckmeldungen: z.rueckmeldungen || {},
     beobachtungsBibliothek: katalogErgaenzen(z.beobachtungsBibliothek),
   }),
+  // Version 25 → 26 (Nachtrag Leistungstypen · Merkmale · Belegung): Belegung „Schriftlich“ → GKS, „Mündlich“ → GKM
+  // (auch „S“ → GKS, „M“ → GKM). LK1, LK2, AB3, AB4 bleiben. Leistungstypen (Startausstattung) und „schreibt Klausuren“
+  // je Belegung in einstellungen.noten. Wer schreibt Klausuren: wie bisher (alle außer GKM). Nichts geht verloren.
+  25: (z) => {
+    const neu = { Schriftlich: "GKS", S: "GKS", Mündlich: "GKM", M: "GKM" };
+    const noten = (z.einstellungen || {}).noten || {};
+    return {
+      ...z,
+      formatVersion: 26,
+      zugehoerigkeiten: (z.zugehoerigkeiten || []).map((zu) => (zu.belegung && neu[zu.belegung] ? { ...zu, belegung: neu[zu.belegung] } : zu)),
+      einstellungen: { ...(z.einstellungen || {}), noten: { ...noten, leistungstypen: noten.leistungstypen || standardLeistungstypen(), klausuren: noten.klausuren || { LK1: true, LK2: true, GKS: true, GKM: false, AB3: true, AB4: true, AB5: true } } },
+    };
+  },
 };
+
+/** Leistungstypen (Startausstattung). bereich: "schriftlich" | "somi"; stufe: "I" | "II". */
+export function standardLeistungstypen() {
+  const typ = (id, name, stufe, bereich, gewicht = 1) => ({ id, name, stufe, bereich, gewicht, ausgeblendet: false, fest: true });
+  return [
+    typ("ka", "Klassenarbeit", "I", "schriftlich"),
+    typ("test", "Test", "I", "somi"),
+    typ("voka", "Vokabeltest", "I", "somi"),
+    typ("lzk", "Lernzielkontrolle", "I", "somi"),
+    typ("projekt1", "Projekt", "I", "somi", 2),
+    typ("praes1", "Präsentation/Referat", "I", "somi"),
+    typ("portfolio", "Portfolio", "I", "somi", 2),
+    typ("lesetagebuch", "Lesetagebuch", "I", "somi"),
+    typ("plakat", "Plakat", "I", "somi"),
+    typ("heft", "Heftführung", "I", "somi"),
+    typ("sonst1", "Sonstiges", "I", "somi"),
+    typ("klausur", "Klausur", "II", "schriftlich"),
+    typ("facharbeit", "Facharbeit", "II", "schriftlich", 1),
+    typ("projekt2", "Projekt", "II", "somi", 2),
+    typ("praes2", "Präsentation/Referat", "II", "somi"),
+    typ("protokoll", "Protokoll", "II", "somi"),
+    typ("sonst2", "Sonstiges", "II", "somi"),
+  ];
+}
 
 /** Standard-Notenvorlage eines Kurses (Abschnitt 2 von Auftrag 5). */
 export function standardNoten(kurs) {

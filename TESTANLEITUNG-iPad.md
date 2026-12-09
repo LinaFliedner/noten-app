@@ -478,6 +478,17 @@ Beispieldateien (erfunden) liegen im Projekt unter `testdaten/`. Zum Testen auf 
 - [ ] 327. Feedbackbogen → Layout „Drei Bereiche“ → PDF ohne Zahlen.
 - [ ] 328. Einstellungen → Beobachtungen → „Rückmeldesätze“: Sätze und Tipps je Bemerkung, datenbasierte Sätze, Grenzen, neutraler Satz bearbeiten.
 
+## AV. Leistungstypen · Merkmale · Filter · Belegung (Version 0.28.0)
+
+- [ ] 329. Noten → „Leistung“ → Leistungstyp „Quartals-/Halbjahresnote (bereits vergeben)“ → Q1 → 5 Testkindern Noten geben („Weiter zur nächsten Person“) → Speichern: Note mit Schloss und „übern.“; 1. HJ rechnet damit; Sperre aufheben → wieder berechnet.
+- [ ] 330. Leistung vom Typ „Projekt“ (Bereich und Gewicht 2 vorgeschlagen) anlegen, Noten eintragen → fließt in die Berechnung. „+ eigener Typ“ „Hörverstehen“; Einstellungen → Leistungstypen: umbenennen, ausblenden.
+- [ ] 331. Kursseite: Merkmal-Chips farbig (E, G, LK1 …, FB, DaZ, SB, NTA); sensible Chips verschwinden mit dem Auge-Schalter; nie in Sitzplan, Schnellbewertung, Gesprächsansicht, PDF.
+- [ ] 332. Unter dem Namen klein „E · 8A“ bzw. „LK1 · Q1-2“ in Notentabelle, Tracker, Korrekturliste, Listen; Einstellungen: „Angaben unter dem Namen anzeigen“.
+- [ ] 333. „Filter“ (Trichter): G + w → nur passende, „Gefiltert: x von y“; Leistung 5–6; „noch nicht eingetragen“; Zurücksetzen; anderer Kurs → Filter leer. Notentabelle: „Durchschnitt Auswahl“.
+- [ ] 334. Schülerseite → Kontakt: Erziehungsberechtigte oben; „Zusatz: Kontakt Schüler*in“ zugeklappt; neuer Kontakt mit „Erziehungsberechtigte*r“.
+- [ ] 335. „Angaben schnell setzen“: „Klasse: für alle setzen“ 8A (Rückfrage, wenn schon andere gesetzt); eine Person 8B. In Sek II heißt es „Tutorium“ und es gibt die Belegungs-Chips (zweiter Tipp hebt auf).
+- [ ] 336. Nach dem Update: bisher „Schriftlich“ → GKS, „Mündlich“ → GKM. Einstellungen → „Wer schreibt Klausuren?“: AB4 aus → AB4 schreibt in der Korrektur nicht mit.
+
 ## Nach dem Test
 
 Wenn du die Test-Einrichtung löschen und mit echten Daten neu beginnen willst: App-Symbol lange drücken → „App entfernen“. Dabei werden alle Daten **dieser** App gelöscht. Den Passkey „Noten-App“ kannst du unter Einstellungen → Passwörter löschen.

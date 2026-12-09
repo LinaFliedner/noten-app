@@ -5,6 +5,7 @@
 // Noten nur über die zentrale Notenberechnung. Gesprächsnotizen sind sensibel (nie in Listen, Sitzplänen,
 // Feedbackbögen; PDF nur auf ausdrücklichen Wunsch). Gespeichert wird pro Eingabe bzw. beim Schließen
 // des Gesprächs-Fensters – nie beim Öffnen einer Ansicht.
+import * as mk from "../funktionen/merkmale.js";
 import { h, ersetze, anhaengen, ueberschrift, knopfHaupt, textlink, hinweis, chipAuswahl, schalter, eingabe, feld } from "../kern/dom.js";
 import { symbol } from "../kern/symbole.js";
 import { oeffnePopup, meldung, aktionsMenue } from "../kern/popup.js";
@@ -238,7 +239,9 @@ function wiedervorlagenBox(z, k, lesen, neu) {
 // =====================================================================
 function klassenliste(ziel, z, k, mitglieder, lesen, neu) {
   const heute = heuteIso();
-  let liste = [...mitglieder];
+  // Filter (Nachtrag 09.12.): Geschlecht, Klasse, Merkmale – ändert nichts
+  const filter = mk.filterBedienung(z, `klasse:${k.id}`, mitglieder, { sj: m.schuljahr(z, k.schuljahr) }, neu);
+  let liste = filter.gefiltert([...mitglieder]);
   if (wahl.nachGeburtstag) liste.sort((a, b) => (kl.tageBisGeburtstag(a, heute) ?? 9999) - (kl.tageBisGeburtstag(b, heute) ?? 9999));
   const geb = (p) => {
     const g = kl.geburtstag(p);
@@ -275,8 +278,10 @@ function klassenliste(ziel, z, k, mitglieder, lesen, neu) {
       })()),
       textlink("PDF", () => listePdfPopup(k, mitglieder), { symbolName: "datei", pfeil: false, klasse: "textlink-leise" }),
       textlink("E-Mail-Verteiler", () => (location.hash = `#/verteiler/klasse/${k.id}`), { symbolName: "mail", pfeil: false, klasse: "textlink-leise" }),
+      filter.knopf,
       lesen ? null : knopfHaupt("Schüler", () => schuelerPopup(k, neu), { symbolName: "hinzufuegen" })
     ),
+    filter.leiste,
     h(
       "section",
       { class: "karte" },

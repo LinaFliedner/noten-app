@@ -16,11 +16,15 @@ const NIVEAU = [["E", "E"], ["G", "G"], ["", "–"]];
 const heuteIso = () => m.isoDatum(jetzt());
 // Spalte „Schülermail“ einblenden (Nachtrag E-Mail-Verteiler) – nur für diese Sitzung gemerkt, Standard: aus
 let smSpalte = false;
-tresor.beiSperre(() => (smSpalte = false));
+let klSpalte = false; // Spalte „Klasse/Tutorium“ (Nachtrag 09.12.)
+tresor.beiSperre(() => ((smSpalte = false), (klSpalte = false)));
 
 export function kurslisteMaske(ziel, k, { neu = false } = {}) {
   const z = tresor.daten();
   const egSpalte = kl.mitNiveau(k);
+  const sekII = m.istSekII(k);
+  const klWort = sekII ? "Tutorium" : "Klasse";
+  const BELEGUNG = [...m.BELEGUNGEN.map((b) => [b, b]), ["", "–"]];
   const festesNiveau = k.kursart === "E-Kurs" ? "E" : k.kursart === "G-Kurs" ? "G" : "";
   let zeilen = kl.zeilenAusKurs(z, k.id);
   let geaendert = false;
@@ -117,6 +121,8 @@ export function kurslisteMaske(ziel, k, { neu = false } = {}) {
         : null,
       h("div", { class: "km-zelle km-z-geschlecht", role: "cell", "data-zeile": String(i), "data-feld": "geschlecht" }, umschalter(GESCHLECHT, zeile.geschlecht, "Geschlecht", setzeUndZeichne("geschlecht"))),
       egSpalte ? h("div", { class: "km-zelle km-z-niveau", role: "cell", "data-zeile": String(i), "data-feld": "niveau" }, umschalter(NIVEAU, zeile.niveau, "Kurs", setzeUndZeichne("niveau"))) : null,
+      sekII ? h("div", { class: "km-zelle km-z-belegung", role: "cell", "data-zeile": String(i), "data-feld": "belegung" }, umschalter(BELEGUNG, zeile.belegung || "", "Belegung", setzeUndZeichne("belegung"))) : null,
+      klSpalte ? h("div", { class: "km-zelle km-z-klasse", role: "cell" }, text("klasse", klWort, { placeholder: leer ? klWort : "" })) : null,
       h(
         "div",
         { class: "km-zelle km-z-mehr", role: "cell" },
@@ -127,7 +133,7 @@ export function kurslisteMaske(ziel, k, { neu = false } = {}) {
   }
 
   // ---------- Springen mit Tab/Enter ----------
-  const reihenfolge = () => ["vorname", "nachname", "mail", ...(smSpalte ? ["schuelermail"] : []), "geschlecht", ...(egSpalte ? ["niveau"] : [])];
+  const reihenfolge = () => ["vorname", "nachname", "mail", ...(smSpalte ? ["schuelermail"] : []), "geschlecht", ...(egSpalte ? ["niveau"] : []), ...(sekII ? ["belegung"] : []), ...(klSpalte ? ["klasse"] : [])];
   function fokusSetzen({ zeile, feld, ende = false }) {
     const ort = koerper.querySelector(`[data-zeile="${zeile}"][data-feld="${feld}"]`);
     if (!ort) return;
@@ -260,16 +266,27 @@ export function kurslisteMaske(ziel, k, { neu = false } = {}) {
 
   // ---------- Seite ----------
   let karte = null;
-  const kopfSpalten = () => ["Vorname", "Nachname", "Elternmail", ...(smSpalte ? ["Schülermail"] : []), "Geschlecht", ...(egSpalte ? ["Kurs"] : []), ""];
+  const kopfSpalten = () => ["Vorname", "Nachname", "Elternmail", ...(smSpalte ? ["Schülermail"] : []), "Geschlecht", ...(egSpalte ? ["Kurs"] : []), ...(sekII ? ["Belegung"] : []), ...(klSpalte ? [klWort] : []), ""];
+  // Spaltenbreiten passend zu den eingeblendeten Spalten (Inline-Variable, gilt nur hier)
+  const spaltenVorlage = () => ["minmax(0, 1fr)", "minmax(0, 1.1fr)", "minmax(0, 1.4fr)", ...(smSpalte ? ["minmax(0, 1.3fr)"] : []), "148px", ...(egSpalte ? ["112px"] : []), ...(sekII ? ["290px"] : []), ...(klSpalte ? ["90px"] : []), "40px"].join(" ");
+  const tabelle = h("div", { class: "km-tabelle", role: "table", "aria-label": `Schülerliste ${k.name}` });
+  const spaltenSetzen = () => (tabelle.style.cssText = `--km-spalten: ${spaltenVorlage()}`);
   const kopfZeile = h("div", { class: "km-kopf", role: "row" });
   const kopfZeichnen = () => ersetze(kopfZeile, kopfSpalten().map((t) => h("div", { class: "km-zelle", role: "columnheader" }, t)));
   kopfZeichnen();
   const smSchalter = h("label", { class: "haken-zeile klein km-smail-schalter" }, h("input", { type: "checkbox", checked: smSpalte, onchange: (ev) => {
     smSpalte = ev.target.checked;
     karte.classList.toggle("km-mit-smail", smSpalte);
+    spaltenSetzen();
     kopfZeichnen();
     zeichne();
   } }), h("span", { class: "haken-kasten" }, symbol("haken")), h("span", {}, "Spalte „Schülermail“ zeigen"));
+  const klSchalter = h("label", { class: "haken-zeile klein km-smail-schalter" }, h("input", { type: "checkbox", checked: klSpalte, onchange: (ev) => {
+    klSpalte = ev.target.checked;
+    spaltenSetzen();
+    kopfZeichnen();
+    zeichne();
+  } }), h("span", { class: "haken-kasten" }, symbol("haken")), h("span", {}, `Spalte „${klWort}“ zeigen`));
   anhaengen(
     ziel,
     neu ? null : h("div", { class: "aktionen" }, textlink("Zurück zu Schüler*innen", abbrechen, { symbolName: "zurueck", pfeil: false, klasse: "textlink-leise" })),
@@ -283,8 +300,8 @@ export function kurslisteMaske(ziel, k, { neu = false } = {}) {
         "Tab oder Enter springt ins nächste Feld. Unten ist immer eine leere Zeile frei. Eine Liste aus Excel, Numbers oder Untis kannst du direkt in ein Feld einfügen.",
         festesNiveau ? ` Alle sind im ${k.kursart}.` : ""
       ),
-      smSchalter,
-      h("div", { class: "km-tabelle", role: "table", "aria-label": `Schülerliste ${k.name}` }, kopfZeile, koerper),
+      h("div", { class: "km-schalter-zeile" }, smSchalter, klSchalter),
+      (anhaengen(tabelle, kopfZeile, koerper), spaltenSetzen(), tabelle),
       h("p", { class: "klein leise km-datenschutz" }, symbol("schloss"), " Elternmails bleiben verschlüsselt auf diesem Gerät. Sie gehen nie an Teacher Workspace und stehen in keinem Export."),
       h(
         "div",

@@ -91,7 +91,7 @@ const L = (id, bereich, noten, gewicht = 1, datum = "2026-09-20") => ({ id, kurs
       { id: "muendlich", name: "Mündlich", prozent: 60, art: "muendlich" },
       { id: "praes", name: "Präsentation", prozent: 40, art: "frei" },
     ],
-    belegungen: { a: "Schriftlich", b: "Mündlich" },
+    belegungen: { a: "GKS", b: "GKM" },
     leistungen: [L("K1", "schriftlich", { a: { note: 9 }, b: { note: 3 } }), L("K2", "schriftlich", { a: { note: 11 } }), L("P", "praes", { a: { note: 13 }, b: { note: 13 } })],
     smileys: { a: [2, 2, 3], b: [2, 2, 3] },
   });

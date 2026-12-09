@@ -161,7 +161,7 @@ export function journalRaster({ gruppen, zeilen, zelle, fuss = null, beiZelle = 
     h(
       "tr",
       {},
-      h("th", { scope: "row", class: "jr-name" }, z.beiName ? h("button", { type: "button", class: "jr-name-knopf", onclick: z.beiName }, z.name) : z.name),
+      h("th", { scope: "row", class: "jr-name" }, z.beiName ? h("button", { type: "button", class: "jr-name-knopf", onclick: z.beiName }, z.name, z.unter ? h("small", { class: "name-angaben" }, z.unter) : null) : [z.name, z.unter ? h("small", { class: "name-angaben" }, z.unter) : null]),
       sichtbar.flatMap((g, gi) =>
         g.spalten.map((s, si) => {
           const inhalt = zelle(z, s, g);

@@ -27,7 +27,8 @@ export const ZEITRAEUME = [
   ["q4", "Q4"],
   ["h2", "2. HJ"],
 ];
-export const SCHRIFTLICHE_BELEGUNG = ["LK1", "LK2", "AB3", "AB4", "Schriftlich"];
+/** Wer schreibt Klausuren? Belegungen laut Einstellung (Standard: alle außer GKM). */
+export const schreibtKlausur = (z, belegung) => m.klausurBelegungen(z).includes(belegung);
 export const SEK1_NOTEN = ["1+", "1", "1−", "2+", "2", "2−", "3+", "3", "3−", "4+", "4", "4−", "5+", "5", "5−", "6"];
 export const PUNKTE_ENTSPRECHUNG = ["6", "5−", "5", "5+", "4−", "4", "4+", "3−", "3", "3+", "2−", "2", "2+", "1−", "1", "1+"];
 import { STANDARD_SMILEY_PUNKTE } from "./format.js";
@@ -189,9 +190,11 @@ export function berechneKurs(z, kursId, schluessel) {
 
   for (const pid of zugehoerigkeit.keys()) {
     const ergebnisBereiche = {};
-    const gesperrteQ = quartaleImZeitraum.map((q) => [q, sperreVon(q, pid)]).filter(([, x]) => x && x.schnappschuss);
+    // Gesperrte Quartale: mit Schnappschuss (eingetragen) oder übernommen (bereits vergebene Note, ohne Einzeleinträge)
+    const gesperrteQ = quartaleImZeitraum.map((q) => [q, sperreVon(q, pid)]).filter(([, x]) => x && (x.schnappschuss || x.uebernommen));
+    const uebernommeneQ = gesperrteQ.filter(([, x]) => x.uebernommen && !x.schnappschuss);
     const inGesperrt = (datum) => gesperrteQ.some(([q]) => zrAlle[q][0] <= datum && datum <= zrAlle[q][1]);
-    const schnapp = (art) => gesperrteQ.flatMap(([, x]) => x.schnappschuss[art] || []);
+    const schnapp = (art) => gesperrteQ.flatMap(([, x]) => (x.schnappschuss && x.schnappschuss[art]) || []);
     const leistungDetail = (l) => ({ id: l.id, datum: l.datum, bereich: l.bereich, titel: l.titel, gewicht: l.gewicht || 1, wert: notenWert(sekII, (l.eintraege || {})[pid]), eintrag: (l.eintraege || {})[pid] || null });
     const leistungDetails = (bereichId) => [
       ...leistungen.filter((l) => l.bereich === bereichId && !inGesperrt(l.datum)).map(leistungDetail),
@@ -244,7 +247,7 @@ export function berechneKurs(z, kursId, schluessel) {
 
     // Schriftlich (Sek II: nur mit schriftlicher Belegung)
     const belegung = (zugehoerigkeit.get(pid) || {}).belegung;
-    const schriftlichZaehlt = (Number(vorlage.schriftlich) || 0) > 0 && (!sekII || SCHRIFTLICHE_BELEGUNG.includes(belegung));
+    const schriftlichZaehlt = (Number(vorlage.schriftlich) || 0) > 0 && (!sekII || schreibtKlausur(z, belegung));
     const schriftDetails = schriftlichZaehlt ? leistungDetails("schriftlich") : [];
     const schriftlich = teil(pid, "schriftlich", schriftlichZaehlt ? mittel(schriftDetails) : null, { anzahl: schriftDetails.filter((d) => d.wert !== null).length, details: schriftDetails, zaehlt: schriftlichZaehlt });
 
@@ -263,7 +266,16 @@ export function berechneKurs(z, kursId, schluessel) {
       gesamtWert = s;
       ohneSomi = true;
     } else gesamtWert = anteil * s + (1 - anteil) * o;
-    const gesamt = teil(pid, "gesamt", gesamtWert, { vorlaeufig, ohneSomi, anteilSchriftlich: anteil * 100 });
+    // Übernommene Quartalsnote (bereits vergeben): Halbjahr = Durchschnitt aus übernommenen Quartalsnoten und der
+    // berechneten Note der übrigen Quartale (gibt es dort noch keine Noten, gilt die übernommene allein)
+    let ausUebernahme = null;
+    if (uebernommeneQ.length) {
+      const werte = uebernommeneQ.map(([, x]) => x.wert);
+      if (gesamtWert !== null && gesamtWert !== undefined) werte.push(gesamtWert);
+      ausUebernahme = { quartale: uebernommeneQ.map(([q]) => q), rest: gesamtWert };
+      gesamtWert = werte.reduce((a0, x) => a0 + x, 0) / werte.length;
+    }
+    const gesamt = teil(pid, "gesamt", gesamtWert, { vorlaeufig, ohneSomi, anteilSchriftlich: anteil * 100, ausUebernahme });
 
     let vorschlag = zeugnisJahr && gesamt.wert !== null && gesamt.wert !== undefined ? (sekII ? ganzePunkte(gesamt.wert) : ganzeNote(gesamt.wert, halbe)) : null;
     let zeugnis = zeugnisJahr && zeugnisJahr[pid] !== undefined ? zeugnisJahr[pid] : null;
@@ -274,7 +286,7 @@ export function berechneKurs(z, kursId, schluessel) {
     let gesperrt = null;
     if (sperre) {
       const aktuellText = gesamt.ueberschrieben ? String(gesamt.ueberschrieben.wert) : wertKurz(sekII, gesamt.wert, halbe);
-      gesperrt = { anzeige: sperre.anzeige, wert: sperre.wert, zeugnis: sperre.zeugnis ?? null, datum: sperre.datum, aktuell: aktuellText, aktuellZeugnis: zeugnis, abweichung: aktuellText !== sperre.anzeige || (sperre.zeugnis ?? null) !== (zeugnis ?? null) };
+      gesperrt = { anzeige: sperre.anzeige, wert: sperre.wert, zeugnis: sperre.zeugnis ?? null, datum: sperre.datum, uebernommen: !!sperre.uebernommen, aktuell: aktuellText, aktuellZeugnis: zeugnis, abweichung: !sperre.uebernommen && (aktuellText !== sperre.anzeige || (sperre.zeugnis ?? null) !== (zeugnis ?? null)) };
       gesamt.wertAktuell = gesamt.wert;
       gesamt.wert = sperre.wert;
       gesamt.gesperrt = gesperrt;
@@ -299,7 +311,7 @@ export function ergebnisFuer(z, kursId, schluessel, pid) {
 
 // ---------- Wer schreibt eine schriftliche Leistung mit? (die EINE Stelle) ----------
 /**
- * Sek I: alle aktuellen Kursmitglieder. Sek II: nur Belegung LK1, LK2, AB3, AB4, Schriftlich.
+ * Sek I: alle aktuellen Kursmitglieder. Sek II: nur Belegungen, die laut Einstellung Klausuren schreiben (Standard: alle außer GKM).
  * → { mit: [Person], belegungFehlt: [Person], muendlich: [Person] } (jeweils alphabetisch)
  * Genutzt von der Schnelleingabe (Auftrag 5) und vom Korrekturtracker (Auftrag 7).
  */
@@ -311,7 +323,7 @@ export function schriftlichTeilnehmer(z, kursId) {
   const zus = m.mitgliedschaften(z, kursId);
   for (const p of m.personenSortiert(zus.map((zu) => m.person(z, zu.person)).filter(Boolean))) {
     const belegung = (zus.find((zu) => zu.person === p.id) || {}).belegung;
-    if (!sekII || SCHRIFTLICHE_BELEGUNG.includes(belegung)) ergebnis.mit.push(p);
+    if (!sekII || schreibtKlausur(z, belegung)) ergebnis.mit.push(p);
     else if (!belegung) ergebnis.belegungFehlt.push(p);
     else ergebnis.muendlich.push(p);
   }

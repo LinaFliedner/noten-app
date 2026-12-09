@@ -5,6 +5,7 @@
 // Die App verschickt keine Mails. Die Auswahl wird nicht gespeichert – es entsteht keine Verteilerliste und keine
 // Kopie der Kontakte. Welche Adressen erlaubt sind, entscheidet allein speicher/verteiler.js.
 // Kopiert wird nur auf ausdrücklichen Tipp. Keine Adressen oder Namen in Logs.
+import * as mk from "../funktionen/merkmale.js";
 import { h, ersetze, anhaengen, ueberschrift, textlink } from "../kern/dom.js";
 import { symbol } from "../kern/symbole.js";
 import { meldung } from "../kern/popup.js";
@@ -44,7 +45,8 @@ export function zeigeVerteiler(ziel, { params = [] } = {}) {
   const kopf = h("div", { class: "vt-kopf" });
   const liste = h("ul", { class: "vt-liste", role: "listbox", "aria-multiselectable": "true", "aria-label": "Schülerinnen und Schüler" });
   const ergebnis = h("div", { class: "vt-ergebnis" });
-  anhaengen(ziel, h("section", { class: "karte vt-karte" }, kopf, h("div", { class: "vt-bereich" }, h("div", { class: "vt-links" }, liste), ergebnis)));
+  const filterOrt = h("div", { class: "vt-filter" });
+  anhaengen(ziel, h("section", { class: "karte vt-karte" }, kopf, filterOrt, h("div", { class: "vt-bereich" }, h("div", { class: "vt-links" }, liste), ergebnis)));
 
   function zeichneKopf() {
     const auswahl = h(
@@ -70,7 +72,13 @@ export function zeigeVerteiler(ziel, { params = [] } = {}) {
 
   function zeichne() {
     zeichneKopf();
-    const personen = personenDerQuelle();
+    // Filter (Nachtrag 09.12.): engt die Liste ein; ausgewählt bleibt, wer sichtbar und angehakt ist
+    const allePersonen = personenDerQuelle();
+    const [art0, id0] = zustand.quelle.split(":");
+    const kursObj = art0 === "kurs" ? m.kurs(tresor.daten(), id0) : null;
+    const filter = mk.filterBedienung(tresor.daten(), zustand.quelle.replace(":", ":"), allePersonen, { kurs: kursObj, sj, ohneSensibel: true }, zeichne);
+    filterOrt.replaceChildren(...[filter.knopf, filter.leiste].filter(Boolean));
+    const personen = filter.gefiltert(allePersonen);
     const r = vt.verteiler(personen, [...zustand.auswahl], zustand.art);
     ersetze(
       liste,

@@ -4,6 +4,7 @@
 // Eine Korrektur IST die schriftliche Leistung aus der Notenverwaltung (keine Kopie). Noten, NB und
 // „nachschreiben“ werden nur über die gemeinsame Schreibstelle (noten.eintragSetzen / korrekturen.*) geändert.
 // Gespeichert wird einmal pro Eingabe, mit Rückgängig – nie beim Öffnen oder Blättern.
+import * as mk from "../funktionen/merkmale.js";
 import { h, ersetze, anhaengen, ueberschrift, knopfHaupt, textlink, hinweis, feld, eingabe, chipAuswahl, schalter } from "../kern/dom.js";
 import { symbol } from "../kern/symbole.js";
 import { oeffnePopup, meldung, aktionsMenue } from "../kern/popup.js";
@@ -483,6 +484,7 @@ function korrekturSeite(ziel, id, neuZeichnen) {
           h("strong", {}, p.nachname),
           `, ${p.vorname}`,
           nachgeschrieben ? h("small", { class: "leise" }, " · nachgeschrieben") : null,
+          k ? mk.angabenZeile(z, k, p) : null,
           e.korrektur && e.korrektur.ueberschrieben ? h("small", { class: "leise", title: "Note überschrieben" }, " ✎") : null
         ),
         h("span", { class: "kt-note" }, st === "nb" ? "NB" : st === "nachschreiben" ? "nachschr." : notenText(sekII, e.note)),
@@ -710,7 +712,7 @@ function korrekturSeite(ziel, id, neuZeichnen) {
             )
           )
         : null,
-      sekII && t.muendlich.length ? h("p", { class: "klein leise" }, `Belegung „Mündlich“ (schreiben keine Klausur): ${t.muendlich.length}`) : null
+      sekII && t.muendlich.length ? h("p", { class: "klein leise" }, `Schreiben laut Belegung keine Klausur (z. B. GKM): ${t.muendlich.length}`) : null
     );
   }
 

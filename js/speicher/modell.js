@@ -11,7 +11,15 @@ export const KURSARTEN = {
   "Sek I": ["Hauptfach", "Nebenfach", "E-Kurs", "G-Kurs"],
   "Sek II": ["Grundkurs", "Leistungskurs"],
 };
-export const BELEGUNGEN = ["LK1", "LK2", "AB3", "AB4", "Schriftlich", "Mündlich"];
+// Sek-II-Belegung (ab Datenformat 26): GKS = Grundkurs schriftlich, GKM = Grundkurs mündlich
+export const BELEGUNGEN = ["LK1", "LK2", "GKS", "GKM", "AB3", "AB4", "AB5"];
+export const BELEGUNG_NAMEN = { LK1: "Leistungskurs 1", LK2: "Leistungskurs 2", GKS: "Grundkurs schriftlich", GKM: "Grundkurs mündlich", AB3: "3. Abiturfach", AB4: "4. Abiturfach", AB5: "5. Abiturfach" };
+/** Standard: alle außer GKM schreiben Klausuren (Einstellungen → Noten → Sek II). */
+export const KLAUSUR_STANDARD = { LK1: true, LK2: true, GKS: true, GKM: false, AB3: true, AB4: true, AB5: true };
+export const klausurBelegungen = (z) => {
+  const e = { ...KLAUSUR_STANDARD, ...(((z && z.einstellungen) || {}).noten || {}).klausuren || {} };
+  return BELEGUNGEN.filter((b) => e[b]);
+};
 export const GESCHLECHTER = [
   ["m", "m"],
   ["w", "w"],
@@ -300,7 +308,7 @@ export function inKursAufnehmen(z, kursId, personId, heute, belegung = undefined
     if (belegung !== undefined && !vorhanden.belegung) vorhanden.belegung = belegung;
     return;
   }
-  const standard = istSekII(k) && k.kursart === "Leistungskurs" ? "Schriftlich" : null;
+  const standard = istSekII(k) && k.kursart === "Leistungskurs" ? "LK1" : null;
   z.zugehoerigkeiten.push({ id: neueId(), kurs: kursId, person: personId, belegung: belegung ?? standard, seit: heute, bis: null });
 }
 
