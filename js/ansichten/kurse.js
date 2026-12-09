@@ -1,4 +1,5 @@
 // Kurse: Übersicht (#/kurse), Kursseite (#/kurse/<id>), Kurs anlegen und bearbeiten.
+import { sitzplanExportieren } from "../funktionen/sitzplanbild.js";
 import * as mk from "../funktionen/merkmale.js";
 import * as n from "../speicher/noten.js";
 import { h, ersetze, ueberschrift, knopfHaupt, textlink, hinweis, feld, eingabe, hakenZeile, chipAuswahl, anhaengen, schalter } from "../kern/dom.js";
@@ -649,7 +650,8 @@ function sitzplanBereich(k, e, lesen) {
       { class: "aktionen" },
       textlink(lesen ? "Sitzplan ansehen" : "Sitzplan bearbeiten", () => (location.hash = `#/sitzplan/${k.id}/${e.raum.id}`)),
       textlink("Historie", () => (location.hash = `#/sitzhistorie/${k.id}`), { pfeil: false, klasse: "textlink-leise" }),
-      textlink("Regeln & Wünsche", () => (location.hash = `#/sitzregeln/${k.id}`), { pfeil: false, klasse: "textlink-leise" })
+      textlink("Regeln & Wünsche", () => (location.hash = `#/sitzregeln/${k.id}`), { pfeil: false, klasse: "textlink-leise" }),
+      h("button", { type: "button", class: "symbolknopf", "aria-label": "Weitere Aktionen für den Sitzplan", onclick: (ev) => aktionsMenue(ev.currentTarget, "Sitzplan", [{ text: "Als Bild exportieren", symbolName: "teilen", aktion: () => sitzplanExportieren(k, e) }]) }, symbol("mehr"))
     )
   );
 }

@@ -1,6 +1,8 @@
 // Sitzplan-Editor (#/sitzplan/<Kurs>/<Raum>/<Platz zum Hervorheben>).
 // Startet IMMER mit dem Ergebnis der zentralen Funktion sitzplanFuer().
 // Alle Änderungen sind ein Entwurf. Gespeichert wird nur bei „Sitzplan speichern“ (neue Version).
+import { sitzplanExportieren } from "../funktionen/sitzplanbild.js";
+import { aktionsMenue } from "../kern/popup.js";
 import { h, ersetze, anhaengen, ueberschrift, knopfHaupt, textlink, hinweis, schalter, chipAuswahl } from "../kern/dom.js";
 import { symbol } from "../kern/symbole.js";
 import { oeffnePopup, meldung } from "../kern/popup.js";
@@ -173,9 +175,11 @@ export function zeigeSitzplanEditor(ziel, { params }) {
     );
     const zuWenig = gesamt - start.plaetze.length;
     ersetze(fehlend, zuWenig > 0 ? hinweis(`Es fehlen ${zuWenig} ${zuWenig === 1 ? "Platz" : "Plätze"}. Bearbeite den Raum oder lasse Personen ohne Platz.`, { art: "hinweis-butter" }) : null);
+    // Nachtrag 09.12.: „…“ → „Als Bild exportieren“ (ungespeicherter Entwurf: ohne „gültig ab“)
+    const mehr = h("button", { type: "button", class: "symbolknopf", "aria-label": "Weitere Aktionen für den Sitzplan", onclick: (ev) => aktionsMenue(ev.currentTarget, "Sitzplan", [{ text: "Als Bild exportieren", symbolName: "teilen", aktion: () => sitzplanExportieren(kurs, geaendert() ? { ...mitEntwurf(), gespeichert: null } : mitEntwurf()) }]) }, symbol("mehr"));
     ersetze(
       werkzeuge,
-      blickUmschalter(zeichne),
+      h("div", { class: "aktionen" }, blickUmschalter(zeichne), mehr),
       lesen
         ? null
         : h(

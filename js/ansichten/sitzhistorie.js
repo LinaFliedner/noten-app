@@ -1,6 +1,7 @@
 // Sitzplan-Historie eines Kurses (#/sitzhistorie/<Kurs>): gespeicherte Versionen mit Zeitraum und die
 // Sitzpaare mit Bewertung. Alles wird nur aus den gespeicherten Versionen gelesen (keine zweite Speicherung).
 // Sensibel: Paarbewertungen erscheinen nur hier, auf der Schülerseite (zugeklappt) und beim Vorschlag.
+import { sitzplanExportieren } from "../funktionen/sitzplanbild.js";
 import { h, ersetze, anhaengen, ueberschrift, knopfHaupt, textlink, hinweis, chipAuswahl } from "../kern/dom.js";
 import { oeffnePopup, meldung } from "../kern/popup.js";
 import { jetzt } from "../kern/zeit.js";
@@ -102,6 +103,8 @@ function versionAnsehen(kurs, v, lesen) {
   const ergebnis = sitzplanFuer(kurs.id, { raum: v.raum.id, version: v.version.id });
   const popup = oeffnePopup({ kicker: `${hi.zeitraumText(v.von, v.bis)} · Raum ${v.raum.name}`, titel: kurs.name, breit: true });
   popup.koerper.append(sitzplanAnsicht(ergebnis, { modus: "anzeige", kursFarbe: kurs.farbe }), ergebnis.ohnePlatz.length ? h("p", { class: "klein leise" }, `Ohne Platz: ${ergebnis.ohnePlatz.map((p) => p.anzeige).join(", ")}`) : null);
+  // Nachtrag 09.12.: auch eine ältere Version als Bild exportieren („gültig ab“ = Datum dieser Version)
+  anhaengen(popup.fuss, textlink("Als Bild exportieren", () => sitzplanExportieren(kurs, ergebnis), { symbolName: "teilen", pfeil: false, klasse: "textlink-leise" }));
   if (!lesen && !v.aktuell)
     anhaengen(
       popup.fuss,

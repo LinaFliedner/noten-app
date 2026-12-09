@@ -26,13 +26,14 @@ Seitenleiste in drei Gruppen:
 
 Die Schülerseite ist eine Notengespräch-Seite (Gesamtnote mit Teilnoten, Smiley-Zeitleiste, Klassenarbeiten mit Notenspiegel ohne Namen, Beobachtungen) mit „Gesprächsansicht“ (nur ansehen, interne Bereiche ausgeblendet, beim Verlassen wieder aus).
 
-## Was die App kann (Stand 0.30.0)
+## Was die App kann (Stand 0.31.0)
 
 - **Schuljahre** mit zwei Halbjahren, Ferien und freien Tagen. Genau ein Schuljahr ist aktiv; frühere Schuljahre bleiben im Archiv lesbar. Einzelne Kurse lassen sich zusätzlich archivieren (Kurs → Einstellungen) und wieder aktivieren; zentrale Prüfung `kursNurLesen` / `pruefeKursBeschreibbar` in `modell.js`.
 - **Kurse** (Sek I und Sek II) mit Kursart, Kursfarbe und – in Sek II – Belegung (LK1, LK2, AB3, AB4, Schriftlich, Mündlich).
 - **Schülerverwaltung**: jede Person nur einmal, Klasse pro Schuljahr, Anlegen einzeln, per eingefügter Liste oder CSV-Datei (mit Vorschau und Erkennung von Doppelten).
 - **Stundenplan**: festes Wochenraster Mo–Fr mit „gültig ab“. Eine zentrale Abfrage (`js/speicher/unterricht.js`) beantwortet „Welche Stunden habe ich an Tag X?“.
 - Sensible Angaben und Kontakte sind auf der Schülerseite zugeklappt und erscheinen nie in Listen.
+- **Sitzplan als Bild** (`js/funktionen/sitzplanbild.js`): Kursseite, Sitzplan-Editor und Historie → „Als Bild exportieren“. Das Bild wird lokal neu gezeichnet (Canvas, mind. 2400 px, weißer Hintergrund) – nur Kopf, Tafel, Pult, Tische und Namen, immer der ganze Plan. Optionen Lehrkraft/Klasse, Namensformat, Holz/Kästen, PNG oder PDF (DIN A4 quer, ohne Bibliothek). Dateiname ohne Personennamen; Datenschutzhinweis (abschaltbar).
 - **Note und Name unter dem Punkt** (gemeinsame Komponente `js/funktionen/notenmarke.js`): In Sternen-Karten, kleinen Korrektur-Karten, Noten-Tracker und Listen steht die Note fett unter dem Punkt; in Sek II darunter klein grau die Note zu den Punkten (zentral `noten.entsprechung`), bei Aufgabenpunkten „73 P.“, Sonderstände „NB“/„nachschr.“ in Grau. Volle Namen in normaler Schrift, höchstens zwei Zeilen, nie „…“ (nur bei Überlänge Vorname gekürzt). Einstellungen → Noten → „Anzeige“: Namensreihenfolge, Note unter Sek-II-Punkten, Aufgabenpunkte unter der Note.
 - **Räume** (für alle Schuljahre) mit Einzel- und Doppeltischen, Gruppentischen und Lehrerpult; jeder Platz hat eine feste Kennung.
 - **Sitzpläne** pro Kurs und Raum, mit Versionen. Eine zentrale Funktion (`js/speicher/sitzplan.js`, `sitzplanFuer`) beantwortet „Welcher Sitzplan gilt?“; eine Darstellung (`js/ansichten/sitzplanansicht.js`) zeigt ihn überall gleich an. Gespeichert wird nur bei „Sitzplan speichern“ / „Raum speichern“.

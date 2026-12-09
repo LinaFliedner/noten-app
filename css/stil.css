@@ -2967,3 +2967,8 @@ select.belegung.merk-lk1, select.belegung.merk-lk2, select.belegung.merk-gks, se
 .nt-tracker .jr-tabelle td.jr-zelle:has(.np-sonder) { padding: 0 3px; }
 .jp-mit-unter .np-sonder { font-size: 10.5px; white-space: nowrap; }
 .nt-tracker .jr-tabelle td.jr-zelle:has(.np-sonder) { min-width: 58px; }
+/* Sitzplan als Bild (Nachtrag 09.12.) */
+.spb-vorschau { border: 1px solid var(--kante); border-radius: var(--radius); overflow: hidden; background: var(--surface); margin-bottom: var(--a3); }
+.spb-vorschau canvas { display: block; width: 100%; height: auto; }
+.spb-optionen { display: grid; gap: var(--a2); }
+.spb-zeile { display: grid; grid-template-columns: 80px minmax(0, 1fr); align-items: center; gap: var(--a2); }

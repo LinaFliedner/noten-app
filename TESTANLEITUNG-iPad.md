@@ -511,6 +511,17 @@ Beispieldateien (erfunden) liegen im Projekt unter `testdaten/`. Zum Testen auf 
 - [ ] 351. Einstellungen → „Namensreihenfolge: Nachname, Vorname“: Namen in den Sternen-Karten umgestellt. „Note unter Sek-II-Punkten“ aus: graue Note verschwindet überall.
 - [ ] 352. Auge zu: nur die Namen, keine Noten. iPad hochkant und quer: Namen und Noten vollständig sichtbar.
 
+## AY. Sitzplan als Bild exportieren (Version 0.31.0)
+
+- [ ] 353. Kursseite → Sitzplan → „…“ → „Als Bild exportieren“: zuerst der Hinweis „Das Bild enthält Namen und ist nicht verschlüsselt …“. „Nicht mehr anzeigen“ ankreuzen → beim nächsten Mal kommt der Hinweis nicht mehr.
+- [ ] 354. Pop-up mit Vorschau: Ansicht, Namen, Tische, Format. Standard: Lehrkraft (Tafel oben), Vorname Nachname, Holzoptik, Bild.
+- [ ] 355. „Exportieren“ (Bild): Teilen-Menü öffnet sich (In Dateien sichern, Fotos, AirDrop, Drucken). Dateiname z. B. „sitzplan_8A-Englisch_204_2026-12-08.png“ – ohne Personennamen.
+- [ ] 356. Bild ansehen: Kurs, Raum, „gültig ab …“, klein „Grade Garden“; Tafel, Pult, Tische, Namen. Keine Smileys, Noten, Chips, Hinweis-Punkte. Weißer Hintergrund, scharf auch beim Hineinzoomen.
+- [ ] 357. Klassen-Ansicht: Plan um 180° gedreht, Tafel unten, Namen aufrecht. Namen „Vorname“ und „Nachname, Vorname“ ausprobieren. „Schlichte Kästen“ statt Holz.
+- [ ] 358. Format PDF: eine Seite DIN A4 quer, ganzer Plan mit Rand; ausdrucken.
+- [ ] 359. Im Sitzplan-Editor stark hineinzoomen → „…“ → „Als Bild exportieren“: trotzdem der ganze Plan im Bild.
+- [ ] 360. Historie → ältere Version „Ansehen“ → „Als Bild exportieren“: „gültig ab“ zeigt das Datum dieser Version.
+
 ## Nach dem Test
 
 Wenn du die Test-Einrichtung löschen und mit echten Daten neu beginnen willst: App-Symbol lange drücken → „App entfernen“. Dabei werden alle Daten **dieser** App gelöscht. Den Passkey „Noten-App“ kannst du unter Einstellungen → Passwörter löschen.
