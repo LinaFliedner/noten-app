@@ -62,6 +62,7 @@
   /* Erinnerung „Wie lief's heute?“ */
   --stempel-linie: #d8d2c8;      /* gestrichelte Linie der Sternenlinie */
   --kasten-weiss: #fffdf9;       /* schlichte Tische in der Schnellbewertung (Nachtrag 09.12.) */
+  --tpu-grau: #3d4654;           /* TPU-Kürzel: dunkelgrau, keine Warnfarbe */
   /* Grade Garden (Auftrag 16) */
   --marke-braun: #4a2a1c;        /* Schriftzug wie im Logo */
   --logo-grund: #cbd3db;         /* Hintergrund des Logos / App-Icons */
@@ -2674,9 +2675,8 @@ html.sb-fenster-offen { overflow: hidden; }
 .sp-bewertung .sp-platz.trenn-unten { box-shadow: inset 0 -1px 0 var(--stempel-linie); margin-bottom: 0; }
 .sp-bewertung .sp-name { flex: none; font-size: 14px; }
 .sp-bewertung .sb-platz { flex: none; padding: 0; }
-.sp-bewertung .sb-platz:empty, .sp-bewertung .sb-smiley-feld:empty { display: none; }
+.sp-bewertung .sb-smiley-feld:empty { display: none; }
 .sp-gross.sp-bewertung .sb-smiley-feld, .sp-bewertung .sb-smiley-feld { width: 26px; height: 26px; }
-.sp-bewertung .sb-platz:has(.sb-smiley-feld:empty) { display: none; }
 
 /* Werkzeugleiste: eine Spalte, ca. 56 px */
 .sb-arbeitsbereich .sb-stempelleiste, .sb-modus-liste .sb-stempelleiste { grid-template-columns: 48px; width: 56px; gap: 2px; padding: 4px; }
@@ -2728,3 +2728,21 @@ html.sb-fenster-offen { overflow: hidden; }
   .sb-kopf-schlank.mit-speichern .sb-kurz { display: inline; }
 }
 .sb-umschalter-knopf { padding: 0 10px; }
+
+/* ---------- TPU (Nachtrag 09.12.) ---------- */
+.tpu-kuerzel { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; padding: 0 4px; height: 17px; border: 1px solid var(--tpu-grau); border-radius: 4px; background: var(--karte); color: var(--tpu-grau); font-size: 10.5px; font-weight: 700; letter-spacing: 0.02em; line-height: 1; }
+.sb-ecke.oben-rechts { position: absolute; top: 3px; right: 4px; bottom: auto; }
+.sb-zeichen .tpu-kuerzel { margin-left: 6px; }
+.sb-tpu-text { font-size: 12px; font-weight: 800; letter-spacing: 0.04em; color: var(--text); border: 1.2px solid var(--text); border-radius: 4px; padding: 2px 3px; }
+.tpu-popup { max-width: 440px; }
+.tpu-einst-details { margin-top: var(--a3); }
+.tpu-einst-details > summary { cursor: pointer; font-weight: 600; min-height: 40px; display: flex; align-items: center; }
+.tpu-karte .tpu-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 10px; }
+.tpu-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 10px; }
+.tpu-zaehler { display: flex; gap: 18px; margin: 6px 0 8px; }
+.tpu-zahl { display: inline-flex; align-items: center; gap: 6px; font-size: 18px; }
+.tpu-liste { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.tpu-liste li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.tpu-tabelle { width: 100%; border-collapse: collapse; font-size: 14px; }
+.tpu-tabelle th, .tpu-tabelle td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--kante); vertical-align: middle; }
+.tpu-tabelle th { font-size: 12px; color: var(--text-leise); }

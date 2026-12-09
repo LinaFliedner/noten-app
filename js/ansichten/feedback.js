@@ -14,6 +14,7 @@ import * as tresor from "../speicher/tresor.js";
 import * as m from "../speicher/modell.js";
 import * as bo from "../speicher/beobachtungen.js";
 import * as bw from "../speicher/bewertung.js";
+import * as tpu from "../speicher/tpu.js";
 import { angezeigtesSchuljahr } from "./schuljahrwahl.js";
 import { artZeichen, beobachtungsChip } from "../funktionen/beobachten.js";
 import { leistungZaehlung } from "../funktionen/leistungsanzeige.js";
@@ -82,13 +83,20 @@ function vorbereiten(z, ent, pid, alt = null) {
   const v = bo.vorauswahl(z, { person: pid, kurse: kurseFuer(z, ent, pid), von, bis, schwelle: ent.schwelle });
   const ergaenzt = alt ? alt.ergaenzt.filter((x) => !v.staerke.concat(v.entwicklung).some((y) => y.eintrag === x)) : [];
   const gesamt = v.staerke.length + v.entwicklung.length;
+  // Regelverhalten (TPU): höchstens EIN Satz nach der Regel, Zählung im gewählten Zeitraum und Kurs
+  const regel = tpu.feedbackVorschlag(tpu.zaehlen(tpu.filtern(z, { person: pid, kurse: kurseFuer(z, ent, pid), von, bis })), tpu.einstellungen(z).saetze);
+  const regelAlt = alt && alt.regelArt === (regel ? regel.art : null) ? alt : null;
   return {
+    regelArt: regel ? regel.art : null,
+    regelAusloeser: regel ? regel.ausloeser : "",
+    regelSatz: regelAlt ? regelAlt.regelSatz : regel ? regel.satz : "",
+    regelAn: regelAlt ? regelAlt.regelAn : !!regel,
     auswahl: v,
     ergaenzt,
     anmerkung: alt ? alt.anmerkung : "",
     vereinbarungen: alt ? alt.vereinbarungen : "",
     mitarbeit: alt ? alt.mitarbeit : false,
-    drucken: alt && alt.druckenGesetzt ? alt.drucken : gesamt > 0,
+    drucken: alt && alt.druckenGesetzt ? alt.drucken : gesamt > 0 || !!regel,
     druckenGesetzt: alt ? alt.druckenGesetzt : false,
     hatBeobachtungen: gesamt > 0,
   };
@@ -268,6 +276,16 @@ function seite(ziel, kontext) {
       gruppe("staerke"),
       gruppe("entwicklung"),
       h("div", { class: "aktionen" }, textlink("Weitere Kurzbeobachtung ergänzen", () => ergaenzen(zd, fb), { symbolName: "hinzufuegen", pfeil: false })),
+      fb.regelArt
+        ? h(
+            "div",
+            { class: "fb-gruppe fb-regel" },
+            h("p", { class: "bo-gruppe-titel" }, "Regelverhalten – Vorschlag"),
+            h("p", { class: "klein leise" }, `Vorgeschlagen wegen: ${fb.regelAusloeser}`),
+            schalter("In den Bogen übernehmen", fb.regelAn, (an) => ((fb.regelAn = an), geaendertMarkieren(), aktualisiereVorschau())),
+            text(fb.regelSatz, (v) => (fb.regelSatz = v), "Satz zum Regelverhalten")
+          )
+        : null,
       h("label", { class: "feld" }, h("span", { class: "feld-name" }, "Persönliche Anmerkung (optional)"), text(fb.anmerkung, (v) => (fb.anmerkung = v), "Wird nur gedruckt, wenn ausgefüllt.")),
       h("label", { class: "feld" }, h("span", { class: "feld-name" }, "Vereinbarungen / nächste Schritte (optional)"), text(fb.vereinbarungen, (v) => (fb.vereinbarungen = v), "Wird nur gedruckt, wenn ausgefüllt.")),
       schalter("Mitarbeit einfügen", fb.mitarbeit, (an) => ((fb.mitarbeit = an), geaendertMarkieren(), zeichne()), { hilfe: "Anzahl je Smiley im Zeitraum" })
@@ -386,7 +404,7 @@ function feedbackSeite(z, ent, p, fb, { vorschau = false } = {}) {
           h("div", { class: "fb-unterschrift" }, h("span", {}, "Datum, Unterschrift Lehrkraft")),
           e.unterschrift === "beide" ? h("div", { class: "fb-unterschrift" }, h("span", {}, "Datum, Unterschrift Erziehungsberechtigte")) : null
         );
-  const leer = !gewaehlt("staerke").length && !gewaehlt("entwicklung").length && !(fb.anmerkung || "").trim() && !(fb.vereinbarungen || "").trim() && !fb.mitarbeit;
+  const leer = !gewaehlt("staerke").length && !gewaehlt("entwicklung").length && !(fb.anmerkung || "").trim() && !(fb.vereinbarungen || "").trim() && !fb.mitarbeit && !(fb.regelAn && (fb.regelSatz || "").trim());
   return h(
     "article",
     { class: "fb-seite" + (vorschau ? " fb-seite-vorschau" : "") },
@@ -410,6 +428,8 @@ function feedbackSeite(z, ent, p, fb, { vorschau = false } = {}) {
     ),
     abschnitt("staerke"),
     abschnitt("entwicklung"),
+    // Regelverhalten: nur der Satz – keine Zählungen, Gewichte, Daten oder Anlässe
+    fb.regelAn && (fb.regelSatz || "").trim() ? frei("Regeln im Unterricht", fb.regelSatz) : null,
     mitarbeit,
     frei("Persönliche Anmerkung", fb.anmerkung),
     frei("Vereinbarungen / nächste Schritte", fb.vereinbarungen),

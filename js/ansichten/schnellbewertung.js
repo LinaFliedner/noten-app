@@ -17,9 +17,11 @@ import { sitzplanAnsicht, blickrichtung } from "./sitzplanansicht.js";
 import { angezeigtesSchuljahr } from "./schuljahrwahl.js";
 import { ohneSchuljahr } from "./kurse.js";
 import { leistungZeichen, leistungBeschriftung, fehltZeichen } from "../funktionen/leistungsanzeige.js";
-import { aendern, rueckgaengig, kannRueckgaengig, markierung, platzMarkierung, fehltKlasse, bewertungsPopup, speicherModus, pufferStarten, pufferBeenden, aktuellerEintrag, ungespeichert, pufferSpeichern, pufferVerwerfen } from "../funktionen/bewerten.js";
+import { aendern, rueckgaengig, kannRueckgaengig, markierung, platzMarkierung, fehltKlasse, bewertungsPopup, tpuKuerzel, speicherModus, pufferStarten, pufferBeenden, aktuellerEintrag, ungespeichert, pufferSpeichern, pufferVerwerfen } from "../funktionen/bewerten.js";
 import { beobachtetZeichen, beobachtungsAuswahl } from "../funktionen/beobachten.js";
 import { bemerkungenWahl } from "../funktionen/bemerkungswahl.js";
+import { tpuDetail } from "../funktionen/tpudetail.js";
+import * as tpu from "../speicher/tpu.js";
 import * as stempel from "../speicher/stempel.js";
 import * as bo from "../speicher/beobachtungen.js";
 import { tischGruppe } from "../speicher/raeume.js";
@@ -125,8 +127,13 @@ export async function zeigeSchnellbewertung(ziel, optionen = {}) {
     return aktuellerEintrag(stunde);
   }
 
+  let eAktuell = null; // zuletzt gezeichneter Stand (für TPU-Kürzel auf Platz und Zeile)
+  // TPU-Kürzel: standardmäßig nur bei aktivem Werkzeug (Beamer), sonst per Einstellung „immer anzeigen“
+  const tpuSichtbar = () => (aktiv && aktiv.art === "tpu") || tpu.einstellungen(tresor.daten()).kuerzelImmer;
+  const tpuStufe = (pid) => (tpuSichtbar() ? (tpu.vonStunde(eAktuell, pid) || {}).stufe || null : null);
   function zeichne() {
     const e = eintrag();
+    eAktuell = e;
     const daten = (e && e.eintraege) || {};
     const beobachtet = (pid) => !!(e && e.beobachtungen && e.beobachtungen[pid] && e.beobachtungen[pid].length);
     zeichneStempel(e);
@@ -221,7 +228,7 @@ export async function zeigeSchnellbewertung(ziel, optionen = {}) {
   const alleIds = () => personen.map((p) => p.id);
   const gleich = (x, y) => !!x && !!y && x.art === y.art && x.wert === y.wert && x.eintrag === y.eintrag;
   const stempelName = (st) =>
-    st.art === "leistung" ? `Smiley ${b.leistungText(st.wert)}` : st.art === "fehlt" ? "fehlt" : st.art === "material" ? "Material fehlt" : st.art === "radierer" ? "Radierer" : bo.eintragText(tresor.daten(), st.eintrag);
+    st.art === "leistung" ? `Smiley ${b.leistungText(st.wert)}` : st.art === "tpu" ? "TPU" : st.art === "fehlt" ? "fehlt" : st.art === "material" ? "Material fehlt" : st.art === "radierer" ? "Radierer" : bo.eintragText(tresor.daten(), st.eintrag);
   function waehle(st) {
     aktiv = gleich(aktiv, st) ? null : st;
     zeichne();
@@ -238,6 +245,13 @@ export async function zeigeSchnellbewertung(ziel, optionen = {}) {
     const st = aktiv;
     if (!st || lesen || !pids.length) return;
     const e0 = eintrag();
+    if (st.art === "tpu") {
+      // TPU: jeder Tipp schaltet die Stufe dieser Stunde weiter (Keine → T → TP → TPU → Keine); nie für ganze Tische
+      const pid = pids[0];
+      const neu = tpu.naechsteStufe((tpu.vonStunde(e0, pid) || {}).stufe);
+      feedback([pid]);
+      return aendern(stunde, (e) => tpu.weiterschalten(e, pid, jetzt().toISOString()), `${(personen.find((p) => p.id === pid) || {}).anzeige || ""}: ${neu || "keine Verwarnung"}`, zeichne);
+    }
     const name = (pid) => (personen.find((p) => p.id === pid) || {}).anzeige || "";
     const text = gruppe
       ? `${stempelName(st)}: ${pids.length} Personen`
@@ -248,6 +262,8 @@ export async function zeigeSchnellbewertung(ziel, optionen = {}) {
   }
   /** Langes Drücken auf einen Tisch bzw. Gruppentisch: alle Personen daran stempeln (ein Rückgängig für alle). */
   function tischStempeln(platz) {
+    if (aktiv && aktiv.art === "tpu") return platz.person && tpuDetail(stunde, platz.person, zeichne);
+    if (!aktiv && platz.person && tpuStufe(platz.person.id)) return tpuDetail(stunde, platz.person, zeichne);
     if (!aktiv || !platz.tisch) return;
     const gruppe = tischGruppe(sitz.tische, platz.tisch);
     const pids = sitz.plaetze.filter((x) => x.person && gruppe.has(x.tisch)).map((x) => x.person.id);
@@ -339,6 +355,22 @@ export async function zeigeSchnellbewertung(ziel, optionen = {}) {
       knopf({ art: "fehlt" }, fehltZeichen(), "Stempel: fehlt"),
       knopf({ art: "material" }, h("span", { class: "sb-stempel-symbol" }, symbol("material")), "Stempel: Material fehlt"),
       bemerkungFeld(),
+      h(
+        "button",
+        {
+          type: "button",
+          class: "sb-stempel sb-stempel-tpu" + (aktiv && aktiv.art === "tpu" ? " aktiv" : ""),
+          "aria-pressed": String(!!(aktiv && aktiv.art === "tpu")),
+          "aria-label": "TPU: Tipp auf eine Person schaltet Keine → T → TP → TPU → Keine (lange drücken: Details)",
+          title: "TPU (Verwarnungen)",
+          onclick: () => waehle({ art: "tpu" }),
+        },
+        h("span", { class: "sb-tpu-text" }, "TPU"),
+        (() => {
+          const n = ids.filter((pid) => tpu.vonStunde(e, pid)).length;
+          return n && tpuSichtbar() ? h("span", { class: "sb-stempel-zahl" }, String(n)) : null;
+        })()
+      ),
       knopf({ art: "radierer" }, h("span", { class: "sb-stempel-symbol" }, symbol("radierer")), "Radierer: entfernt Smiley bzw. „fehlt“"),
       h("button", { type: "button", class: "sb-stempel", "aria-label": "Rückgängig", title: "Rückgängig", disabled: !kannRueckgaengig(), onclick: () => rueckgaengig(zeichne) }, h("span", { class: "sb-stempel-symbol" }, symbol("wiederherstellen")))
     );
@@ -367,8 +399,8 @@ export async function zeigeSchnellbewertung(ziel, optionen = {}) {
       // hochkant liegt unten die Stempelleiste
       reserve: (sitz.ohnePlatz.length ? (hochkant ? 96 : 78) : 20) + (unten ? 76 : 0),
       beiPlatzTipp: (p, el) => p.person && tippen(p.person, el),
-      beiPlatzLangDruck: (p) => aktiv && tischStempeln(p),
-      platzZusatz: (p) => p.person && platzMarkierung(daten[p.person.id], { beobachtet: beobachtet(p.person.id) }),
+      beiPlatzLangDruck: (p) => tischStempeln(p),
+      platzZusatz: (p) => p.person && platzMarkierung(daten[p.person.id], { beobachtet: beobachtet(p.person.id), tpu: tpuStufe(p.person.id) }),
       platzKlasse: (p) => p.person && [fehltKlasse(daten[p.person.id]), gerade.has(p.person.id) ? "gestempelt" : "", aktiv ? "stempelbar" : ""].join(" "),
     });
     const engHinweis = h("p", { class: "klein leise sb-eng", hidden: true });
@@ -428,6 +460,22 @@ export async function zeigeSchnellbewertung(ziel, optionen = {}) {
     neuHier();
   }
 
+  // Langes Drücken (550 ms) auf ein Element; danach wird der folgende Klick ignoriert (langGedrueckt)
+  let langGedrueckt = false;
+  function langDruckAuf(el, fn) {
+    let timer = null;
+    let start = null;
+    const stopp = () => (clearTimeout(timer), (timer = null));
+    el.addEventListener("pointerdown", (ev) => {
+      start = [ev.clientX, ev.clientY];
+      stopp();
+      timer = setTimeout(() => ((langGedrueckt = true), navigator.vibrate && navigator.vibrate(15), fn()), 550);
+    });
+    el.addEventListener("pointermove", (ev) => start && Math.hypot(ev.clientX - start[0], ev.clientY - start[1]) > 10 && stopp());
+    for (const ende of ["pointerup", "pointercancel", "pointerleave"]) el.addEventListener(ende, stopp);
+    el.addEventListener("contextmenu", (ev) => ev.preventDefault());
+  }
+
   // ---------- Listenansicht: Knöpfe direkt in der Zeile ----------
   function listeAnsicht(daten, beobachtet) {
     let liste = [...personen];
@@ -444,19 +492,19 @@ export async function zeigeSchnellbewertung(ziel, optionen = {}) {
       liste.map((p) => {
         const d = daten[p.id] || {};
         const fehlt = b.fehlt(d);
-        const zeichen = h("span", { class: "sb-zeichen" }, markierung({ material: d.material }), beobachtet(p.id) ? beobachtetZeichen() : null);
-        if (aktiv)
-          // Stempel aktiv: ganze Zeile antippen stempelt diese Person
-          return h(
-            "li",
-            { class: (fehlt ? "fehlt " : "") + (gerade.has(p.id) ? "gestempelt" : "") },
-            h(
+        const stufe = tpuStufe(p.id);
+        const zeichen = h("span", { class: "sb-zeichen" }, markierung({ material: d.material }), beobachtet(p.id) ? beobachtetZeichen() : null, stufe ? tpuKuerzel(stufe) : null);
+        if (aktiv) {
+          // Stempel aktiv: ganze Zeile antippen stempelt diese Person (TPU: lange drücken öffnet die Details)
+          const zeileKnopf = h(
               "button",
-              { type: "button", class: "sb-stempel-zeile", "aria-label": `${p.anzeige}: ${stempelName(aktiv)}`, onclick: () => stempeln([p.id]) },
+              { type: "button", class: "sb-stempel-zeile", "aria-label": `${p.anzeige}: ${stempelName(aktiv)}`, onclick: () => (langGedrueckt ? (langGedrueckt = false) : stempeln([p.id])) },
               h("span", { class: "sb-name" }, h("span", {}, h("strong", {}, name(p).nachname), name(p).vorname ? `, ${name(p).vorname}` : ""), zeichen),
               h("span", { class: "sb-zeile-markierung" }, markierung({ leistung: d.leistung, anwesenheit: d.anwesenheit }))
-            )
-          );
+            );
+          if (aktiv.art === "tpu") langDruckAuf(zeileKnopf, () => tpuDetail(stunde, p, zeichne));
+          return h("li", { class: (fehlt ? "fehlt " : "") + (gerade.has(p.id) ? "gestempelt" : "") }, zeileKnopf);
+        }
         return h(
           "li",
           { class: fehlt ? "fehlt" : "" },

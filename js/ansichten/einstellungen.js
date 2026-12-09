@@ -9,6 +9,7 @@ import { aktivesSchuljahr } from "../speicher/modell.js";
 import { STANDARD_SMILEY_PUNKTE } from "../speicher/format.js";
 import { LEISTUNGEN } from "../speicher/bewertung.js";
 import * as bo from "../speicher/beobachtungen.js";
+import * as tpu from "../speicher/tpu.js";
 import { beobachtungsChip } from "../funktionen/beobachten.js";
 import { leistungZeichen } from "../funktionen/leistungsanzeige.js";
 import { setzeSitzungsRichtungZurueck } from "./sitzplanansicht.js";
@@ -44,6 +45,56 @@ function smileyGroesseFeld() {
   zeichne("klein");
   tresor.geraetWertLesen("smileyGroesseListe").then((w) => w === "mittel" && zeichne("mittel"), () => {});
   return ort;
+}
+
+/** TPU (Nachtrag): Kürzel-Sichtbarkeit, Gesprächsansicht, Startsätze für den Feedbackbogen, Bemerkungen „gehört zu TPU“. */
+function tpuKarte(neuZeichnen) {
+  const e = tpu.einstellungen(tresor.daten());
+  const speichern = async (neu, zeichnen = true) => {
+    await tresor.aendern((z) => void (z.einstellungen.tpu = { ...tpu.einstellungen(z), ...neu }));
+    if (zeichnen) neuZeichnen();
+  };
+  const satzFeld = (art, titel) => {
+    const t = h("textarea", { rows: "3", maxlength: "400", "aria-label": `Satz ${titel}` });
+    t.value = e.saetze[art];
+    t.addEventListener("change", () => speichern({ saetze: { ...tpu.einstellungen(tresor.daten()).saetze, [art]: t.value.trim() || tpu.STANDARD_SAETZE[art] } }, false).then(() => meldung("Gespeichert.")));
+    return h("label", { class: "feld" }, h("span", { class: "feld-name" }, titel), t);
+  };
+  const z = tresor.daten();
+  const kandidaten = bo.kategorien(z).flatMap((k) => bo.eintraegeVon(z, k.id, "entwicklung").map((x) => ({ x, k })));
+  const zugeordnet = new Set(e.zugeordnet);
+  return h(
+    "section",
+    { class: "karte" },
+    ueberschrift("Verwarnungen", "TPU", "h2"),
+    h("p", { class: "klein leise" }, "T / TP / TPU sind gestufte Verwarnungen – keine Noten, keine Fehlzeiten. Sie zählen nur im Regelverhalten (T −1, TP −3, TPU −5, nur intern)."),
+    schalter("TPU-Kürzel immer anzeigen", e.kuerzelImmer, (an) => speichern({ kuerzelImmer: an }), { hilfe: "Aus: nur sichtbar, solange das TPU-Werkzeug aktiv ist (wegen Beamer)." }),
+    schalter("Anzahl in der Gesprächsansicht zeigen", e.gespraechAnzahl, (an) => speichern({ gespraechAnzahl: an }), { hilfe: "Anlässe und Notizen sind dort nie zu sehen." }),
+    h(
+      "details",
+      { class: "tpu-einst-details" },
+      h("summary", {}, "Sätze für den Feedbackbogen"),
+      satzFeld("TPU", "mindestens 3× TPU"),
+      satzFeld("TP", "mindestens 3× TP"),
+      satzFeld("T", "mindestens 3× T"),
+      satzFeld("allgemein", "insgesamt mindestens 3 Verwarnungen")
+    ),
+    h(
+      "details",
+      { class: "tpu-einst-details" },
+      h("summary", {}, `Bemerkungen, die zu TPU gehören (${zugeordnet.size})`),
+      h("p", { class: "klein leise" }, "Gibt es in derselben Stunde einen TPU-Eintrag, zählt eine dieser Bemerkungen nicht noch einmal."),
+      kandidaten.map(({ x, k }) =>
+        h(
+          "label",
+          { class: "haken-zeile" },
+          h("input", { type: "checkbox", checked: zugeordnet.has(x.id), onchange: (ev) => speichern({ zugeordnet: ev.target.checked ? [...new Set([...tpu.einstellungen(tresor.daten()).zugeordnet, x.id])] : tpu.einstellungen(tresor.daten()).zugeordnet.filter((y) => y !== x.id) }, false) }),
+          h("span", { class: "haken-kasten" }, symbol("haken")),
+          h("span", {}, x.text, h("span", { class: "leise" }, ` · ${k.name}`))
+        )
+      )
+    )
+  );
 }
 
 function erinnerungKarte(neuZeichnen) {
@@ -277,7 +328,7 @@ export async function zeigeEinstellungen(ziel, { neuZeichnen, param }) {
   }
   if (param === "teacherworkspace") return zeigeTwEinstellungen(ziel, { neuZeichnen });
   if (param === "schnellbewertung") {
-    anhaengen(ziel, ueberschrift("Einstellungen", "Schnellbewertung"), h("div", { class: "raster" }, erinnerungKarte(neuZeichnen)));
+    anhaengen(ziel, ueberschrift("Einstellungen", "Schnellbewertung"), h("div", { class: "raster" }, erinnerungKarte(neuZeichnen), tpuKarte(neuZeichnen)));
     return;
   }
   anhaengen(ziel, ueberschrift("Einstellungen", "Sicherheit und Sicherung"));

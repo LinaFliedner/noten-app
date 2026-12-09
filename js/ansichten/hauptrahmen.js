@@ -16,6 +16,7 @@ import { zeigeSitzplanEditor } from "./sitzplaneditor.js";
 import { zeigeRaumEditor } from "./raumeditor.js";
 import { zeigeSchnellbewertung } from "./schnellbewertung.js";
 import { sbAnmelden, sbOeffnen } from "../funktionen/sbfenster.js";
+import { zeigeTpuUebersicht } from "./tpuansicht.js";
 sbAnmelden(zeigeSchnellbewertung);
 import { zeigeVerlauf } from "./verlauf.js";
 import { zeigeNoten, zeigeSchnelleingabe } from "./noten.js";
@@ -47,6 +48,7 @@ export const BEREICHE = [
   { id: "schnellbewertung", name: "Schnellbewertung", ansicht: zeigeSchnellbewertung },
   { id: "notenrechner", name: "Notenrechner", ansicht: zeigeNotenrechner },
   { id: "sitzplaene", name: "Sitzplangenerator", ansicht: zeigeSitzplaene },
+  { id: "tpu", name: "TPU-Übersicht", ansicht: zeigeTpuUebersicht },
   { id: "arbeitszeit", name: "Arbeitszeiterfassung", bald: "Die Arbeitszeiterfassung folgt bald." },
   { id: "schueler", name: "Schülerverwaltung", ansicht: zeigeSchueler },
   { id: "schuljahr", name: "Schuljahre und Ferien", ansicht: zeigeSchuljahre },
@@ -181,7 +183,7 @@ function zeichneNavigation(aktiv) {
     gruppe(
       "werkzeuge",
       "Werkzeuge",
-      [eintrag("notenrechner", "#/notenrechner", "Notenrechner", "noten"), eintrag("sitzplaene", "#/sitzplaene", "Sitzplangenerator", "sitzplaene"), eintrag("arbeitszeit", "#/arbeitszeit", "Arbeitszeiterfassung", "uhr", { bald: true })],
+      [eintrag("notenrechner", "#/notenrechner", "Notenrechner", "noten"), eintrag("sitzplaene", "#/sitzplaene", "Sitzplangenerator", "sitzplaene"), eintrag("tpu", "#/tpu", "TPU-Übersicht", "regeln"), eintrag("arbeitszeit", "#/arbeitszeit", "Arbeitszeiterfassung", "uhr", { bald: true })],
       true
     ),
     gruppe(

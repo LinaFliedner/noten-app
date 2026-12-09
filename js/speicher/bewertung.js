@@ -237,7 +237,9 @@ export function aufraeumen(e) {
     for (const [pid, liste] of Object.entries(e.beobachtungen)) if (!liste || !liste.length) delete e.beobachtungen[pid];
     if (!Object.keys(e.beobachtungen).length) delete e.beobachtungen;
   }
-  return Object.keys(e.eintraege).length || e.ausgefallen || e.keineBewertung || e.abgeschlossen || e.stattgefunden || e.beobachtungen ? e : null;
+  // TPU (eigenes Fach, keine Leistung, keine Fehlzeit): leer → weg
+  if (e.tpu && !Object.keys(e.tpu).length) delete e.tpu;
+  return Object.keys(e.eintraege).length || e.ausgefallen || e.keineBewertung || e.abgeschlossen || e.stattgefunden || e.beobachtungen || e.tpu ? e : null;
 }
 
 /** Ein Tipp: Änderung an einer Person. art: "leistung" | "fehlt" | "material". */

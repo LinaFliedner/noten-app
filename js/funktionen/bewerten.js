@@ -178,10 +178,12 @@ export function markierung(p) {
  * (ohne Bewertung ein dezenter Platzhalter, bei „fehlt“ ein graues X – nichts springt)
  * und unten links klein „Material fehlt“.
  */
-export function platzMarkierung(p = {}, { beobachtet = false } = {}) {
+export function platzMarkierung(p = {}, { beobachtet = false, tpu = null } = {}) {
   return h(
     "span",
     { class: "sb-platz" },
+    // TPU-Kürzel (nur wenn sichtbar geschaltet): klein, dunkelgrau, oben rechts
+    tpu ? tpuKuerzel(tpu, "sb-ecke oben-rechts") : null,
     h("span", { class: "sb-smiley-feld" }, fehlt(p) ? fehltZeichen() : p.leistung ? leistungZeichen(p.leistung) : null),
     p.material ? h("span", { class: "sb-ecke unten-links", title: "Material fehlt", "aria-label": "Material fehlt" }, symbol("material")) : null,
     // Beobachtung in dieser Stunde: neutraler Stift unten rechts (kein Hinweis auf Stärke/Entwicklungsbereich)
@@ -190,6 +192,9 @@ export function platzMarkierung(p = {}, { beobachtet = false } = {}) {
 }
 
 export const fehltKlasse = (p) => (fehlt(p) ? "fehlt" : "");
+
+/** Kürzel „T“ / „TP“ / „TPU“ – schlicht, dunkelgrau, feiner Rahmen (keine Warnfarbe). */
+export const tpuKuerzel = (stufe, klasse = "") => h("span", { class: `tpu-kuerzel ${klasse}`.trim(), title: `Verwarnung: ${stufe}`, "aria-label": `Verwarnung ${stufe}` }, stufe);
 
 // ---------- Das Pop-up am Platz ----------
 /**

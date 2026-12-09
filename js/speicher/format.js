@@ -20,6 +20,8 @@
 //                      (raum ist vorbereitet für Auftrag 3 und bleibt bis dahin null)
 // kurse[]            { id, schuljahr, name, kuerzel (ab 17, max. 5 Zeichen), fach, jahrgang, kursart, farbe, notiz, vorgaenger, archiviert?,
 //                      egDifferenzierung (ab 22: Kurs mit E-/G-Differenzierung, nur Sek I) }
+// Ab 23: unterricht[sj][kennung].tpu { <Person>: { id, stufe T|TP|TPU, anlass, notiz, weitergegeben, erstellt, geaendert } },
+//        einstellungen.tpu { kuerzelImmer, gespraechAnzahl, saetze, zugeordnet[] } (siehe speicher/tpu.js)
 //                      (Gewichtungen und Bewertungskategorien kommen in Auftrag 5 als weitere Felder dazu)
 // personen[]         { id, vorname, nachname, geburtsdatum, geschlecht, klassen: { <Schuljahr-id>: "8A" },
 //                      telefon, kontakte[] { id, name, beziehung, telefon, email },
@@ -181,7 +183,7 @@ function ausAbhaklisteAlt(alt) {
 /** Bereich „EVA / OLZ / Hausaufgaben“ der sonstigen Mitarbeit (Auftrag 14). */
 export const EVA_BEREICH = (prozent = 0) => ({ id: "eva", name: "EVA / OLZ / Hausaufgaben", prozent, art: "eva", ausgeblendet: false });
 
-export const FORMAT_VERSION = 22;
+export const FORMAT_VERSION = 23;
 export const STANDARD_SMILEY_PUNKTE = { "1": 14, "2": 11, "3": 8, "4": 5, "5": 2 };
 
 export class FormatFehler extends Error {
@@ -193,6 +195,7 @@ export class FormatFehler extends Error {
 }
 
 export function neuerZustand(zeitpunkt) {
+  const bibliothek = startBibliothek();
   return {
     formatVersion: FORMAT_VERSION,
     angelegt: zeitpunkt.toISOString(),
@@ -210,6 +213,7 @@ export function neuerZustand(zeitpunkt) {
       start: { notenImTracker: false },
       journal: { auge: false, offen: {} },
       listenVorlagen: standardVorlagen(),
+      tpu: { kuerzelImmer: false, gespraechAnzahl: false, zugeordnet: bibliothek.eintraege.filter((e) => e.text === "stört den Unterricht").map((e) => e.id) },
     },
     listen: [],
     auslosen: {},
@@ -222,7 +226,7 @@ export function neuerZustand(zeitpunkt) {
     klassen: [],
     gespraeche: [],
     tw: leererBereich(),
-    beobachtungsBibliothek: startBibliothek(),
+    beobachtungsBibliothek: bibliothek,
     aktivesSchuljahr: null,
     schuljahre: [],
     kurse: [],
@@ -402,6 +406,14 @@ const UMWANDLUNGEN = {
   21: (z) => {
     const mitNiveau = new Set((z.zugehoerigkeiten || []).filter((x) => x.niveau).map((x) => x.kurs));
     return { ...z, formatVersion: 22, kurse: (z.kurse || []).map((k) => ({ ...k, egDifferenzierung: k.egDifferenzierung === true || mitNiveau.has(k.id) })) };
+  },
+  // Version 22 → 23 (Nachtrag TPU): neues Fach unterricht[sj][kennung].tpu (entsteht erst beim ersten Eintrag) und
+  // einstellungen.tpu { kuerzelImmer, gespraechAnzahl, saetze, zugeordnet }. „Zu TPU gehörend“ wird vorab die
+  // Bemerkung „stört den Unterricht“ markiert (keine Doppelzählung). Vorhandene Daten bleiben unverändert.
+  22: (z) => {
+    const eintraege = ((z.beobachtungsBibliothek || {}).eintraege || []).filter((e) => /^stört den unterricht$/i.test(String(e.text || "").trim()));
+    const alt = (z.einstellungen || {}).tpu || {};
+    return { ...z, formatVersion: 23, einstellungen: { ...(z.einstellungen || {}), tpu: { kuerzelImmer: false, gespraechAnzahl: false, ...alt, zugeordnet: Array.isArray(alt.zugeordnet) ? alt.zugeordnet : eintraege.map((e) => e.id) } } };
   },
 };
 

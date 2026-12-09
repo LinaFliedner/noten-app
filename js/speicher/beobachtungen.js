@@ -17,6 +17,7 @@
 import * as m from "./modell.js";
 import { zeitraeume } from "./bewertung.js";
 import { STANDARD_EINSTELLUNGEN, startBibliothek, FESTE_EINTRAEGE } from "./beobachtungsstart.js";
+import { ohneDoppelte } from "./tpu.js";
 export { BEMERKUNG_POSITIV, BEMERKUNG_NEGATIV, FESTE_EINTRAEGE } from "./beobachtungsstart.js";
 export const istFest = (id) => FESTE_EINTRAEGE.includes(id);
 
@@ -174,7 +175,8 @@ export function quartalsEntwicklung(z, sj, heute, { person, kurse = null }) {
  * → { staerke: [{ eintrag, anzahl, gewaehlt }], entwicklung: [...] }
  */
 export function vorauswahl(z, { person, kurse = null, von = null, bis = null, schwelle = 2 }) {
-  const zaehlung = zaehlen(z, filtern(z, { person, kurse, von, bis }));
+  // Keine Doppelzählung: Bemerkungen, die zu TPU gehören, zählen nicht, wenn es in derselben Stunde einen TPU-Eintrag gibt
+  const zaehlung = zaehlen(z, ohneDoppelte(z, filtern(z, { person, kurse, von, bis })));
   const ergebnis = { staerke: [], entwicklung: [] };
   // Die festen Bemerkungen (＋ / △ aus der Stempelleiste) sind zunächst abgewählt – der Text allein sagt wenig.
   for (const x of zaehlung.eintraege) ergebnis[x.art].push({ eintrag: x.eintrag, anzahl: x.anzahl, gewaehlt: x.anzahl >= schwelle && !istFest(x.eintrag) });

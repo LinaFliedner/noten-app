@@ -439,6 +439,19 @@ Beispieldateien (erfunden) liegen im Projekt unter `testdaten/`. Zum Testen auf 
 - [ ] 297. Werkzeugleiste: eine schmale Spalte; ein Feld „Bemerkungen“. Pop-up: Kategorien aufklappen, links △, rechts +, Suche, „nur △ / nur + (ohne Text)“. Bemerkung wählen → steht im Feld → Personen antippen; × hebt die Auswahl auf.
 - [ ] 298. Sitzplan im Pop-up: schlichte helle Kästen (kein Holz), Name und kleiner Smiley mittig, freie Plätze ohne Kreis. Sitzplan-Seite des Kurses: weiterhin Holztische.
 
+## AS. TPU – gestufte Verwarnungen (Version 0.25.0)
+
+- [ ] 299. Schnellbewertung → Werkzeug „TPU“: Tipp auf eine Testperson schaltet Keine → T → TP → TPU → Keine. Das Kürzel ist schlicht dunkelgrau. Werkzeug aus → Kürzel unsichtbar (Beamer). Einstellungen → „TPU-Kürzel immer anzeigen“ zeigt sie dauerhaft.
+- [ ] 300. T → TP → TPU in derselben Stunde → TPU-Übersicht zeigt einen Eintrag mit Stufe TPU (kein T und TP zusätzlich). Zurück auf „Keine“ → Eintrag weg.
+- [ ] 301. Langes Drücken auf die Person (TPU-Werkzeug aktiv): Detailfenster mit Stufe, Anlass, Notiz, „weitergegeben“, Entfernen.
+- [ ] 302. Modus „nur mit Speichern“: TPU setzen, schließen, „Verwerfen“ → kein Eintrag. Modus automatisch → sofort gespeichert. „Zurücksetzen“ entfernt auch TPU.
+- [ ] 303. Smiley und TPU gleichzeitig möglich; Noten-Tracker, Fehlzeiten und „x von y“ ändern sich durch TPU nicht.
+- [ ] 304. Schülerseite → Karte „Regelverhalten“: Anzahl T / TP / TPU im gewählten Zeitraum und Kurs, Liste aufklappbar. Q2 gewählt → Einträge aus Q1 zählen nicht. Gesprächsansicht: keine Anlässe, keine Notizen (Anzahl nur mit Einstellung).
+- [ ] 305. Werkzeuge → „TPU-Übersicht“: Filter Zeitraum, Kurs, „noch nicht weitergegeben“; Häkchen „weitergegeben“ bleibt nach dem Neuladen.
+- [ ] 306. Feedbackbogen: 3× TP + 1× TPU → Satz zu TP mit „Vorgeschlagen wegen: 3× TP im Zeitraum“; 1× T + 1× TP + 1× TPU → allgemeiner Satz; 2 Verwarnungen → kein Satz. Im PDF nur der Satz, keine Zahlen oder Anlässe.
+- [ ] 307. TPU-Eintrag und „stört den Unterricht“ in derselben Stunde → im Feedbackbogen zählt die Bemerkung nicht mit. Einstellungen → „Bemerkungen, die zu TPU gehören“.
+- [ ] 308. Teacher-Workspace-Export (Aufgaben) enthält keine TPU-Angaben; Startseite, Listen und Auslosen zeigen nichts davon.
+
 ## Nach dem Test
 
 Wenn du die Test-Einrichtung löschen und mit echten Daten neu beginnen willst: App-Symbol lange drücken → „App entfernen“. Dabei werden alle Daten **dieser** App gelöscht. Den Passkey „Noten-App“ kannst du unter Einstellungen → Passwörter löschen.

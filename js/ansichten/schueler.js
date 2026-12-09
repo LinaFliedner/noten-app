@@ -19,6 +19,7 @@ import { leistungZeichen, leistungZaehlung } from "../funktionen/leistungsanzeig
 import * as bw from "../speicher/bewertung.js";
 import { oeffnePopup } from "../kern/popup.js";
 import { beobachtungenInhalt } from "./beobachtungenperson.js";
+import { regelverhaltenKarte } from "./tpuansicht.js";
 import { gespraechBereich, kursVorwaehlen } from "./notengespraech.js";
 import * as klassen from "../speicher/klassen.js";
 import { zuletztGeoeffneterKurs } from "./hauptrahmen.js";
@@ -349,8 +350,9 @@ function schuelerSeite(ziel, id, sj, { nurStammdaten = false } = {}) {
     // Notengespräch: Gesamtnote, Mitarbeit, Klassenarbeiten, Beobachtungen für den gewählten Kurs und Zeitraum
     gespraechBereich(p, sj, { startKurs: kursZurueck ? kursZurueck.id : null, gespraech: imGespraech })
   );
-  // In der Gesprächsansicht: keine internen oder sensiblen Bereiche, keine Bearbeitung
-  if (imGespraech) return;
+  // In der Gesprächsansicht: keine internen oder sensiblen Bereiche, keine Bearbeitung.
+  // TPU: höchstens die Anzahl (Einstellung, Standard: aus), nie Anlässe oder Notizen.
+  if (imGespraech) return void anhaengen(ziel, regelverhaltenKarte(p, sj, { gespraech: true }));
 
   // ---------- Grunddaten ----------
   const grunddaten = h(
@@ -605,6 +607,7 @@ function schuelerSeite(ziel, id, sj, { nurStammdaten = false } = {}) {
     ziel,
     h("div", { class: "ng-trenner" }, h("span", { class: "kicker" }, "Intern – nicht für das Gespräch")),
     zuklappbar("Beobachtungen im Detail", "Verlauf, Zusätze, Feedbackbogen", beobachtungenInhalt(p, sj, { lesen })),
+    regelverhaltenKarte(p, sj),
     zuklappbar("Kurse und frühere Sitznachbarn", `Schuljahr ${sj.name}`, kurseKarte),
     zuklappbar("Kontakt", "Kontaktdaten", kontaktInhalt),
     zuklappbar("Unterstützung und Organisation", "Sensible Angaben", unterstuetzungInhalt),
