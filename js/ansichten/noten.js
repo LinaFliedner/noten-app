@@ -1,6 +1,7 @@
 // Notenverwaltung: Übersicht (#/noten), Notenseite eines Kurses (#/noten/<Kurs>) und Schnelleingabe (#/leistung/<id>).
 // Alle Noten kommen aus der zentralen Berechnung noten.berechneKurs() – keine Ansicht rechnet selbst.
 // Gespeichert wird nur bei einer Eingabe (ein Tipp = eine Speicherung), nie beim Öffnen oder Umschalten.
+import * as nm from "../funktionen/notenmarke.js";
 import * as mk from "../funktionen/merkmale.js";
 import { h, ersetze, anhaengen, ueberschrift, knopfHaupt, textlink, hinweis, feld, eingabe, chipAuswahl, hakenZeile } from "../kern/dom.js";
 import { symbol } from "../kern/symbole.js";
@@ -187,7 +188,7 @@ function notenTabelle(e, lesen, zeichne, sichtbar = null) {
             { class: gesperrt ? "nt-aus" : "" },
             gesperrt
               ? "–"
-              : h("button", { type: "button", class: "vl-zelle", disabled: lesen, onclick: (ev) => notePopup(k, l, p, ev.currentTarget, zeichne) }, ein.nb ? h("span", { class: "klein leise" }, "NB") : ein.nachschreiben && !eingabeText(ein.note) ? h("span", { class: "nt-offen" }, "nachschr.") : eingabeText(ein.note))
+              : h("button", { type: "button", class: "vl-zelle", disabled: lesen, onclick: (ev) => notePopup(k, l, p, ev.currentTarget, zeichne) }, ein.nb ? h("span", { class: "klein leise" }, "NB") : ein.nachschreiben && !eingabeText(ein.note) ? h("span", { class: "nt-offen" }, "nachschr.") : [eingabeText(ein.note), e.sekII && eingabeText(ein.note) && nm.einstellungen().sek2Note ? h("small", { class: "np-entsprechung nt-entsprechung" }, nm.minus(nm.noteZuPunkten(ein.note))) : null])
           )
         );
       }

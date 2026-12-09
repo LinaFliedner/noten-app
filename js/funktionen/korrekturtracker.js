@@ -5,6 +5,7 @@
 // KEINE Kopie: Alles wird aus der schriftlichen Leistung abgelesen; gespeichert wird mit denselben Funktionen
 // wie in Notentabelle und Korrekturliste (korr.noteSetzen, korr.punkteSetzen, noten.eintragSetzen).
 // ===================================================================
+import * as nm from "./notenmarke.js";
 import { h, anhaengen, ersetze, textlink, knopfHaupt, eingabe } from "../kern/dom.js";
 import { symbol } from "../kern/symbole.js";
 import { oeffnePopup, meldung } from "../kern/popup.js";
@@ -91,16 +92,26 @@ export function korrekturTracker(z, l, { neu, menue = null, zusatz = null, mitLi
     ...belegt.map((p) => {
       const e = ein(p.id);
       const art = hatNote(e) ? "voll" : "gestrichelt";
+      // Nachtrag 09.12.: Name voll und gut lesbar, Note immer UNTER dem Stern (gemeinsame Komponente)
+      const mitAufgaben = l.korrektur && (l.korrektur.aufgaben || []).length && e.korrektur && e.korrektur.punkte;
       return h(
         "button",
-        { type: "button", class: `stern stern-${art}`, disabled: lesen, "aria-label": `${namen.get(p.id)}: ${hatNote(e) ? (verdeckt ? "korrigiert" : `Note ${e.note}`) : e.nb ? "NB" : "nachschreiben"}`, onclick: (ev) => gefuellterStern(ev.currentTarget, p) },
-        h("span", { class: "stern-form" }, sternBild(art), hatNote(e) && !verdeckt ? h("span", { class: "stern-note" }, String(e.note)) : e.nb ? h("span", { class: "stern-note stern-nb" }, "NB") : null),
-        h("span", { class: "stern-name" }, namen.get(p.id), e.nachschreiben ? " ↺" : "")
+        { type: "button", class: `stern stern-${art}`, disabled: lesen, "aria-label": `${nm.vollerName(p)}: ${hatNote(e) ? (verdeckt ? "korrigiert" : `Note ${e.note}`) : e.nb ? "NB" : "nachschreiben"}`, onclick: (ev) => gefuellterStern(ev.currentTarget, p) },
+        h("span", { class: "stern-form" }, sternBild(art)),
+        nm.unterPunkt({
+          name: nm.vollerName(p),
+          note: hatNote(e) ? e.note : null,
+          sonder: nm.sonderVon(e),
+          sekII,
+          ueberschrieben: !!(e.korrektur && e.korrektur.ueberschrieben),
+          aufgabenpunkte: mitAufgaben ? korr.berechnung(l.korrektur, sekII, e.korrektur).summe : null,
+          verdeckt,
+        })
       );
     }),
     ...Array.from({ length: offen }, (_, i) =>
       // Nachtrag: ein Tipp öffnet sofort die Notenauswahl für die nächste offene Person (Stapel-Durchgang)
-      h("button", { type: "button", class: "stern stern-offen", disabled: lesen, "aria-label": `Offener Stern ${i + 1}: Note für die nächste Person`, onclick: () => stapelBenoten(l.id, { neu }) }, h("span", { class: "stern-form" }, sternBild("offen")), h("span", { class: "stern-name" }, " "))
+      h("button", { type: "button", class: "stern stern-offen", disabled: lesen, "aria-label": `Offener Stern ${i + 1}: Note für die nächste Person`, onclick: () => stapelBenoten(l.id, { neu }) }, h("span", { class: "stern-form" }, sternBild("offen")))
     ),
   ];
 
@@ -305,10 +316,16 @@ export function korrekturVorschau(z, l, { neu = () => {} } = {}) {
   const f = korr.fortschritt(z, l);
   const fertig = istFertig(z, l);
   const r = l.korrektur.rueckgabe;
+  // Kleine Karte: Mini-Sterne mit der Note darunter (ohne Namen – die stehen in der großen Karte)
+  const sekII = m.istSekII(k);
+  const verdeckt = augeZu();
   const sterne = [
-    ...belegt.map((p) => (hatNote(ein(p.id)) || ein(p.id).nb ? "voll" : "gestrichelt")),
-    ...Array.from({ length: offen }, () => "offen"),
-  ].map((art) => sternBild(art));
+    ...belegt.map((p) => {
+      const e = ein(p.id);
+      return h("span", { class: "stv-stern" }, sternBild(hatNote(e) || e.nb ? "voll" : "gestrichelt"), nm.unterPunkt({ note: hatNote(e) ? e.note : null, sonder: nm.sonderVon(e), sekII, verdeckt }));
+    }),
+    ...Array.from({ length: offen }, () => h("span", { class: "stv-stern" }, sternBild("offen"))),
+  ];
   const fuss = fertig ? "geschafft ✓" : `${f.korrigiert} / ${f.gesamt}` + (r ? ` · Rückgabe ${WT[m.ausIso(r).getDay()]} ${m.tagMonat(r)}` : "");
   return h(
     "button",

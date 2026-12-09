@@ -48,14 +48,16 @@ export function stufeVonNote(sekII, wert) {
 }
 
 // ---------- Punkt ----------
-export function punkt({ stufe = null, text = "", form = "voll", verdeckt = false, titel = "", klasse = "", zusatz = null } = {}) {
+export function punkt({ stufe = null, text = "", form = "voll", verdeckt = false, titel = "", klasse = "", zusatz = null, unter = null } = {}) {
   const st = verdeckt || !stufe ? "neutral" : `s${stufe}`;
-  return h(
+  const p0 = h(
     "span",
     { class: `jp-punkt jp-${form} jp-${st} ${klasse}`.trim(), title: titel || null, role: titel ? "img" : null, "aria-label": titel || null },
-    verdeckt ? null : h("span", { class: "jp-text" }, text),
-    zusatz
+    verdeckt || unter ? null : h("span", { class: "jp-text" }, text),
+    unter ? null : zusatz
   );
+  // Nachtrag 09.12.: Note (und ggf. Zusatz) UNTER dem Punkt statt darin – gemeinsame Komponente notenmarke.js
+  return unter ? h("span", { class: "jp-mit-unter" }, p0, unter) : p0;
 }
 
 // ---------- Kästchen ----------

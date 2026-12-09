@@ -67,6 +67,8 @@
   --bem-minus-flaeche: #fbe7eb; --bem-minus-text: #8a4a57;
   --bem-plus-flaeche: #e4f1e1;  --bem-plus-text: #46604a;
   --schloss: #657187;            /* „Note eingetragen“ (Nachtrag 09.12.) */
+  --name-text: #3d4654;          /* Namen unter dem Punkt */
+  --note-grau: #8a93a3;          /* Note zu Sek-II-Punkten, Aufgabenpunkte */
   /* Merkmal-Chips (Nachtrag 09.12.): zarte Pastelltöne, dunkle Schrift – keine Ampelfarben */
   --merk-e-f: #dbe8f4; --merk-e-t: #3c5a78;   --merk-g-f: #efe3f3; --merk-g-t: #6a4a78;
   --merk-lk-f: #f3e3dc; --merk-lk-t: #7a4e3c; --merk-gks-f: #e6eef0; --merk-gks-t: #3f5a60;
@@ -2924,3 +2926,44 @@ select.belegung.merk-lk1, select.belegung.merk-lk2, select.belegung.merk-gks, se
 .navigation::-webkit-scrollbar-thumb { background: transparent; border-radius: 2px; }
 .navigation.scrollt::-webkit-scrollbar-thumb { background: var(--stempel-linie); }
 .navigation.mehr-unten { -webkit-mask-image: linear-gradient(to bottom, var(--druck-schwarz) calc(100% - 32px), transparent); mask-image: linear-gradient(to bottom, var(--druck-schwarz) calc(100% - 32px), transparent); }
+
+/* ---------- Note und Name unter dem Punkt (Nachtrag 09.12., gemeinsame Komponente notenmarke.js) ---------- */
+.np-unter { display: flex; flex-direction: column; align-items: center; gap: 1px; text-align: center; font-family: var(--schrift-text); line-height: 1.15; }
+.np-name { font-size: 13px; font-weight: 400; color: var(--name-text); overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; max-width: 100%; }
+.np-note { display: inline-flex; align-items: center; gap: 2px; font-size: 14px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+.np-zeichen { font-weight: 400; font-size: 11px; color: var(--note-grau); }
+.np-schloss .symbol { width: 11px; height: 11px; color: var(--schloss); }
+.np-entsprechung { font-size: 11px; font-weight: 400; color: var(--note-grau); }
+.np-punkte { font-size: 11px; color: var(--note-grau); }
+.np-sonder { font-size: 12px; color: var(--note-grau); font-weight: 600; }
+/* Sternen-Karte: Feld ca. 110 px, Name bis zwei Zeilen, nichts wird abgeschnitten */
+.stk-sterne { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px 4px; align-items: start; }
+.stern { width: 104px; min-height: 0; gap: 3px; padding: 4px 2px; }
+.stern .np-name { max-width: 100px; }
+/* Kleine Karten: Mini-Stern mit Note darunter */
+.stv-stern { display: inline-flex; flex-direction: column; align-items: center; gap: 0; }
+.stv-stern .np-note { font-size: 11.5px; }
+.stv-stern .np-sonder { font-size: 10px; }
+.stv-stern .np-entsprechung { font-size: 9.5px; }
+.stv-sterne { max-height: none; overflow: visible; gap: 2px 3px; align-items: flex-start; }
+.stv-sterne .stv-stern { min-width: 16px; }
+.stv-sterne .stern-bild { width: 12px; height: 12px; }
+.jp-mit-unter { display: inline-flex; flex-direction: column; align-items: center; gap: 1px; margin: auto; }
+.jr-zelle > .jp-mit-unter { margin: 2px auto; }
+.jp-mit-unter .jp-punkt { width: 16px; height: 16px; }
+.jp-mit-unter .np-note { font-size: 13px; }
+/* Noten-Tracker: Zellen etwas höher, damit die Note unter dem Punkt Platz hat (nie abgeschnitten) */
+.nt-tracker .jr-tabelle td.jr-zelle { height: 48px; width: 38px; min-width: 38px; }
+.nt-tracker .jr-feld { align-items: center; }
+.noten-knopf { flex-direction: column; gap: 0; line-height: 1.05; }
+.noten-knopf-note { font-size: 10px; font-weight: 400; color: var(--note-grau); }
+.noten-knopf.gewaehlt .noten-knopf-note { color: inherit; opacity: 0.75; }
+.nt-entsprechung { display: block; }
+/* Große Sternen-Karte: breiter, damit volle Namen in Feldern von ca. 110 px nebeneinander passen */
+.popup.stk-popup { width: min(720px, calc(100vw - 32px)); }
+.stv-sterne .stv-stern { min-width: 22px; }
+/* Spalte wächst mit (z. B. „nachschr.“), statt etwas abzuschneiden */
+.nt-tracker .jr-tabelle td.jr-zelle { width: auto; }
+.nt-tracker .jr-tabelle td.jr-zelle:has(.np-sonder) { padding: 0 3px; }
+.jp-mit-unter .np-sonder { font-size: 10.5px; white-space: nowrap; }
+.nt-tracker .jr-tabelle td.jr-zelle:has(.np-sonder) { min-width: 58px; }

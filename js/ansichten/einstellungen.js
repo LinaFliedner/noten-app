@@ -231,6 +231,24 @@ function leistungstypenKarte(neuZeichnen) {
   );
 }
 
+/** Anzeige von Namen und Noten unter den Punkten (Nachtrag 09.12.). */
+function anzeigeKarte(neuZeichnen) {
+  const e = { namensfolge: "vorname", sek2Note: true, aufgabenpunkte: true, ...((tresor.daten().einstellungen || {}).anzeige || {}) };
+  const speichern = async (neu) => {
+    await tresor.aendern((d) => void (d.einstellungen.anzeige = { ...e, ...neu }));
+    neuZeichnen();
+  };
+  return h(
+    "section",
+    { class: "karte" },
+    ueberschrift("Anzeige", "Namen und Noten unter dem Punkt", "h2"),
+    h("span", { class: "feld-name" }, "Namensreihenfolge"),
+    chipAuswahl([["vorname", "Vorname Nachname"], ["nachname", "Nachname, Vorname"]], e.namensfolge, (w) => speichern({ namensfolge: w }), { klasse: "chips-klein", beschriftung: "Namensreihenfolge" }),
+    schalter("Note unter Sek-II-Punkten anzeigen", e.sek2Note !== false, (an) => speichern({ sek2Note: an }), { hilfe: "z. B. 13, darunter klein grau 1−" }),
+    schalter("Aufgabenpunkte unter der Note anzeigen", e.aufgabenpunkte !== false, (an) => speichern({ aufgabenpunkte: an }), { hilfe: "z. B. 2, darunter klein grau 73 P." })
+  );
+}
+
 /** Einstellungen → Noten → Sek II: Welche Belegung schreibt Klausuren? (Standard: alle außer GKM) */
 function klausurenKarte(neuZeichnen) {
   const z = tresor.daten();
@@ -656,7 +674,7 @@ export async function zeigeEinstellungen(ziel, { neuZeichnen, param }) {
     h("p", { class: "klein" }, h("strong", {}, "Mac-Dock: "), "In Safari „Ablage → Zum Dock hinzufügen“ – der Name lautet schon „Grade Garden“. Die Dock-App hat einen eigenen Speicher und ist zuerst leer: Dort „Sicherung einlesen“ wählen und die übertragene Datei öffnen. Eine schon vorhandene Dock-App erst entfernen, nachdem du gesichert hast – auch auf dem Mac kann das Entfernen ihre Daten löschen.")
   );
 
-  anhaengen(ziel, h("div", { class: "raster" }, sicherheit, sicherung), h("div", { class: "raster" }, sicherungspunkte, speicher), h("div", { class: "raster" }, datenschutz, notenKarte(neuZeichnen)), h("div", { class: "raster" }, leistungstypenKarte(neuZeichnen), klausurenKarte(neuZeichnen)), h("div", { class: "raster" }, vorlagenKarte(neuZeichnen), wordKarte(neuZeichnen)), h("div", { class: "raster" }, ueber));
+  anhaengen(ziel, h("div", { class: "raster" }, sicherheit, sicherung), h("div", { class: "raster" }, sicherungspunkte, speicher), h("div", { class: "raster" }, datenschutz, notenKarte(neuZeichnen)), h("div", { class: "raster" }, leistungstypenKarte(neuZeichnen), klausurenKarte(neuZeichnen)), h("div", { class: "raster" }, anzeigeKarte(neuZeichnen)), h("div", { class: "raster" }, vorlagenKarte(neuZeichnen), wordKarte(neuZeichnen)), h("div", { class: "raster" }, ueber));
 
   // ---------- Abläufe in Pop-ups ----------
   function codeAendern() {

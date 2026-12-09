@@ -3,6 +3,7 @@
 // Liest NUR: Noten aus der zentralen Berechnung (noten.berechneKurs), Smileys aus der Schnellbewertung.
 // Eingaben nutzen die bestehenden Pop-ups (Pop-up am Platz, Noteneingabe, Detailberechnung, Leistung bearbeiten).
 // ===================================================================
+import * as nm from "../funktionen/notenmarke.js";
 import * as mk from "../funktionen/merkmale.js";
 import * as lt from "../speicher/leistungstypen.js";
 import { schloss } from "../funktionen/notensperrung.js";
@@ -60,14 +61,16 @@ export function notenTracker(e, lesen, zeichne, pop, { sortierung = "alpha", sic
   }
   const anzeige = (p) => ({ id: p.id, anzeige: `${p.vorname} ${p.nachname}`.trim() });
   const textVon = (x) => n.wertKurz(sekII, x, e.halbe);
-  const notePunkt = (wert, { form = "voll", zusatz = null, titel = "" } = {}) =>
-    wert === null || wert === undefined ? (form === "ring" ? punkt({ form: "gestrichelt", klasse: "jp-leer", verdeckt: true }) : null) : punkt({ stufe: stufeVonNote(sekII, wert), text: textVon(wert), form, verdeckt, zusatz, titel });
+  // Nachtrag 09.12.: Note immer UNTER dem Punkt (Sek II: Punkte, darunter klein grau die Note)
+  const notePunkt = (wert, { form = "voll", titel = "", text = null, ueberschrieben = false, gesperrt = false } = {}) =>
+    wert === null || wert === undefined
+      ? form === "ring" ? punkt({ form: "gestrichelt", klasse: "jp-leer", verdeckt: true }) : null
+      : punkt({ stufe: stufeVonNote(sekII, wert), form, verdeckt, titel, unter: nm.unterPunkt({ note: text ?? textVon(wert), sekII, ueberschrieben, gesperrt, verdeckt }) });
   const eintragPunkt = (ein) => {
     if (!ein) return null;
-    if (ein.nb) return h("span", { class: "jp-nb" }, "NB");
-    if (ein.nachschreiben) return punkt({ form: "gestrichelt", klasse: "jp-leer", verdeckt: true, titel: "nachschreiben" });
+    if (ein.nb || ein.nachschreiben) return punkt({ form: "gestrichelt", klasse: "jp-leer", verdeckt: true, titel: ein.nb ? "NB" : "nachschreiben", unter: nm.unterPunkt({ sonder: nm.sonderVon(ein), verdeckt }) });
     const w = n.notenWert(sekII, ein);
-    return w === null ? null : punkt({ stufe: stufeVonNote(sekII, w), text: String(ein.note), verdeckt });
+    return w === null ? null : punkt({ stufe: stufeVonNote(sekII, w), verdeckt, unter: nm.unterPunkt({ note: String(ein.note), sekII, ueberschrieben: !!(ein.korrektur && ein.korrektur.ueberschrieben), verdeckt }) });
   };
 
   const gruppen = [];
@@ -168,7 +171,7 @@ export function notenTracker(e, lesen, zeichne, pop, { sortierung = "alpha", sic
     if (!r) return null;
     if (s.art === "bereich") {
       const t = r.bereiche[s.bereich];
-      return t ? notePunkt(t.wert, { zusatz: t.ueberschrieben ? h("span", { class: "jp-zusatz" }, "✎") : null }) : null;
+      return t ? notePunkt(t.wert, { ueberschrieben: !!t.ueberschrieben }) : null;
     }
     if (s.art === "stunde") {
       if (s.schraffiert) return null;
@@ -200,7 +203,7 @@ export function notenTracker(e, lesen, zeichne, pop, { sortierung = "alpha", sic
     }
     if (s.art === "gesamt") {
       const t = r.gesamt;
-      return notePunkt(t.wert, { form: t.vorlaeufig || r.schriftlich.wert === null ? "gestrichelt" : "ring", zusatz: r.gesperrt ? h("span", { class: "jp-zusatz" }, schloss(r)) : t.ueberschrieben ? h("span", { class: "jp-zusatz" }, "✎") : null, titel: r.gesperrt ? `eingetragen: ${r.gesperrt.anzeige}` : t.vorlaeufig ? "vorläufig (ohne schriftliche Leistung)" : "" });
+      return notePunkt(t.wert, { form: t.vorlaeufig || r.schriftlich.wert === null ? "gestrichelt" : "ring", text: r.gesperrt ? r.gesperrt.anzeige : null, gesperrt: !!r.gesperrt, ueberschrieben: !r.gesperrt && !!t.ueberschrieben, titel: r.gesperrt ? `eingetragen: ${r.gesperrt.anzeige}` : t.vorlaeufig ? "vorläufig (ohne schriftliche Leistung)" : "" });
     }
     return null;
   };

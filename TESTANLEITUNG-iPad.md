@@ -499,6 +499,18 @@ Beispieldateien (erfunden) liegen im Projekt unter `testdaten/`. Zum Testen auf 
 - [ ] 342. Mailverteiler, Filter, Listen, Geburtstage je Klasse; im Verteiler beide Klassen auswählbar.
 - [ ] 343. Klasse → „…“ → „Klasse archivieren“: verschwindet aus der Seitenleiste, Daten bleiben; unter „Meine Klassen“ → wieder hervorholen.
 
+## AX. Note immer unter dem Punkt · vollständige Namen (Version 0.30.0)
+
+- [ ] 344. Korrektur mit vielen Testkindern öffnen, Noten 1+, 2, 3−, 6 eintragen: Die Note steht sofort fett unter dem Stern, darüber der volle Name (Vorname Nachname) in normaler Schrift.
+- [ ] 345. Sek-II-Kurs: 13 eintragen → darunter klein grau „1−“; 0 → „6“; 15 → „1+“. Dasselbe in der Notentabelle und in der Notenauswahl (kleine graue Note auf jedem Knopf).
+- [ ] 346. Korrektur mit Aufgabenpunkten: unter der Note klein grau „73 P.“. Einstellungen → Noten → „Aufgabenpunkte unter der Note anzeigen“ aus: nur die Note.
+- [ ] 347. NB und „nachschreiben“: grau an derselben Stelle („NB“, „nachschr.“). Überschriebene Note: kleines ✎ daneben. Ohne Note: nichts unter dem Stern.
+- [ ] 348. Langer Doppelname (z. B. „Anna-Lena Schmidt-Berger“): zwei Zeilen, keine „…“. Nur wenn zwei Zeilen nicht reichen: Vorname gekürzt („S. Müller-Lüdenscheidt“).
+- [ ] 349. Startseite und Kursseite: kleine Karten zeigen unter den Mini-Sternen die Noten (ohne Namen). Antippen → große Karte mit Namen und Noten. Vollständige Korrekturansicht sieht gleich aus.
+- [ ] 350. Noten-Tracker: Note unter dem Punkt, in Sek II mit grauer Note darunter; im Halbjahr eingetragene Noten mit Schloss; „nachschr.“ wird nicht abgeschnitten.
+- [ ] 351. Einstellungen → „Namensreihenfolge: Nachname, Vorname“: Namen in den Sternen-Karten umgestellt. „Note unter Sek-II-Punkten“ aus: graue Note verschwindet überall.
+- [ ] 352. Auge zu: nur die Namen, keine Noten. iPad hochkant und quer: Namen und Noten vollständig sichtbar.
+
 ## Nach dem Test
 
 Wenn du die Test-Einrichtung löschen und mit echten Daten neu beginnen willst: App-Symbol lange drücken → „App entfernen“. Dabei werden alle Daten **dieser** App gelöscht. Den Passkey „Noten-App“ kannst du unter Einstellungen → Passwörter löschen.

@@ -1,4 +1,5 @@
 // Gemeinsame Bausteine der Notenverwaltung: die eine Notenauswahl (Raster), Speichern mit Rückgängig.
+import * as nm from "./notenmarke.js";
 import { h, anhaengen, textlink } from "../kern/dom.js";
 import { meldung, dauerMeldung, oeffnePopup } from "../kern/popup.js";
 import { protokolliere } from "../kern/geraet.js";
@@ -33,7 +34,9 @@ export function notenAuswahl(sekII, wert, beiWahl, { gesperrt = false, ganze = f
         disabled: gesperrt,
         onclick: () => beiWahl(w),
       },
-      String(w)
+      sekII ? h("span", { class: "noten-knopf-punkte" }, String(w)) : String(w).replace(/-/g, "−"),
+      // Sek II: Note zu den Punkten klein grau (zentral aus noten.js; Einstellung „Note unter Sek-II-Punkten“)
+      sekII && nm.einstellungen().sek2Note ? h("small", { class: "noten-knopf-note" }, nm.minus(nm.noteZuPunkten(w))) : null
     );
   const raster = h("div", { class: "noten-raster" + (sekII ? " punkte" : "") }, reihen.map((r) => h("div", { class: "noten-raster-reihe" }, r.map(knopf))));
   const zusatz =
