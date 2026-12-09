@@ -226,3 +226,66 @@ export function maskeSpeichern(d, kursId, zeilen, heute) {
   }
   return ergebnis;
 }
+
+// ---------- Klasse (Nachtrag 09.12.: „Wer ist in der Klasse?“) ----------
+// Mitglieder einer Klasse sind alle Personen mit dieser Klassenangabe im Schuljahr – keine zweite Liste.
+import { mitglieder as klassenMitglieder } from "./klassen.js";
+
+/** Zeilen der Maske für eine Klasse: alle Personen mit dieser Klassenangabe, alphabetisch, plus leere Zeile. */
+export function zeilenAusKlasse(z, klasse) {
+  const liste = klassenMitglieder(z, klasse).map((p) => ({ ...leereZeile(), personId: p.id, vorname: p.vorname, nachname: p.nachname, mail: elternmailsVon(p), schuelermail: p.schuelermail || "", geschlecht: p.geschlecht || "", klasse: klasse.bezeichnung }));
+  return [...liste, leereZeile()];
+}
+
+/**
+ * Maske einer Klasse speichern (innerhalb von tresor.aendern):
+ * vorhandene Zeilen → Angaben übernehmen; neue Zeilen → gibt es die Person schon (gleicher Name), bekommt sie die
+ * Klassenangabe und nur fehlende Angaben, sonst wird sie angelegt; gelöschte Mitglieder verlieren die Klassenangabe.
+ */
+export function maskeSpeichernKlasse(d, klassenId, zeilen) {
+  const klasse = (d.klassen || []).find((x) => x.id === klassenId);
+  if (!klasse) throw new Error("Klasse fehlt");
+  m.pruefeBeschreibbar(d, klasse.schuljahr);
+  const vorher = new Set(klassenMitglieder(d, klasse).map((p) => p.id));
+  const hinweise = zeilenPruefen(zeilen);
+  const ergebnis = { neu: 0, aktualisiert: 0, entfernt: 0, uebersprungen: 0 };
+  const behalten = new Set();
+  zeilen.forEach((z, i) => {
+    if (istLeer(z)) return;
+    if (hinweise[i].name || hinweise[i].doppelt) {
+      if (z.personId) behalten.add(z.personId);
+      return void (ergebnis.uebersprungen += 1);
+    }
+    const vorname = z.vorname.trim();
+    const nachname = z.nachname.trim();
+    let p = z.personId ? d.personen.find((x) => x.id === z.personId) : null;
+    if (p) {
+      Object.assign(p, { vorname, nachname, geschlecht: z.geschlecht || "", schuelermail: (z.schuelermail || "").trim() });
+      mailsSetzen(p, z.mail);
+      ergebnis.aktualisiert += 1;
+    } else {
+      p = m.findeDoppelte(d, { vorname, nachname });
+      if (p) {
+        if (!p.geschlecht && z.geschlecht) p.geschlecht = z.geschlecht;
+        if (!elternmailsVon(p) && z.mail.trim()) mailsSetzen(p, z.mail);
+        if (!p.schuelermail && (z.schuelermail || "").trim()) p.schuelermail = z.schuelermail.trim();
+        ergebnis.aktualisiert += 1;
+      } else {
+        p = m.neuePerson({ vorname, nachname });
+        p.geschlecht = z.geschlecht || "";
+        p.schuelermail = (z.schuelermail || "").trim();
+        mailsSetzen(p, z.mail);
+        d.personen.push(p);
+        ergebnis.neu += 1;
+      }
+    }
+    m.setzeKlasse(d, p.id, klasse.schuljahr, klasse.bezeichnung);
+    behalten.add(p.id);
+  });
+  for (const pid of vorher) {
+    if (behalten.has(pid)) continue;
+    m.setzeKlasse(d, pid, klasse.schuljahr, "");
+    ergebnis.entfernt += 1;
+  }
+  return ergebnis;
+}

@@ -19,18 +19,24 @@ let smSpalte = false;
 let klSpalte = false; // Spalte „Klasse/Tutorium“ (Nachtrag 09.12.)
 tresor.beiSperre(() => ((smSpalte = false), (klSpalte = false)));
 
-export function kurslisteMaske(ziel, k, { neu = false } = {}) {
+export function kurslisteMaske(ziel, k, { neu = false, klasse = null } = {}) {
+  // Für eine Klasse (Nachtrag 09.12.): dieselbe Maske, Mitglieder über die Klassenangabe (keine zweite Liste);
+  // k ist dann ein Ersatz-Objekt ohne E/G und Belegung, die Spalte „Klasse“ entfällt (steht fest).
+  if (klasse) {
+    k = { id: null, name: `Klasse ${klasse.bezeichnung}`, kursart: "", jahrgang: "5", schuljahr: klasse.schuljahr, egDifferenzierung: false };
+    klSpalte = false;
+  }
   const z = tresor.daten();
   const egSpalte = kl.mitNiveau(k);
   const sekII = m.istSekII(k);
   const klWort = sekII ? "Tutorium" : "Klasse";
   const BELEGUNG = [...m.BELEGUNGEN.map((b) => [b, b]), ["", "–"]];
   const festesNiveau = k.kursart === "E-Kurs" ? "E" : k.kursart === "G-Kurs" ? "G" : "";
-  let zeilen = kl.zeilenAusKurs(z, k.id);
+  let zeilen = klasse ? kl.zeilenAusKlasse(z, klasse) : kl.zeilenAusKurs(z, k.id);
   let geaendert = false;
   const koerper = h("div", { class: "km-zeilen", role: "rowgroup" });
   const zaehler = h("span", { class: "klein leise", role: "status" });
-  const zurKursseite = () => (location.hash = `#/kurse/${k.id}`);
+  const zurKursseite = () => (location.hash = klasse ? `#/klassenleitung/${klasse.id}` : `#/kurse/${k.id}`);
 
   // ---------- eine Zeile ----------
   function umschalter(werte, aktuell, name, setzen, gesperrt = false) {
@@ -194,7 +200,7 @@ export function kurslisteMaske(ziel, k, { neu = false } = {}) {
     zeichne();
     const el = dauerMeldung(
       [
-        h("span", {}, weg.personId ? "Zeile gelöscht – beim Speichern verlässt die Person den Kurs (Einträge bleiben)." : "Zeile gelöscht."),
+        h("span", {}, weg.personId ? (klasse ? "Zeile gelöscht – beim Speichern wird die Klassenangabe entfernt (die Person bleibt in Grade Garden)." : "Zeile gelöscht – beim Speichern verlässt die Person den Kurs (Einträge bleiben).") : "Zeile gelöscht."),
         h("button", { type: "button", class: "textlink", onclick: () => ((zeilen.splice(Math.min(i, zeilen.length - 1), 0, weg)), el.remove(), zeichne()) }, "Rückgängig"),
       ],
       "rueckgaengig-leiste"
@@ -242,14 +248,14 @@ export function kurslisteMaske(ziel, k, { neu = false } = {}) {
   async function speichern() {
     let ergebnis;
     try {
-      await tresor.aendern((d) => void (ergebnis = kl.maskeSpeichern(d, k.id, zeilen, heuteIso())));
+      await tresor.aendern((d) => void (ergebnis = klasse ? kl.maskeSpeichernKlasse(d, klasse.id, zeilen) : kl.maskeSpeichern(d, k.id, zeilen, heuteIso())));
     } catch (f) {
       protokolliere("Kursliste speichern", f);
       meldung("Das hat nicht geklappt. Bitte versuche es noch einmal.", { fehler: true });
       return;
     }
     geaendert = false;
-    const teile = [ergebnis.neu ? `${ergebnis.neu} neu` : "", ergebnis.aktualisiert ? `${ergebnis.aktualisiert} aktualisiert` : "", ergebnis.entfernt ? `${ergebnis.entfernt} aus dem Kurs genommen` : ""].filter(Boolean);
+    const teile = [ergebnis.neu ? `${ergebnis.neu} neu` : "", ergebnis.aktualisiert ? `${ergebnis.aktualisiert} aktualisiert` : "", ergebnis.entfernt ? `${ergebnis.entfernt} ${klasse ? "aus der Klasse" : "aus dem Kurs"} genommen` : ""].filter(Boolean);
     meldung(`Gespeichert${teile.length ? `: ${teile.join(", ")}` : ""}.${ergebnis.uebersprungen ? ` ${ergebnis.uebersprungen} Zeile(n) nicht gespeichert (Name unvollständig oder doppelt).` : ""}`);
     zurKursseite();
   }
@@ -293,14 +299,14 @@ export function kurslisteMaske(ziel, k, { neu = false } = {}) {
     (karte = h(
       "section",
       { class: "karte km-karte" + (egSpalte ? " km-mit-niveau" : "") + (smSpalte ? " km-mit-smail" : "") },
-      ueberschrift(neu ? "Schritt 2" : k.name, "Wer ist im Kurs?", "h2"),
+      ueberschrift(neu ? "Schritt 2" : k.name, klasse ? "Wer ist in der Klasse?" : "Wer ist im Kurs?", "h2"),
       h(
         "p",
         { class: "klein leise" },
         "Tab oder Enter springt ins nächste Feld. Unten ist immer eine leere Zeile frei. Eine Liste aus Excel, Numbers oder Untis kannst du direkt in ein Feld einfügen.",
         festesNiveau ? ` Alle sind im ${k.kursart}.` : ""
       ),
-      h("div", { class: "km-schalter-zeile" }, smSchalter, klSchalter),
+      h("div", { class: "km-schalter-zeile" }, smSchalter, klasse ? null : klSchalter),
       (anhaengen(tabelle, kopfZeile, koerper), spaltenSetzen(), tabelle),
       h("p", { class: "klein leise km-datenschutz" }, symbol("schloss"), " Elternmails bleiben verschlüsselt auf diesem Gerät. Sie gehen nie an Teacher Workspace und stehen in keinem Export."),
       h(

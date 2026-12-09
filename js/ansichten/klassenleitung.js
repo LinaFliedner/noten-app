@@ -5,6 +5,7 @@
 // Noten nur über die zentrale Notenberechnung. Gesprächsnotizen sind sensibel (nie in Listen, Sitzplänen,
 // Feedbackbögen; PDF nur auf ausdrücklichen Wunsch). Gespeichert wird pro Eingabe bzw. beim Schließen
 // des Gesprächs-Fensters – nie beim Öffnen einer Ansicht.
+import { kurslisteMaske } from "../funktionen/kurslistemaske.js";
 import * as mk from "../funktionen/merkmale.js";
 import { h, ersetze, anhaengen, ueberschrift, knopfHaupt, textlink, hinweis, chipAuswahl, schalter, eingabe, feld } from "../kern/dom.js";
 import { symbol } from "../kern/symbole.js";
@@ -62,8 +63,12 @@ function uebersicht(ziel, neuZeichnen) {
   if (!sj) return ohneSchuljahr(ziel, "Klassenleitung");
   const z = tresor.daten();
   const klassen = kl.meineKlassen(z, sj.id);
+  const archiv = kl.meineKlassen(z, sj.id, { mitArchiv: true }).filter((x) => x.archiviert);
   anhaengen(
     ziel,
+    archiv.length
+      ? h("section", { class: "karte kl-archiv" }, h("p", { class: "klein leise" }, "Archivierte Klassen (alle Daten erhalten):"), h("div", { class: "chips chips-klein" }, archiv.map((x) => h("a", { class: "chip", href: `#/klassenleitung/${x.id}` }, x.bezeichnung))))
+      : null,
     h("div", { class: "seitenkopf" }, ueberschrift("Klassenleitung", "Meine Klassen"), sj.archiviert ? null : knopfHaupt("Klasse", () => klassePopup(sj, null, neuZeichnen), { symbolName: "hinzufuegen" })),
     klassen.length
       ? h(
@@ -86,8 +91,28 @@ function uebersicht(ziel, neuZeichnen) {
 }
 
 /** Klasse anlegen oder bearbeiten. */
+/** Klasse archivieren bzw. wieder hervorholen – alle Daten bleiben erhalten. */
+async function archivieren(k, an) {
+  const ok = await speichern((d) => {
+    const x = d.klassen.find((y) => y.id === k.id);
+    if (x) x.archiviert = an;
+  }, an ? "Klasse archiviert" : "Klasse wieder da");
+  if (!ok) return;
+  meldung(an ? `Klasse ${k.bezeichnung} archiviert – alle Daten bleiben erhalten.` : `Klasse ${k.bezeichnung} ist wieder in der Seitenleiste.`);
+  location.hash = an ? "#/klassenleitung" : `#/klassenleitung/${k.id}`;
+}
+
+/** „+ Klasse“ aus der Seitenleiste: Pop-up, danach „Wer ist in der Klasse?“. */
+export function klasseAnlegen(sj) {
+  klassePopup(sj, null, () => {});
+}
+
 function klassePopup(sj, k, danach) {
-  const z = tresor.daten();
+  let z = tresor.daten();
+  let rolle = k ? k.rolle || "leitung" : "leitung";
+  // Schuljahr (nur beim Anlegen): aktives vorausgewählt
+  const jahre = m.schuljahreSortiert(z).filter((x) => !x.archiviert);
+  let sjWahl = sj.id;
   const vorhanden = m.klassenImJahr(z, sj.id).filter((b) => !kl.meineKlassen(z, sj.id).some((x) => x.id !== (k && k.id) && kl.gleicheKlasse(x.bezeichnung, b)));
   const popup = oeffnePopup({ kicker: "Klassenleitung", titel: k ? `Klasse ${k.bezeichnung} bearbeiten` : "Neue Klasse" });
   const bez = eingabe("text", k ? k.bezeichnung : "", { placeholder: "z. B. 8A", autocomplete: "off", maxlength: "20" });
@@ -106,7 +131,9 @@ function klassePopup(sj, k, danach) {
       bez,
       h("span", { class: "klein leise" }, k ? "Die Mitglieder ergeben sich aus der Klassenangabe in der Schülerverwaltung." : "Vorhandene Klassen antippen oder eine neue Bezeichnung eintippen.")
     ),
-    feld("Co-Klassenleitung", co),
+    h("div", { class: "feld" }, h("span", { class: "feld-name" }, "Deine Rolle"), chipAuswahl(kl.ROLLEN, rolle, (w) => (rolle = w), { klasse: "chips-klein", beschriftung: "Rolle" })),
+    !k && jahre.length > 1 ? h("div", { class: "feld" }, h("span", { class: "feld-name" }, "Schuljahr"), chipAuswahl(jahre.map((x) => [x.id, x.name]), sjWahl, (w) => (sjWahl = w), { klasse: "chips-klein", beschriftung: "Schuljahr" })) : null,
+    feld("Kollegin/Kollege (Co- bzw. Klassenleitung)", co),
     raeume.length ? h("div", { class: "feld" }, h("span", { class: "feld-name" }, "Klassenraum"), chipAuswahl([["", "keiner"], ...raeume.map((r) => [r.id, r.name])], raum || "", (w) => (raum = w || null), { klasse: "chips-klein" })) : null,
     h("div", { class: "feld" }, h("span", { class: "feld-name" }, "Klassenfarbe"), farbAuswahl(z, sj.id, farbe, (w) => (farbe = w))),
     status
@@ -116,18 +143,20 @@ function klassePopup(sj, k, danach) {
     knopfHaupt(k ? "Speichern" : "Klasse anlegen", async () => {
       const b = bez.value.trim();
       if (!b) return (status.textContent = "Bitte eine Klassenbezeichnung eingeben.");
-      if (kl.meineKlassen(tresor.daten(), sj.id).some((x) => x.id !== (k && k.id) && kl.gleicheKlasse(x.bezeichnung, b))) return (status.textContent = "Diese Klasse hast du schon angelegt.");
-      const neu = k ? null : kl.neueKlasse({ schuljahr: sj.id, bezeichnung: b, coLeitung: co.value, raum, farbe, angelegt: jetzt().toISOString() });
+      const zielJahr = k ? sj.id : sjWahl;
+      if (kl.meineKlassen(tresor.daten(), zielJahr).some((x) => x.id !== (k && k.id) && kl.gleicheKlasse(x.bezeichnung, b))) return (status.textContent = "Diese Klasse hast du schon angelegt.");
+      const neu = k ? null : kl.neueKlasse({ schuljahr: zielJahr, bezeichnung: b, coLeitung: co.value, raum, farbe, angelegt: jetzt().toISOString(), rolle });
       const ok = await speichern((d) => {
-        m.pruefeBeschreibbar(d, sj.id);
+        m.pruefeBeschreibbar(d, zielJahr);
         d.klassen = d.klassen || [];
-        if (k) Object.assign(d.klassen.find((x) => x.id === k.id), { bezeichnung: b, coLeitung: co.value.trim(), raum, farbe });
+        if (k) Object.assign(d.klassen.find((x) => x.id === k.id), { bezeichnung: b, coLeitung: co.value.trim(), raum, farbe, rolle });
         else d.klassen.push(neu);
       }, k ? "Gespeichert" : "Klasse angelegt");
       if (!ok) return;
       popup.schliessen();
       if (k) danach();
-      else location.hash = `#/klassenleitung/${neu.id}`;
+      // Neue Klasse: direkt „Wer ist in der Klasse?“ (überspringbar)
+      else location.hash = `#/klassenleitung/${neu.id}/wer`;
     }),
     k ? textlink("Klasse entfernen", () => (popup.schliessen(), klasseEntfernen(k)), { pfeil: false, klasse: "textlink-warnung" }) : null,
     textlink("Abbrechen", () => popup.schliessen(), { pfeil: false, klasse: "textlink-leise" })
@@ -171,6 +200,11 @@ function klassenSeite(ziel, klId, reiter, gId, neuZeichnen) {
   const z = tresor.daten();
   const k = kl.klasse(z, klId);
   if (!k) return anhaengen(ziel, ueberschrift("Klassenleitung", "Nicht gefunden"), h("div", { class: "karte" }, h("p", {}, "Diese Klasse gibt es nicht (mehr).")));
+  // „Wer ist in der Klasse?“ (Nachtrag 09.12.): dieselbe Eingabemaske wie beim Kurs
+  if (reiter === "wer" && !m.schuljahr(z, k.schuljahr).archiviert) {
+    document.title = `Klasse ${k.bezeichnung} · Grade Garden`;
+    return kurslisteMaske(ziel, null, { klasse: k, neu: kl.mitglieder(z, k).length === 0 });
+  }
   if (!REITER.some(([r]) => r === reiter)) reiter = "liste";
   const sj = m.schuljahr(z, k.schuljahr);
   const lesen = sj.archiviert;
@@ -190,9 +224,17 @@ function klassenSeite(ziel, klId, reiter, gId, neuZeichnen) {
       farbe: k.farbe,
       titel: `Klasse ${k.bezeichnung}`,
       kicker: "Klassenleitung",
-      teile: [`${mitglieder.length} Schüler`, r ? `Raum ${r.name}` : null, k.coLeitung ? `Co-Klassenleitung: ${k.coLeitung}` : null, lesen ? "archiviert – nur lesen" : null],
+      teile: [`${mitglieder.length} Schüler`, kl.rolleText(k), r ? `Raum ${r.name}` : null, k.coLeitung ? `${k.rolle === "co" ? "Klassenleitung" : "Co-Klassenleitung"}: ${k.coLeitung}` : null, k.archiviert ? "archiviert" : null, lesen ? "archiviert – nur lesen" : null],
       bearbeiten: lesen ? null : () => klassePopup(sj, k, neu),
       bearbeitenText: "Klasse bearbeiten",
+      mehr: lesen ? null : (anker) =>
+        aktionsMenue(anker, `Klasse ${k.bezeichnung}`, [
+          { text: "Klasse bearbeiten", symbolName: "bearbeiten", aktion: () => klassePopup(sj, k, neu) },
+          { text: "Wer ist in der Klasse?", symbolName: "schueler", aktion: () => (location.hash = `#/klassenleitung/${k.id}/wer`) },
+          k.archiviert
+            ? { text: "Wieder hervorholen", symbolName: "archiv", aktion: () => archivieren(k, false) }
+            : { text: "Klasse archivieren", symbolName: "archiv", aktion: () => archivieren(k, true) },
+        ]),
     }),
     wiedervorlagenBox(z, k, lesen, neu),
     h("nav", { class: "kurs-reiter", "aria-label": "Bereiche der Klasse" }, REITER.map(([rr, text]) => h("a", { href: `#/klassenleitung/${k.id}${rr === "liste" ? "" : "/" + rr}`, class: "kurs-reiter-tab", "aria-current": rr === reiter ? "page" : null }, text)))

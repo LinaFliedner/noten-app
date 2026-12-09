@@ -183,7 +183,7 @@ function ausAbhaklisteAlt(alt) {
 /** Bereich „EVA / OLZ / Hausaufgaben“ der sonstigen Mitarbeit (Auftrag 14). */
 export const EVA_BEREICH = (prozent = 0) => ({ id: "eva", name: "EVA / OLZ / Hausaufgaben", prozent, art: "eva", ausgeblendet: false });
 
-export const FORMAT_VERSION = 26;
+export const FORMAT_VERSION = 27;
 export const STANDARD_SMILEY_PUNKTE = { "1": 14, "2": 11, "3": 8, "4": 5, "5": 2 };
 
 export class FormatFehler extends Error {
@@ -447,6 +447,9 @@ const UMWANDLUNGEN = {
       einstellungen: { ...(z.einstellungen || {}), noten: { ...noten, leistungstypen: noten.leistungstypen || standardLeistungstypen(), klausuren: noten.klausuren || { LK1: true, LK2: true, GKS: true, GKM: false, AB3: true, AB4: true, AB5: true } } },
     };
   },
+  // Version 26 → 27 (Nachtrag zweite Klasse): klassen[].rolle („leitung“ | „co“) und klassen[].archiviert.
+  // Vorhandene Klassen: Rolle Klassenleitung, nicht archiviert – sonst unverändert.
+  26: (z) => ({ ...z, formatVersion: 27, klassen: (z.klassen || []).map((k) => ({ ...k, rolle: k.rolle === "co" ? "co" : "leitung", archiviert: !!k.archiviert })) }),
 };
 
 /** Leistungstypen (Startausstattung). bereich: "schriftlich" | "somi"; stufe: "I" | "II". */

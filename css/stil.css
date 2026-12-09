@@ -2914,3 +2914,13 @@ select.belegung.merk-lk1, select.belegung.merk-lk2, select.belegung.merk-gks, se
 .angaben-knopf.merk-chip-knopf[aria-pressed="true"].merk-ab3, .angaben-knopf.merk-chip-knopf[aria-pressed="true"].merk-ab4, .angaben-knopf.merk-chip-knopf[aria-pressed="true"].merk-ab5 { background: var(--merk-ab-f); color: var(--merk-ab-t); }
 .belegung-chips .angaben-knopf { min-width: 40px; padding: 0 4px; font-size: 12px; }
 .klasse-knopf.leer { color: var(--text-sehr-leise); font-weight: 400; }
+
+/* ---------- Seitenleiste scrollbar (Nachtrag 09.12.) ---------- */
+.seitenleiste { overflow: hidden; }
+.seitenleiste > .marke, .seitenleiste > .schuljahr-bereich, .seitenleiste > .seitenleiste-fuss { flex: none; }
+.navigation { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: transparent transparent; padding-right: 2px; }
+.navigation.scrollt { scrollbar-color: var(--stempel-linie) transparent; }
+.navigation::-webkit-scrollbar { width: 4px; }
+.navigation::-webkit-scrollbar-thumb { background: transparent; border-radius: 2px; }
+.navigation.scrollt::-webkit-scrollbar-thumb { background: var(--stempel-linie); }
+.navigation.mehr-unten { -webkit-mask-image: linear-gradient(to bottom, var(--druck-schwarz) calc(100% - 32px), transparent); mask-image: linear-gradient(to bottom, var(--druck-schwarz) calc(100% - 32px), transparent); }

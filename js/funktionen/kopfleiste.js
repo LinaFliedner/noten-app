@@ -10,7 +10,7 @@ import { symbol } from "../kern/symbole.js";
  * teile: [String | { text, onclick, leer }]  (leer = gestrichelt unterstrichener Hinweis wie „Raum festlegen“)
  * knopf: { text, symbolName, onclick } | null      bearbeiten: Funktion | null
  */
-export function schlankerKopf({ farbe, titel, kicker = "", teile = [], knopf = null, bearbeiten = null, bearbeitenText = "Bearbeiten" }) {
+export function schlankerKopf({ farbe, titel, kicker = "", teile = [], knopf = null, bearbeiten = null, bearbeitenText = "Bearbeiten", mehr = null }) {
   const zeile2 = [];
   teile.filter(Boolean).forEach((t, i) => {
     if (i) zeile2.push(h("span", { class: "kk-trenner", "aria-hidden": "true" }, " · "));
@@ -34,7 +34,8 @@ export function schlankerKopf({ farbe, titel, kicker = "", teile = [], knopf = n
       knopf
         ? h("button", { type: "button", class: "kk-knopf", onclick: knopf.onclick, "aria-label": knopf.text, title: knopf.text }, knopf.symbolName ? symbol(knopf.symbolName) : null, h("span", { class: "kk-knopf-text" }, knopf.text))
         : null,
-      bearbeiten ? h("button", { type: "button", class: "symbolknopf kk-bearbeiten", "aria-label": bearbeitenText, onclick: bearbeiten }, symbol("bearbeiten")) : null
+      bearbeiten ? h("button", { type: "button", class: "symbolknopf kk-bearbeiten", "aria-label": bearbeitenText, onclick: bearbeiten }, symbol("bearbeiten")) : null,
+      mehr ? h("button", { type: "button", class: "symbolknopf kk-mehr", "aria-label": "Weitere Aktionen", onclick: (ev) => mehr(ev.currentTarget) }, symbol("mehr")) : null
     )
   );
   // Schmale Leiste beim Scrollen: sobald die Markierung oberhalb des Kopfes aus dem Bild ist

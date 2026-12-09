@@ -4,7 +4,7 @@
 // „Meine Klasse“ speichert KEINE Schülerliste. Mitglieder sind alle Personen, deren Klassenangabe
 // im Schuljahr der Klasse dieser Bezeichnung entspricht (person.klassen[<Schuljahr-id>], Auftrag 2).
 //
-//   z.klassen[]     { id, schuljahr, bezeichnung, coLeitung, raum, farbe, angelegt,
+//   z.klassen[]     { id, schuljahr, bezeichnung, coLeitung, raum, farbe, angelegt, rolle ("leitung" | "co", ab 27), archiviert (ab 27),
 //                     dienste: { liste: [{ id, name, anzahl }], wechsel: 1 | 2, reihenfolge: "alpha" | "gemischt",
 //                                gemischt: [Person-ids], ausgenommen: [Person-ids], start: "JJJJ-MM-TT",
 //                                tausch: { <Montag-ISO>: { <Dienst-id>: [Person-ids] } } } }
@@ -30,7 +30,10 @@ const norm = (s) => String(s || "").replace(/\s+/g, "").toLocaleLowerCase("de");
 export const gleicheKlasse = (a, b) => !!a && norm(a) === norm(b);
 
 // ---------- Klassen ----------
-export const meineKlassen = (z, sjId) => (z.klassen || []).filter((k) => k.schuljahr === sjId).sort((a, b) => a.bezeichnung.localeCompare(b.bezeichnung, "de", { numeric: true }));
+/** Klassen eines Schuljahres (archivierte nur mit mitArchiv – ihre Daten bleiben erhalten). */
+export const meineKlassen = (z, sjId, { mitArchiv = false } = {}) => (z.klassen || []).filter((k) => k.schuljahr === sjId && (mitArchiv || !k.archiviert)).sort((a, b) => a.bezeichnung.localeCompare(b.bezeichnung, "de", { numeric: true }));
+export const ROLLEN = [["leitung", "Klassenleitung"], ["co", "Co-Klassenleitung"]];
+export const rolleText = (k) => ((ROLLEN.find(([r]) => r === (k && k.rolle)) || ROLLEN[0])[1]);
 export const klasse = (z, id) => (z.klassen || []).find((k) => k.id === id) || null;
 
 /** Mitglieder: aus der Klassenangabe der Personen abgelesen (alphabetisch). */
@@ -40,9 +43,11 @@ export function mitglieder(z, kl) {
 }
 
 /** Neue Klasse (noch nicht gespeichert). */
-export function neueKlasse({ schuljahr, bezeichnung, coLeitung = "", raum = null, farbe = "course-06", angelegt = "", start = "" }) {
+export function neueKlasse({ schuljahr, bezeichnung, coLeitung = "", raum = null, farbe = "course-06", angelegt = "", start = "", rolle = "leitung" }) {
   return {
     id: m.neueId(),
+    rolle: rolle === "co" ? "co" : "leitung",
+    archiviert: false,
     schuljahr,
     bezeichnung: bezeichnung.trim(),
     coLeitung: coLeitung.trim(),

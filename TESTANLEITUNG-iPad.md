@@ -489,6 +489,16 @@ Beispieldateien (erfunden) liegen im Projekt unter `testdaten/`. Zum Testen auf 
 - [ ] 335. „Angaben schnell setzen“: „Klasse: für alle setzen“ 8A (Rückfrage, wenn schon andere gesetzt); eine Person 8B. In Sek II heißt es „Tutorium“ und es gibt die Belegungs-Chips (zweiter Tipp hebt auf).
 - [ ] 336. Nach dem Update: bisher „Schriftlich“ → GKS, „Mündlich“ → GKM. Einstellungen → „Wer schreibt Klausuren?“: AB4 aus → AB4 schreibt in der Korrektur nicht mit.
 
+## AW. Seitenleiste scrollbar · zweite Klasse (Version 0.29.0)
+
+- [ ] 337. Seitenleiste mit allen Kursen, zwei Klassen, aufgeklappten Werkzeugen und Einstellungen: alles per Scrollen erreichbar; Logo oben und „Jetzt sperren“ unten bleiben stehen; unten weicher Verlauf, beim Scrollen eine dünne Leiste.
+- [ ] 338. Scrollen in der Seitenleiste bewegt den Inhalt nicht (und umgekehrt). Seite wechseln und App neu öffnen: Scrollposition bleibt.
+- [ ] 339. Werkzeuge und Einstellungen zu- und aufklappen; nach dem Neustart wie verlassen.
+- [ ] 340. iPad hochkant und quer, Mac im schmalen Fenster: nichts abgeschnitten.
+- [ ] 341. „＋ Klasse“ → „9A“, Farbe, Rolle „Co-Klassenleitung“ → „Wer ist in der Klasse?“: vorhandene Personen mit 9A stehen schon drin, neue eintippen, keine Doppelanlage. Seitenleiste: „Klassenleitung“ aufklappbar mit 7B und 9A; 7B unverändert.
+- [ ] 342. Mailverteiler, Filter, Listen, Geburtstage je Klasse; im Verteiler beide Klassen auswählbar.
+- [ ] 343. Klasse → „…“ → „Klasse archivieren“: verschwindet aus der Seitenleiste, Daten bleiben; unter „Meine Klassen“ → wieder hervorholen.
+
 ## Nach dem Test
 
 Wenn du die Test-Einrichtung löschen und mit echten Daten neu beginnen willst: App-Symbol lange drücken → „App entfernen“. Dabei werden alle Daten **dieser** App gelöscht. Den Passkey „Noten-App“ kannst du unter Einstellungen → Passwörter löschen.

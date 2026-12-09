@@ -26,7 +26,7 @@ import { zeigeFeedback } from "./feedback.js";
 import { zeigeKorrekturen } from "./korrekturen.js";
 import { zeigeSitzregeln } from "./sitzregeln.js";
 import { zeigeSitzhistorie } from "./sitzhistorie.js";
-import { zeigeKlassenleitung } from "./klassenleitung.js";
+import { zeigeKlassenleitung, klasseAnlegen } from "./klassenleitung.js";
 import { zeigeKalender } from "./kalender.js";
 import { zeigeNotenrechner } from "./notenrechner.js";
 import { marke } from "../funktionen/marke.js";
@@ -83,8 +83,6 @@ function umleiten(adresse, sonst = null) {
 // Zuletzt geöffneter Kurs (für die Schülerseite: „der Kurs, aus dem ich gekommen bin“)
 let letzterKurs = null;
 export const zuletztGeoeffneterKurs = () => letzterKurs;
-// Gruppen der Seitenleiste: zugeklappt? (nur im Arbeitsspeicher; null = automatisch nach Platz)
-const zugeklappt = { werkzeuge: null, einstellungen: null };
 
 let rahmen = null;
 let aktuelleAdresse = "";
@@ -127,14 +125,15 @@ function zeichneNavigation(aktiv) {
       bald ? h("span", { class: "bald" }, "bald") : null
     );
   const gruppe = (id, titel, kinder, klappbar) => {
-    const offen = !klappbar || zugeklappt[id] === false || (zugeklappt[id] === null && !rahmen?.autoZu);
+    // Auf-/Zuklappen wird auf dem Gerät gemerkt (Nachtrag 09.12.); Standard: aufgeklappt
+    const offen = !klappbar || tresor.ansichtVon(`seitenleiste-gruppe-${id}`) !== "zu";
     const enthaeltAktiv = kinder.some((k) => k && k.getAttribute && k.getAttribute("aria-current") === "page");
     const sichtbar = offen || enthaeltAktiv;
     return h(
       "div",
       { class: "nav-gruppe" + (sichtbar ? "" : " zu"), "data-gruppe": id },
       klappbar
-        ? h("button", { type: "button", class: "nav-kicker", "aria-expanded": String(sichtbar), onclick: () => ((zugeklappt[id] = sichtbar), zeichneSeitenleiste()) }, titel, symbol("unten"))
+        ? h("button", { type: "button", class: "nav-kicker", "aria-expanded": String(sichtbar), onclick: () => tresor.ansichtMerken(`seitenleiste-gruppe-${id}`, sichtbar ? "zu" : "auf").then(zeichneSeitenleiste) }, titel, symbol("unten"))
         : h("div", { class: "nav-kicker" }, titel),
       h("div", { class: "nav-eintraege" }, kinder)
     );
@@ -146,14 +145,21 @@ function zeichneNavigation(aktiv) {
       [
         eintrag("start", "#/start", "Startseite", "start"),
         eintrag("kalender", "#/kalender", "Kalender", "kalender"),
-        // Klassenleitung: bei einer Klasse direkt deren Seite, bei mehreren die Klassen einzeln
+        // Klassenleitung (Nachtrag 09.12.): eine Klasse → „Klassenleitung 7B“ + „+ Klasse“;
+        // ab zwei Klassen aufklappbar wie „Kurse“ (Zustand auf dem Gerät gemerkt)
         ...(() => {
           const klassen = sj ? meineKlassen(z, sj.id) : [];
-          if (klassen.length === 1) return [eintrag(`klasse/${klassen[0].id}`, `#/klassenleitung/${klassen[0].id}`, `Klassenleitung ${klassen[0].bezeichnung}`, "schueler")];
-          return [
-            eintrag("klassenleitung", "#/klassenleitung", "Klassenleitung", "schueler"),
-            ...klassen.map((k) => eintrag(`klasse/${k.id}`, `#/klassenleitung/${k.id}`, k.bezeichnung, null, { punkt: k.farbe, klasse: "nav-kurs nav-unter" })),
-          ];
+          const plus = sj && !sj.archiviert ? h("button", { type: "button", class: "textlink textlink-leise nav-neuer-kurs", onclick: () => klasseAnlegen(sj) }, "＋ Klasse") : null;
+          if (klassen.length === 0) return [eintrag("klassenleitung", "#/klassenleitung", "Klassenleitung", "schueler")];
+          if (klassen.length === 1) return [eintrag(`klasse/${klassen[0].id}`, `#/klassenleitung/${klassen[0].id}`, `Klassenleitung ${klassen[0].bezeichnung}`, "schueler"), plus];
+          const offen = tresor.ansichtVon("seitenleiste-klassen") !== "zu";
+          const kopf = h(
+            "div",
+            { class: "nav-kurse-kopf" + (offen ? "" : " zu") + (!offen && aktiv.startsWith("klasse/") ? " aktiv" : "") },
+            h("button", { type: "button", class: "nav-kurse-knopf", "aria-expanded": String(offen), onclick: () => tresor.ansichtMerken("seitenleiste-klassen", offen ? "zu" : "auf").then(zeichneSeitenleiste) }, symbol("schueler"), h("span", { class: "nav-text" }, "Klassenleitung"), symbol("unten", "nav-pfeil"))
+          );
+          if (!offen) return [kopf];
+          return [kopf, ...klassen.map((k) => eintrag(`klasse/${k.id}`, `#/klassenleitung/${k.id}`, k.bezeichnung, null, { punkt: k.farbe, klasse: "nav-kurs" })), plus];
         })(),
         // „Kurse“ als ausklappbares Menü (Zustand nur auf dem Gerät gemerkt, Standard: ausgeklappt)
         ...(() => {
@@ -229,22 +235,53 @@ function laufenderKurs(z) {
 
 let aktiverNav = "start";
 const KURSE_MENUE = "seitenleiste-kurse";
+// Seitenleiste scrollbar (Nachtrag 09.12.): Kopf (Logo, Schuljahr) und Fuß („Jetzt sperren“) stehen fest,
+// der mittlere Bereich scrollt unabhängig vom Inhalt. Scrollposition: im Arbeitsspeicher und auf dem Gerät gemerkt.
+let navScroll = null;
+let navScrollTakt = null;
+let navGeoeffnet = false;
+tresor.beiSperre(() => (navGeoeffnet = false));
 function zeichneSeitenleiste() {
   if (!rahmen) return;
-  rahmen.navigation.replaceChildren(...zeichneNavigation(aktiverNav));
-  // Viele Kurse: kompaktere Einträge, damit alles ohne Scrollbalken hineinpasst
+  const nav = rahmen.navigation;
+  const vorher = navScroll ?? nav.scrollTop;
+  nav.replaceChildren(...zeichneNavigation(aktiverNav));
+  // Viele Kurse: kompaktere Einträge
   const sj = angezeigtesSchuljahr();
-  rahmen.navigation.classList.toggle("kompakt", !!sj && m.kurseImJahr(tresor.daten(), sj.id).length > 6);
-  // Passt die Seitenleiste nicht in die Höhe: Werkzeuge und Einstellungen automatisch zuklappen
+  nav.classList.toggle("kompakt", !!sj && m.kurseImJahr(tresor.daten(), sj.id).length > 6);
+  nav.scrollTop = vorher;
   requestAnimationFrame(() => {
-    if (!rahmen || rahmen.autoGeprueft) return;
-    rahmen.autoGeprueft = true;
-    const nav = rahmen.navigation;
-    if (nav.scrollHeight > nav.clientHeight + 2) {
-      rahmen.autoZu = true;
-      rahmen.navigation.replaceChildren(...zeichneNavigation(aktiverNav));
+    if (!rahmen) return;
+    // Aktiven Eintrag beim Öffnen der App sichtbar machen (nur wenn er außerhalb liegt); bei Seitenwechseln
+    // bleibt die Scrollposition, wie sie ist
+    const akt = navGeoeffnet ? null : nav.querySelector('[aria-current="page"]');
+    if (akt) navGeoeffnet = true;
+    if (akt) {
+      const a = akt.getBoundingClientRect();
+      const b = nav.getBoundingClientRect();
+      if (a.top < b.top || a.bottom > b.bottom) akt.scrollIntoView({ block: "nearest" });
     }
+    navVerlauf();
   });
+}
+/** Weicher Verlauf unten, solange weiter unten noch Einträge sind. */
+function navVerlauf() {
+  const nav = rahmen && rahmen.navigation;
+  if (!nav) return;
+  nav.classList.toggle("mehr-unten", nav.scrollTop + nav.clientHeight < nav.scrollHeight - 4);
+  nav.classList.toggle("mehr-oben", nav.scrollTop > 4);
+}
+function navScrollAnmelden(nav) {
+  nav.addEventListener("scroll", () => {
+    navScroll = nav.scrollTop;
+    navVerlauf();
+    nav.classList.add("scrollt");
+    clearTimeout(navScrollTakt);
+    navScrollTakt = setTimeout(() => {
+      nav.classList.remove("scrollt");
+      if (tresor.istEntsperrt()) tresor.ansichtMerken("seitenleiste-scroll", Math.round(navScroll)).catch(() => {});
+    }, 600);
+  }, { passive: true });
 }
 
 const istSb = (adr) => /^#\/?schnellbewertung(\/|$)/.test(adr || "");
@@ -277,6 +314,7 @@ function zeichneInhalt() {
 
 export function zeigeHauptrahmen(ziel) {
   const navigation = h("nav", { class: "navigation", "aria-label": "Bereiche" });
+  navScrollAnmelden(navigation);
   const markeEl = marke();
   const kasten = h("div", { class: "schuljahr-bereich" });
   const seitenleiste = h(
@@ -313,7 +351,13 @@ export function zeigeHauptrahmen(ziel) {
   ziel.replaceChildren(element);
   zeichneInhalt();
   // Gemerkter Zustand des Kurse-Menüs (nur Gerät) nachladen
-  tresor.ansichtenLaden().then(() => tresor.istEntsperrt() && zeichneSeitenleiste()).catch(() => {});
+  tresor.ansichtenLaden().then(() => {
+    if (!tresor.istEntsperrt()) return;
+    // Gemerkte Scrollposition der Seitenleiste (nach Neustart)
+    const gemerkt = Number(tresor.ansichtVon("seitenleiste-scroll"));
+    if (navScroll === null && gemerkt > 0) navScroll = gemerkt;
+    zeichneSeitenleiste();
+  }).catch(() => {});
 }
 
 window.addEventListener("hashchange", () => {
@@ -335,12 +379,10 @@ window.addEventListener("hashchange", () => {
   zeichneInhalt();
 });
 beiSchuljahrWechsel(() => darfVerlassen(() => zeichneInhalt()));
-// Fenstergröße geändert (z. B. iPad gedreht): neu prüfen, ob Werkzeuge/Einstellungen zuklappen müssen
+// Fenstergröße geändert (z. B. iPad gedreht): Verlauf unten neu prüfen
 window.addEventListener("resize", () => {
   if (!rahmen) return;
-  rahmen.autoGeprueft = false;
-  rahmen.autoZu = false;
-  zeichneSeitenleiste();
+  navVerlauf();
 });
 // Nach einer Datenänderung (z. B. neuer Kurs) die Kursliste der Seitenleiste aktuell halten
 tresor.beiAenderung(() => rahmen && rahmen.element.isConnected && tresor.istEntsperrt() && zeichneSeitenleiste());
