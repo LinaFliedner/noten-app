@@ -118,11 +118,13 @@ export const punkteAus = (notenwert) => Math.max(0, Math.min(15, 17 - 3 * notenw
  * → { quote, notenwert, anzahl, details: [{ liste, spalte, status, anteil, gewicht }] } – quote null, wenn nichts bewertet.
  * nurListe: nur eine Liste (z. B. Spalte im Noten-Tracker).
  */
-export function erfuellung(z, kursId, pid, von, bis, { nurListe = null } = {}) {
+export function erfuellung(z, kursId, pid, von, bis, { nurListe = null, ohneQuartale = null } = {}) {
   const details = [];
   for (const l of z.listen || []) {
     if (l.kurs !== kursId || !bewertet(l)) continue;
     if (nurListe ? l.id !== nurListe : !imZeitraum(z, l, von, bis)) continue;
+    // Notensperre: Listen aus gesperrten Quartalen kommen aus dem Schnappschuss, nicht live
+    if (ohneQuartale && ohneQuartale.includes(quartalVon(z, l))) continue;
     for (const s of l.spalten) {
       const st = statusVon(l, s.id, pid);
       const info = st && statusInfo(l, st);

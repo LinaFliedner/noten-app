@@ -15,6 +15,8 @@ import * as m from "../speicher/modell.js";
 import * as bo from "../speicher/beobachtungen.js";
 import * as bw from "../speicher/bewertung.js";
 import * as tpu from "../speicher/tpu.js";
+import * as rm from "../speicher/rueckmeldung.js";
+import * as n from "../speicher/noten.js";
 import { angezeigtesSchuljahr } from "./schuljahrwahl.js";
 import { artZeichen, beobachtungsChip } from "../funktionen/beobachten.js";
 import { leistungZaehlung } from "../funktionen/leistungsanzeige.js";
@@ -58,6 +60,7 @@ function neuerEntwurf(z, { art, id, sj, kurs }) {
     zeitraum: art === "kurs" ? "halbjahr" : "halbjahr",
     kurs: art === "kurs" ? kurs.id : "",
     empfaenger: "eltern",
+    layout: "standard",
     schwelle: Number(e.schwelle) || 2,
     schritt: art === "kurs" ? "einstellungen" : "durchsicht",
     index: 0,
@@ -170,6 +173,9 @@ function seite(ziel, kontext) {
         : null,
       h("span", { class: "feld-name" }, "Empfänger"),
       chipAuswahl([["schueler", "Schülerin/Schüler (Du-Form)"], ["eltern", "Eltern"]], ent.empfaenger, (w) => ((ent.empfaenger = w), geaendertMarkieren(), zeichne()), { beschriftung: "Empfänger", klasse: "chips-klein" }),
+      h("span", { class: "feld-name" }, "Layout"),
+      chipAuswahl([["standard", "Stärken / Entwicklungsbereiche"], ["drei", "Drei Bereiche"]], ent.layout || "standard", (w) => ((ent.layout = w), geaendertMarkieren(), zeichne()), { beschriftung: "Layout", klasse: "chips-klein" }),
+      (ent.layout || "standard") === "drei" ? h("p", { class: "klein leise" }, "„Das klappt schon gut · Das klappt noch nicht · So kannst du dich verbessern“ – mit deiner Auswahl von der Schülerseite (gleicher Kurs und Zeitraum), sonst mit den Vorschlägen. Keine Zahlen im PDF.") : null,
       h("span", { class: "feld-name" }, "Vorauswahl: Kurzbeobachtungen, die mindestens so oft vorkamen"),
       chipAuswahl([[1, "1-mal"], [2, "2-mal"], [3, "3-mal"]], ent.schwelle, (w) => ((ent.schwelle = w), neuBerechnen()), { beschriftung: "Schwelle", klasse: "chips-klein" }),
       h("p", { class: "klein leise" }, `Zeitraum: ${bo.zeitraumText(m.schuljahr(zd, ent.sjId), heuteIso(), ent.zeitraum)}. Ändern berechnet die Vorauswahl neu; ergänzte Einträge und Texte bleiben.`)
@@ -404,7 +410,7 @@ function feedbackSeite(z, ent, p, fb, { vorschau = false } = {}) {
           h("div", { class: "fb-unterschrift" }, h("span", {}, "Datum, Unterschrift Lehrkraft")),
           e.unterschrift === "beide" ? h("div", { class: "fb-unterschrift" }, h("span", {}, "Datum, Unterschrift Erziehungsberechtigte")) : null
         );
-  const leer = !gewaehlt("staerke").length && !gewaehlt("entwicklung").length && !(fb.anmerkung || "").trim() && !(fb.vereinbarungen || "").trim() && !fb.mitarbeit && !(fb.regelAn && (fb.regelSatz || "").trim());
+  const leer = (ent.layout || "standard") !== "drei" && !gewaehlt("staerke").length && !gewaehlt("entwicklung").length && !(fb.anmerkung || "").trim() && !(fb.vereinbarungen || "").trim() && !fb.mitarbeit && !(fb.regelAn && (fb.regelSatz || "").trim());
   return h(
     "article",
     { class: "fb-seite" + (vorschau ? " fb-seite-vorschau" : "") },
@@ -426,16 +432,31 @@ function feedbackSeite(z, ent, p, fb, { vorschau = false } = {}) {
         e.lehrkraftName ? [h("dt", {}, "Lehrkraft"), h("dd", {}, e.lehrkraftName)] : null
       )
     ),
-    abschnitt("staerke"),
-    abschnitt("entwicklung"),
+    (ent.layout || "standard") === "drei" ? dreiBereiche(z, ent, p, von, bis, sj) : [abschnitt("staerke"), abschnitt("entwicklung")],
     // Regelverhalten: nur der Satz – keine Zählungen, Gewichte, Daten oder Anlässe
-    fb.regelAn && (fb.regelSatz || "").trim() ? frei("Regeln im Unterricht", fb.regelSatz) : null,
+    // („Drei Bereiche“ enthält den TPU-Satz schon unter „Das klappt noch nicht“ – nicht doppelt)
+    (ent.layout || "standard") !== "drei" && fb.regelAn && (fb.regelSatz || "").trim() ? frei("Regeln im Unterricht", fb.regelSatz) : null,
     mitarbeit,
     frei("Persönliche Anmerkung", fb.anmerkung),
     frei("Vereinbarungen / nächste Schritte", fb.vereinbarungen),
     leer && vorschau ? h("p", { class: "fb-leer" }, "Noch nichts ausgewählt.") : null,
     unterschrift
   );
+}
+
+/**
+ * Layout „Drei Bereiche“ (Nachtrag 09.12.): die gewählten Rückmeldesätze – ohne Auslöser, ohne Zahlen.
+ * Auswahl von der Schülerseite, wenn Kurs und Zeitraum (Quartal/Halbjahr) passen; sonst die Vorschläge.
+ */
+function dreiBereiche(z, ent, p, von, bis, sj) {
+  const kurse = kurseFuer(z, ent, p.id) || m.kurseVon(z, p.id, ent.sjId).map((k) => k.id);
+  const heute = heuteIso();
+  const zeitraum = ent.zeitraum === "quartal" ? n.zeitraumAm(sj, heute) : ent.zeitraum === "halbjahr" ? n.zeitraumAm(sj, heute, { halbjahr: true }) : "feedback";
+  const a = rm.anzeige(z, { person: p.id, kursId: kurse.length === 1 ? kurse[0] : null, zeitraum, kurse, von: von || sj.beginn, bis: bis || sj.ende });
+  const g = rm.gewaehlt(a);
+  const teil = (bereich, titel, zeichen) =>
+    g[bereich].length ? h("section", { class: `fb-abschnitt fb-drei fb-${bereich}` }, h("h3", {}, h("span", { class: "fb-zeichen" }, zeichen), ` ${titel}`), h("ul", {}, g[bereich].map((t) => h("li", {}, t)))) : null;
+  return [teil("gut", "Das klappt schon gut", "+"), teil("noch", "Das klappt noch nicht", "−"), teil("tipp", "So kannst du dich verbessern", "→")];
 }
 
 /**

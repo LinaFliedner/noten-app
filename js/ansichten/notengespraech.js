@@ -2,6 +2,8 @@
 // Beobachtungen) für einen gewählten Kurs und Zeitraum. Alles aus den zentralen Funktionen:
 // Noten aus noten.berechneKurs, Smileys aus den Schnellbewertungs-Einträgen, Notenspiegel aus
 // noten.notenspiegel, Beobachtungen aus der zentralen Auswertung. Keine Namen anderer Personen.
+import { rueckmeldeKarte } from "../funktionen/rueckmeldekarte.js";
+import { schloss } from "../funktionen/notensperrung.js";
 import { h, ersetze, textlink, chipAuswahl } from "../kern/dom.js";
 import { jetzt } from "../kern/zeit.js";
 import * as tresor from "../speicher/tresor.js";
@@ -59,7 +61,9 @@ export function gespraechBereich(p, sj, { startKurs = null, gespraech = false } 
         chipAuswahl(n.ZEITRAEUME, w.zeitraum, (x) => ((w.zeitraum = x), zeichne()), { beschriftung: "Zeitraum", klasse: "chips-klein" }),
         h("span", { class: "klein leise" }, `${m.datumDeutsch(e.von)} – ${m.datumDeutsch(e.bis)}`)
       ),
-      h("div", { class: "ng-karten" }, notenKarte(z, e, p, gespraech, zeichne), mitarbeitKarte(z, kurs, e, p), arbeitenKarte(z, e, p), beobachtungenKarte(z, kurs, e, p, gespraech))
+      h("div", { class: "ng-karten" }, notenKarte(z, e, p, gespraech, zeichne), mitarbeitKarte(z, kurs, e, p), arbeitenKarte(z, e, p), beobachtungenKarte(z, kurs, e, p, gespraech)),
+      // Rückmeldung für die Notenbesprechung (Nachtrag 09.12.): gleicher Kurs und Zeitraum
+      rueckmeldeKarte(p, kurs, w.zeitraum, e.von, e.bis, { gespraech, lesen: m.kursNurLesen(z, kurs) })
     );
   }
   zeichne();
@@ -84,7 +88,7 @@ function notenKarte(z, e, p, gespraech, zeichne) {
     { type: "button", class: "karte ng-karte ng-noten", onclick: () => r && detailPopup(e, p, "gesamt", zeichne, lesen, { gespraech }), "aria-label": "Berechnung ansehen" },
     h("span", { class: "kicker" }, n.ZEITRAEUME.find(([k]) => k === e.zeitraum)[1]),
     h("span", { class: "ng-titel" }, "Gesamtnote"),
-    h("span", { class: "ng-gross" }, r && r.gesamt.wert !== null && r.gesamt.wert !== undefined ? n.wertText(e.sekII, r.gesamt.wert, e.halbe) : "–"),
+    h("span", { class: "ng-gross" }, r && r.gesperrt ? r.gesperrt.anzeige : r && r.gesamt.wert !== null && r.gesamt.wert !== undefined ? n.wertText(e.sekII, r.gesamt.wert, e.halbe) : "–", r && r.gesperrt ? schloss(r, { fuerMich: !gespraech }) : null),
     r && r.gesamt.vorlaeufig ? h("span", { class: "klein leise" }, "vorläufig – ohne schriftliche Leistung") : null,
     r
       ? h(

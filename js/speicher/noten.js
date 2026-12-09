@@ -150,6 +150,16 @@ export function berechneKurs(z, kursId, schluessel) {
   const bereiche = vorlage.bereiche.filter((x) => !x.ausgeblendet);
   const leistungen = (z.leistungen || []).filter((l) => l.kurs === kursId && l.datum >= von && l.datum <= bis);
   const ueb = ((z.ueberschreibungen || {})[kursId] || {})[schluessel] || {};
+  // Notensperren (Nachtrag „Note eingetragen“): eingetragene Noten bleiben, wie sie waren.
+  const sperrenKurs = (z.notenSperren || {})[kursId] || {};
+  const sperreVon = (sk, pid) => {
+    const s0 = (sperrenKurs[sk] || {})[pid];
+    return s0 && s0.aktiv ? s0 : null;
+  };
+  const sjKurs = m.schuljahr(z, kurs.schuljahr);
+  const zrAlle = sjKurs ? b.zeitraeume(sjKurs) : {};
+  // Halbjahr/Schuljahr: für gesperrte Quartale gelten die Einträge aus dem Schnappschuss (Folgeberechnung)
+  const quartaleImZeitraum = ["q1", "q2", "q3", "q4"].filter((q) => zrAlle[q] && zrAlle[q][0] >= von && zrAlle[q][1] <= bis && q !== schluessel);
   const zeugnisJahr = schluessel === "h1" || schluessel === "h2" ? ((z.zeugnis || {})[kursId] || {})[schluessel] || {} : null;
 
   // Mündliche Mitarbeit: Stufen der Schnellbewertung direkt lesen
@@ -159,7 +169,7 @@ export function berechneKurs(z, kursId, schluessel) {
     for (const [pid, p] of Object.entries(e.eintraege)) {
       if (!p.leistung || b.fehlt(p) || !(String(p.leistung) in b.STUFEN_WERT)) continue;
       if (!stufen.has(pid)) stufen.set(pid, []);
-      stufen.get(pid).push({ stufe: String(p.leistung), datum: e.datum });
+      stufen.get(pid).push({ stufe: String(p.leistung), datum: e.datum, kennung: e.kennung || `${e.datum}|${(e.stunden || []).join("-")}` });
     }
   }
 
@@ -179,29 +189,40 @@ export function berechneKurs(z, kursId, schluessel) {
 
   for (const pid of zugehoerigkeit.keys()) {
     const ergebnisBereiche = {};
+    const gesperrteQ = quartaleImZeitraum.map((q) => [q, sperreVon(q, pid)]).filter(([, x]) => x && x.schnappschuss);
+    const inGesperrt = (datum) => gesperrteQ.some(([q]) => zrAlle[q][0] <= datum && datum <= zrAlle[q][1]);
+    const schnapp = (art) => gesperrteQ.flatMap(([, x]) => x.schnappschuss[art] || []);
+    const leistungDetail = (l) => ({ id: l.id, datum: l.datum, bereich: l.bereich, titel: l.titel, gewicht: l.gewicht || 1, wert: notenWert(sekII, (l.eintraege || {})[pid]), eintrag: (l.eintraege || {})[pid] || null });
+    const leistungDetails = (bereichId) => [
+      ...leistungen.filter((l) => l.bereich === bereichId && !inGesperrt(l.datum)).map(leistungDetail),
+      ...schnapp("leistungen").filter((x) => x.bereich === bereichId).map((x) => ({ ...x, wert: notenWert(sekII, x.eintrag), ausSperre: true })),
+    ];
     for (const bereich of bereiche) {
       if (bereich.art === "muendlich") {
-        const liste = stufen.get(pid) || [];
+        const liste = [...(stufen.get(pid) || []).filter((s0) => !inGesperrt(s0.datum)), ...schnapp("muendlich")];
         const werte = liste.map((s) => (sekII ? smileyPunkteVon(smileyPunkte, s.stufe) : b.STUFEN_WERT[s.stufe]));
         const wert = werte.length ? werte.reduce((n, x) => n + x, 0) / werte.length : null;
         ergebnisBereiche[bereich.id] = teil(pid, bereich.id, wert, {
           anzahl: werte.length,
           wenigGrundlage: werte.length > 0 && werte.length < 3,
-          details: liste.map((s, i) => ({ titel: `Schnellbewertung ${m.tagMonat(s.datum)}`, stufe: s.stufe, wert: werte[i], gewicht: 1 })),
+          details: liste.map((s, i) => ({ titel: `Schnellbewertung ${m.tagMonat(s.datum)}`, stufe: s.stufe, datum: s.datum, kennung: s.kennung, wert: werte[i], gewicht: 1 })),
         });
       } else if (bereich.art === "eva") {
         // EVA / OLZ / Hausaufgaben (Auftrag 14): direkt aus den Listeneinträgen, über die EINE Erfüllungsberechnung
-        const ef = li.erfuellung(z, kursId, pid, von, bis);
+        const live = li.erfuellung(z, kursId, pid, von, bis, { ohneQuartale: gesperrteQ.map(([q]) => q) });
+        const evaRoh = [...live.details.map((d) => ({ liste: d.liste.id, spalte: d.spalte.id, anteil: d.anteil, gewicht: d.gewicht, titel: `${d.liste.titel}${d.liste.spalten.length > 1 ? ` · ${d.spalte.titel}` : ""}` })), ...schnapp("eva")];
+        const summeG = evaRoh.reduce((n, d) => n + d.gewicht, 0);
+        const quote = summeG ? evaRoh.reduce((n, d) => n + d.anteil * d.gewicht, 0) / summeG : null;
+        const ef = { quote, notenwert: quote === null ? null : li.notenwertAus(quote), anzahl: evaRoh.length };
         const wertAus = (notenwert) => (notenwert === null ? null : sekII ? li.punkteAus(notenwert) : notenwert);
         ergebnisBereiche[bereich.id] = teil(pid, bereich.id, wertAus(ef.notenwert), {
           anzahl: ef.anzahl,
           quote: ef.quote,
-          details: ef.details.map((d) => ({ titel: `${d.liste.titel}${d.liste.spalten.length > 1 ? ` · ${d.spalte.titel}` : ""} (${Math.round(d.anteil * 100)} %)`, gewicht: d.gewicht, wert: wertAus(li.notenwertAus(d.anteil)) })),
+          evaRoh,
+          details: evaRoh.map((d) => ({ titel: `${d.titel} (${Math.round(d.anteil * 100)} %)`, liste: d.liste, spalte: d.spalte, gewicht: d.gewicht, wert: wertAus(li.notenwertAus(d.anteil)) })),
         });
       } else {
-        const details = leistungen
-          .filter((l) => l.bereich === bereich.id)
-          .map((l) => ({ titel: l.titel, gewicht: l.gewicht || 1, wert: notenWert(sekII, (l.eintraege || {})[pid]), eintrag: (l.eintraege || {})[pid] || null }));
+        const details = leistungDetails(bereich.id);
         ergebnisBereiche[bereich.id] = teil(pid, bereich.id, mittel(details), { anzahl: details.filter((d) => d.wert !== null).length, details });
       }
     }
@@ -224,11 +245,7 @@ export function berechneKurs(z, kursId, schluessel) {
     // Schriftlich (Sek II: nur mit schriftlicher Belegung)
     const belegung = (zugehoerigkeit.get(pid) || {}).belegung;
     const schriftlichZaehlt = (Number(vorlage.schriftlich) || 0) > 0 && (!sekII || SCHRIFTLICHE_BELEGUNG.includes(belegung));
-    const schriftDetails = schriftlichZaehlt
-      ? leistungen
-          .filter((l) => l.bereich === "schriftlich")
-          .map((l) => ({ titel: l.titel, gewicht: l.gewicht || 1, wert: notenWert(sekII, (l.eintraege || {})[pid]), eintrag: (l.eintraege || {})[pid] || null }))
-      : [];
+    const schriftDetails = schriftlichZaehlt ? leistungDetails("schriftlich") : [];
     const schriftlich = teil(pid, "schriftlich", schriftlichZaehlt ? mittel(schriftDetails) : null, { anzahl: schriftDetails.filter((d) => d.wert !== null).length, details: schriftDetails, zaehlt: schriftlichZaehlt });
 
     // Gesamt
@@ -248,10 +265,26 @@ export function berechneKurs(z, kursId, schluessel) {
     } else gesamtWert = anteil * s + (1 - anteil) * o;
     const gesamt = teil(pid, "gesamt", gesamtWert, { vorlaeufig, ohneSomi, anteilSchriftlich: anteil * 100 });
 
-    const vorschlag = zeugnisJahr && gesamt.wert !== null && gesamt.wert !== undefined ? (sekII ? ganzePunkte(gesamt.wert) : ganzeNote(gesamt.wert, halbe)) : null;
-    const zeugnis = zeugnisJahr && zeugnisJahr[pid] !== undefined ? zeugnisJahr[pid] : null;
+    let vorschlag = zeugnisJahr && gesamt.wert !== null && gesamt.wert !== undefined ? (sekII ? ganzePunkte(gesamt.wert) : ganzeNote(gesamt.wert, halbe)) : null;
+    let zeugnis = zeugnisJahr && zeugnisJahr[pid] !== undefined ? zeugnisJahr[pid] : null;
 
-    personen.set(pid, { bereiche: ergebnisBereiche, somi, schriftlich, gesamt, vorschlag, zeugnis, verteilung, belegung });
+    // Diese Note ist eingetragen (gesperrt): angezeigt und weiterverwendet wird die gesperrte Note.
+    // Die aktuelle Berechnung bleibt als „aktuell“ erhalten (Hinweis nur für die Lehrkraft).
+    const sperre = sperreVon(schluessel, pid);
+    let gesperrt = null;
+    if (sperre) {
+      const aktuellText = gesamt.ueberschrieben ? String(gesamt.ueberschrieben.wert) : wertKurz(sekII, gesamt.wert, halbe);
+      gesperrt = { anzeige: sperre.anzeige, wert: sperre.wert, zeugnis: sperre.zeugnis ?? null, datum: sperre.datum, aktuell: aktuellText, aktuellZeugnis: zeugnis, abweichung: aktuellText !== sperre.anzeige || (sperre.zeugnis ?? null) !== (zeugnis ?? null) };
+      gesamt.wertAktuell = gesamt.wert;
+      gesamt.wert = sperre.wert;
+      gesamt.gesperrt = gesperrt;
+      if (zeugnisJahr) {
+        zeugnis = sperre.zeugnis ?? null;
+        vorschlag = sperre.vorschlag ?? vorschlag;
+      }
+    }
+
+    personen.set(pid, { bereiche: ergebnisBereiche, somi, schriftlich, gesamt, vorschlag, zeugnis, verteilung, belegung, gesperrt });
   }
 
   const ergebnis = { kurs, zeitraum: schluessel, von, bis, sekII, halbe, bereiche, leistungen, personen };

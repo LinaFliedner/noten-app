@@ -3,6 +3,7 @@
 // Liest NUR: Noten aus der zentralen Berechnung (noten.berechneKurs), Smileys aus der Schnellbewertung.
 // Eingaben nutzen die bestehenden Pop-ups (Pop-up am Platz, Noteneingabe, Detailberechnung, Leistung bearbeiten).
 // ===================================================================
+import { schloss } from "../funktionen/notensperrung.js";
 import { h } from "../kern/dom.js";
 import { jetzt } from "../kern/zeit.js";
 import * as tresor from "../speicher/tresor.js";
@@ -190,7 +191,7 @@ export function notenTracker(e, lesen, zeichne, pop, { sortierung = "alpha" } = 
     }
     if (s.art === "gesamt") {
       const t = r.gesamt;
-      return notePunkt(t.wert, { form: t.vorlaeufig || r.schriftlich.wert === null ? "gestrichelt" : "ring", zusatz: t.ueberschrieben ? h("span", { class: "jp-zusatz" }, "✎") : null, titel: t.vorlaeufig ? "vorläufig (ohne schriftliche Leistung)" : "" });
+      return notePunkt(t.wert, { form: t.vorlaeufig || r.schriftlich.wert === null ? "gestrichelt" : "ring", zusatz: r.gesperrt ? h("span", { class: "jp-zusatz" }, schloss(r)) : t.ueberschrieben ? h("span", { class: "jp-zusatz" }, "✎") : null, titel: r.gesperrt ? `eingetragen: ${r.gesperrt.anzeige}` : t.vorlaeufig ? "vorläufig (ohne schriftliche Leistung)" : "" });
     }
     return null;
   };

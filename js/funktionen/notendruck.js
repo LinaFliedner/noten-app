@@ -1,6 +1,7 @@
 // Notenübersicht als PDF: eine druckfertige Seite (DIN A4 quer) im Stil der App.
 // Gespeichert wird über die Druckfunktion des Geräts: iPad „Teilen → Drucken → Als PDF sichern“,
 // Mac „Drucken → Als PDF sichern“. Keine fremden Programmteile, alles bleibt auf dem Gerät.
+import { symbol } from "../kern/symbole.js";
 import { h, knopfHaupt, textlink, hinweis, anhaengen } from "../kern/dom.js";
 import { oeffnePopup } from "../kern/popup.js";
 import { jetzt, datumLang } from "../kern/zeit.js";
@@ -54,7 +55,8 @@ function drucken(z, kursId, zeitraum, nurZeugnis) {
             e.bereiche.map((b) => h("td", {}, mitStift(r.bereiche[b.id]) + (b.art === "muendlich" && r.bereiche[b.id].anzahl ? ` (${r.bereiche[b.id].anzahl})` : ""))),
             h("td", {}, mitStift(r.somi)),
             schrift ? h("td", {}, r.schriftlich.zaehlt === false ? "—" : mitStift(r.schriftlich)) : null,
-            h("td", {}, mitStift(r.gesamt) + (r.gesamt.vorlaeufig ? " (vorl.)" : "")),
+            // eingetragene Note: genau so, mit Schloss (ohne Hinweis auf abweichende Berechnung)
+            h("td", {}, r.gesperrt ? [r.gesperrt.anzeige, h("span", { class: "sperr-schloss druck" }, symbol("schloss"))] : mitStift(r.gesamt) + (r.gesamt.vorlaeufig ? " (vorl.)" : "")),
             zeitraum === "h1" || zeitraum === "h2" ? h("td", {}, zeugnis(r)) : null
           );
         })

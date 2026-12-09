@@ -1,7 +1,7 @@
 // Offline-Helfer (Service Worker) von Grade Garden (intern weiter „noten-app“).
 // Er speichert die Programmdateien auf dem Gerät, damit die App ohne Netz startet.
 // Er gilt nur für den Pfad /noten-app/ und fasst nur eigene Caches (Präfix „noten-app-“) an.
-// App-Version: 0.26.0
+// App-Version: 0.27.0
 // (Die Zeile oben wird von werkzeuge/version-erhoehen.sh mitgeändert, damit Browser das Update sicher bemerken.)
 
 importScripts("./js/version.js");
@@ -42,6 +42,10 @@ const DATEIEN = [
   "./js/ansichten/tpuansicht.js",
   "./js/ansichten/verteiler.js",
   "./js/speicher/verteiler.js",
+  "./js/speicher/notensperre.js",
+  "./js/speicher/rueckmeldung.js",
+  "./js/funktionen/notensperrung.js",
+  "./js/funktionen/rueckmeldekarte.js",
   "./js/speicher/tpu.js",
   "./js/speicher/startzaehler.js",
   "./js/speicher/twausfaelle.js",

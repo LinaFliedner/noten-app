@@ -148,7 +148,7 @@
 // (siehe stundenKennung() in unterricht.js) – für Auftrag 4.
 // ---------------------------------------------------------------------------
 
-import { STANDARD_EINSTELLUNGEN, startBibliothek, allgemeinErgaenzen } from "./beobachtungsstart.js";
+import { STANDARD_EINSTELLUNGEN, startBibliothek, allgemeinErgaenzen, katalogErgaenzen } from "./beobachtungsstart.js";
 import { leererBereich } from "./tw.js";
 import { ALTE_FARBEN, KURSFARBEN_WERTE, STANDARD_FARBE, kuerzelErgaenzen } from "./modell.js";
 
@@ -183,7 +183,7 @@ function ausAbhaklisteAlt(alt) {
 /** Bereich „EVA / OLZ / Hausaufgaben“ der sonstigen Mitarbeit (Auftrag 14). */
 export const EVA_BEREICH = (prozent = 0) => ({ id: "eva", name: "EVA / OLZ / Hausaufgaben", prozent, art: "eva", ausgeblendet: false });
 
-export const FORMAT_VERSION = 24;
+export const FORMAT_VERSION = 25;
 export const STANDARD_SMILEY_PUNKTE = { "1": 14, "2": 11, "3": 8, "4": 5, "5": 2 };
 
 export class FormatFehler extends Error {
@@ -216,6 +216,8 @@ export function neuerZustand(zeitpunkt) {
       tpu: { kuerzelImmer: false, gespraechAnzahl: false, zugeordnet: bibliothek.eintraege.filter((e) => e.text === "stört den Unterricht").map((e) => e.id) },
     },
     listen: [],
+    notenSperren: {},
+    rueckmeldungen: {},
     auslosen: {},
     notenrechner: [],
     eigeneTermine: [],
@@ -421,6 +423,16 @@ const UMWANDLUNGEN = {
     ...z,
     formatVersion: 24,
     personen: (z.personen || []).map((p) => ({ ...p, schuelermail: p.schuelermail || "", kontakte: (p.kontakte || []).map((c) => ({ ...c, nichtVerteiler: !!c.nichtVerteiler })) })),
+  }),
+  // Version 24 → 25 (Nachtrag „Note eingetragen“ · Rückmeldung): z.notenSperren { <Kurs>: { <Zeitraum>: { <Person>: Sperre } } }
+  // (siehe speicher/notensperre.js), z.rueckmeldungen { "<Person>|<Kurs>|<Zeitraum>": Auswahl } (speicher/rueckmeldung.js),
+  // Rückmeldesätze an den Bibliothekseinträgen (rmSatz, rmTipp) aus dem Startkatalog. Nichts Vorhandenes geht verloren.
+  24: (z) => ({
+    ...z,
+    formatVersion: 25,
+    notenSperren: z.notenSperren || {},
+    rueckmeldungen: z.rueckmeldungen || {},
+    beobachtungsBibliothek: katalogErgaenzen(z.beobachtungsBibliothek),
   }),
 };
 

@@ -465,6 +465,19 @@ Beispieldateien (erfunden) liegen im Projekt unter `testdaten/`. Zum Testen auf 
 - [ ] 317. Kursseite und Klassenleitung → „E-Mail-Verteiler“: Kurs bzw. Klasse ist schon gewählt. Erneut öffnen → wieder alle ausgewählt.
 - [ ] 318. Kursmaske → „Spalte „Schülermail“ zeigen“ → eintragen, speichern → im Verteiler unter „Schüler“.
 
+## AU. „Note eingetragen“ · Rückmeldung (Version 0.27.0)
+
+- [ ] 319. Noten → Tabelle → Q1: Gesamtnote einer Testperson antippen → „Note eingetragen“ → kleines Schloss. Auch im Tracker, auf der Schülerseite, in der Gesprächsansicht und im PDF.
+- [ ] 320. Danach einen Smiley in Q1 nachtragen → eingetragene Note bleibt, daneben ein kleiner Punkt; Antippen: „Aktuell berechnet: …. Eingetragen: ….“ (nicht in Gesprächsansicht und PDF). „1 Eintrag nach Eintragung erfasst“.
+- [ ] 321. Spaltenkopf „Gesamt“ → „alle eintragen“: Vorschau mit Namen und Noten; Personen ohne Note werden übersprungen und genannt.
+- [ ] 322. 1. HJ: nutzt für Q1 den eingetragenen Stand (der nachgetragene Smiley ändert das Halbjahr nicht).
+- [ ] 323. Bei eingetragener Note ist „Überschreiben“ (✎) gesperrt: „Erst Sperre aufheben“. „Sperre aufheben“ → Rückfrage → 10 Sekunden „Rückgängig“.
+- [ ] 324. Mit eingetragener Noteneintragung: Startseite „· 3 Kurse noch nicht eingetragen“ → Liste „12 von 28 eingetragen“.
+- [ ] 325. Schülerseite → Karte „Rückmeldung“: drei farbige Bereiche, Vorschläge mit „Vorgeschlagen wegen: …“. Satz abwählen, ändern, anderen aus dem Katalog wählen, „+ eigener Satz“ → bleibt für Person und Zeitraum gespeichert.
+- [ ] 326. Gesprächsansicht: nur gewählte Sätze, keine Auslöser, keine Zahlen.
+- [ ] 327. Feedbackbogen → Layout „Drei Bereiche“ → PDF ohne Zahlen.
+- [ ] 328. Einstellungen → Beobachtungen → „Rückmeldesätze“: Sätze und Tipps je Bemerkung, datenbasierte Sätze, Grenzen, neutraler Satz bearbeiten.
+
 ## Nach dem Test
 
 Wenn du die Test-Einrichtung löschen und mit echten Daten neu beginnen willst: App-Symbol lange drücken → „App entfernen“. Dabei werden alle Daten **dieser** App gelöscht. Den Passkey „Noten-App“ kannst du unter Einstellungen → Passwörter löschen.

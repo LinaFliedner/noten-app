@@ -10,6 +10,7 @@ import { STANDARD_SMILEY_PUNKTE } from "../speicher/format.js";
 import { LEISTUNGEN } from "../speicher/bewertung.js";
 import * as bo from "../speicher/beobachtungen.js";
 import * as tpu from "../speicher/tpu.js";
+import * as rm from "../speicher/rueckmeldung.js";
 import { beobachtungsChip } from "../funktionen/beobachten.js";
 import { leistungZeichen } from "../funktionen/leistungsanzeige.js";
 import { setzeSitzungsRichtungZurueck } from "./sitzplanansicht.js";
@@ -229,6 +230,85 @@ function notenKarte(neuZeichnen) {
   );
 }
 
+/**
+ * „Rückmeldesätze“ (Nachtrag 09.12.): zu jeder Bemerkung der Satz (klappt gut bzw. klappt noch nicht) und bei
+ * Entwicklungsbereichen der Tipp; dazu die datenbasierten Sätze, ihre Grenzen und der neutrale Satz.
+ * Gespeichert wird beim Verlassen eines Feldes. Keine Textgenerierung.
+ */
+function rueckmeldeSaetzeKarte() {
+  const z = tresor.daten();
+  const speichernEintrag = (id, feld) => async (ev) => {
+    await tresor.aendern((d) => void bo.eintragSetzen(d, id, { [feld]: ev.target.value.trim() }));
+    meldung("Gespeichert.");
+  };
+  const speichernEinst = (fn) => async (ev) => {
+    await tresor.aendern((d) => {
+      const alt = (d.einstellungen.rueckmeldung = d.einstellungen.rueckmeldung || {});
+      fn(alt, ev.target.value);
+    });
+    meldung("Gespeichert.");
+  };
+  const textFeld = (wert, onchange, platzhalter = "") => {
+    const t = h("textarea", { rows: "2", maxlength: "300", placeholder: platzhalter, onchange });
+    t.value = wert || "";
+    return t;
+  };
+  const eintragZeile = (e) => {
+    const s0 = rm.saetzeVon(e);
+    return h(
+      "div",
+      { class: `rs-eintrag bem-${e.art}` },
+      h("p", { class: "rs-bemerkung" }, h("span", { class: `bo-zeichen bo-${e.art}` }, bo.ARTEN[e.art].zeichen), ` ${e.text}`, s0.pruefen ? h("span", { class: "rm-pruefen" }, " · Satz prüfen") : null),
+      h("label", { class: "feld" }, h("span", { class: "feld-name" }, e.art === "staerke" ? "Das klappt schon gut" : "Das klappt noch nicht"), textFeld(e.rmSatz || "", speichernEintrag(e.id, "rmSatz"), s0.satz)),
+      e.art === "entwicklung" ? h("label", { class: "feld" }, h("span", { class: "feld-name" }, "So kannst du dich verbessern"), textFeld(e.rmTipp || "", speichernEintrag(e.id, "rmTipp"))) : null
+    );
+  };
+  const einst = rm.einstellungen(z);
+  const grenze = (schl, text, schritt = "0.1") => {
+    const el = h("input", { type: "number", step: schritt, min: "0", class: "rs-grenze", "aria-label": text, onchange: speichernEinst((alt, v) => (alt.grenzen = { ...(alt.grenzen || {}), [schl]: Number(String(v).replace(",", ".")) || rm.GRENZEN[schl] })) });
+    el.value = String(einst.grenzen[schl]);
+    return h("label", { class: "rs-grenze-zeile" }, h("span", {}, text), el);
+  };
+  return h(
+    "section",
+    { class: "karte rs-karte" },
+    ueberschrift("Notenbesprechung", "Rückmeldesätze", "h2"),
+    h("p", { class: "klein leise" }, "Feste Sätze für die Karte „Rückmeldung“ und den Feedbackbogen „Drei Bereiche“. Die App setzt nur diese Sätze ein – sie erfindet keine Texte."),
+    bo.kategorien(z).filter((k) => k.id !== "allgemein").map((k) => {
+      const eintraege = [...bo.eintraegeVon(z, k.id, "staerke"), ...bo.eintraegeVon(z, k.id, "entwicklung")].filter((e) => !bo.istFest(e.id));
+      return eintraege.length ? h("details", { class: "rs-kategorie" }, h("summary", {}, k.name, h("span", { class: "leise" }, ` (${eintraege.length})`)), eintraege.map(eintragZeile)) : null;
+    }),
+    h(
+      "details",
+      { class: "rs-kategorie" },
+      h("summary", {}, "Datenbasierte Sätze (Schnellbewertung, Listen)"),
+      Object.entries(einst.daten).map(([id, d]) =>
+        h(
+          "div",
+          { class: `rs-eintrag bem-${d.bereich === "gut" ? "staerke" : "entwicklung"}` },
+          h("p", { class: "rs-bemerkung" }, d.name),
+          h("label", { class: "feld" }, h("span", { class: "feld-name" }, d.bereich === "gut" ? "Das klappt schon gut" : "Das klappt noch nicht"), textFeld(d.satz, speichernEinst((alt, v) => (alt.daten = { ...(alt.daten || {}), [id]: { ...((alt.daten || {})[id] || {}), satz: v.trim() || rm.DATEN_SAETZE[id].satz } })))),
+          d.bereich === "noch" ? h("label", { class: "feld" }, h("span", { class: "feld-name" }, "So kannst du dich verbessern"), textFeld(d.tipp, speichernEinst((alt, v) => (alt.daten = { ...(alt.daten || {}), [id]: { ...((alt.daten || {})[id] || {}), tipp: v.trim() } })))) : null
+        )
+      ),
+      h(
+        "div",
+        { class: "rs-grenzen" },
+        h("p", { class: "feld-name" }, "Grenzen"),
+        grenze("minStunden", "mindestens bewertete Stunden", "1"),
+        grenze("minEintraege", "mindestens Hausaufgaben-/EVA-Einträge", "1"),
+        grenze("mitarbeitGut", "Mitarbeit gut bis Ø"),
+        grenze("mitarbeitSchwach", "Mitarbeit ausbaufähig ab Ø (schlechter als)"),
+        grenze("trend", "Veränderung in den letzten 4 Wochen ab"),
+        grenze("quoteGut", "Quote gut ab (0,9 = 90 %)", "0.05"),
+        grenze("quoteSchwach", "Quote zu niedrig unter (0,7 = 70 %)", "0.05"),
+        grenze("material", "„Material fehlt“ ab", "1")
+      ),
+      h("label", { class: "feld" }, h("span", { class: "feld-name" }, "Neutraler Satz (wenn „Das klappt schon gut“ sonst leer bliebe)"), textFeld(einst.neutral, speichernEinst((alt, v) => (alt.neutral = v.trim() || rm.NEUTRAL))))
+    )
+  );
+}
+
 function beobachtungenKarte(neuZeichnen) {
   const z = tresor.daten();
   const e = bo.einstellungen(z);
@@ -323,7 +403,7 @@ const zeile = (name, wert) => h("li", {}, h("span", {}, name), h("span", { class
 export async function zeigeEinstellungen(ziel, { neuZeichnen, param }) {
   // Einzelne Einstellungsbereiche aus der Seitenleiste
   if (param === "beobachtungen") {
-    anhaengen(ziel, ueberschrift("Einstellungen", "Beobachtungen"), h("div", { class: "raster" }, beobachtungenKarte(neuZeichnen)));
+    anhaengen(ziel, ueberschrift("Einstellungen", "Beobachtungen"), h("div", { class: "raster" }, beobachtungenKarte(neuZeichnen)), rueckmeldeSaetzeKarte());
     return;
   }
   if (param === "teacherworkspace") return zeigeTwEinstellungen(ziel, { neuZeichnen });

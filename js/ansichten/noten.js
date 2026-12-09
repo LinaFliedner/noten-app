@@ -10,6 +10,7 @@ import { neuZeichnenAnOrt } from "../kern/seite.js";
 import * as tresor from "../speicher/tresor.js";
 import * as m from "../speicher/modell.js";
 import * as n from "../speicher/noten.js";
+import { schloss, sperrAbschnitt, alleSperrenPopup } from "../funktionen/notensperrung.js";
 import * as korr from "../speicher/korrekturen.js";
 import { korrekturAnlegenPopup } from "./korrekturen.js";
 import { sitzplanFuer, sitzReihenfolge } from "../speicher/sitzplan.js";
@@ -154,7 +155,10 @@ function notenTabelle(e, lesen, zeichne) {
     spaltenZeile.append(h("th", { class: "nt-ergebnis" }, g.muendlich ? "aus Schnellb." : "Ø"));
   }
   gruppenZeile.append(h("th", { colspan: String(zeugnis ? 3 : 2), class: "nt-gruppe nt-summen" }, "Ergebnis"));
-  spaltenZeile.append(h("th", { class: "nt-ergebnis" }, "SoMi"), h("th", { class: "nt-ergebnis" }, "Gesamt"));
+  spaltenZeile.append(
+    h("th", { class: "nt-ergebnis" }, "SoMi"),
+    h("th", { class: "nt-ergebnis" }, "Gesamt", lesen ? null : h("button", { type: "button", class: "textlink textlink-leise nt-alle", title: `Alle Noten von ${zeitraumName(e.zeitraum)} als eingetragen markieren`, onclick: () => alleSperrenPopup(e, zeichne) }, symbol("schloss"), " alle eintragen"))
+  );
   if (zeugnis)
     spaltenZeile.append(
       h("th", { class: "nt-ergebnis" }, "Zeugnis", lesen ? null : h("button", { type: "button", class: "textlink textlink-leise nt-alle", onclick: () => alleUebernehmen(e, zeichne) }, "alle übernehmen"))
@@ -186,7 +190,7 @@ function notenTabelle(e, lesen, zeichne) {
         h(
           "td",
           { class: "nt-ergebnis" },
-          h("button", { type: "button", class: "vl-zelle nt-zeugnis", disabled: lesen, onclick: (ev) => zeugnisPopup(e, p, ev.currentTarget, zeichne) }, r.zeugnis !== null ? h("strong", {}, String(r.zeugnis)) : r.vorschlag !== null ? h("span", { class: "nt-vorschlag" }, String(r.vorschlag)) : "")
+          h("button", { type: "button", class: "vl-zelle nt-zeugnis", disabled: lesen, onclick: (ev) => (r.gesperrt ? detailPopup(e, p, "gesamt", zeichne, lesen) : zeugnisPopup(e, p, ev.currentTarget, zeichne)) }, r.zeugnis !== null ? h("strong", {}, String(r.zeugnis)) : r.vorschlag !== null ? h("span", { class: "nt-vorschlag" }, String(r.vorschlag)) : "", r.gesperrt && (r.zeugnis !== null || r.vorschlag !== null) ? schloss(r, { fuerMich: false }) : null)
         )
       );
     return tr;
@@ -208,7 +212,9 @@ function korrekturMarke(z, l) {
 }
 
 function ergebnisZelle(e, p, teilId, t, zusatz, zeichne, lesen, stark = false) {
-  const wert = t.wert === null || t.wert === undefined ? "" : kurz(e, t.wert);
+  const r = e.personen.get(p.id);
+  const gesperrt = teilId === "gesamt" && r && r.gesperrt;
+  const wert = gesperrt ? r.gesperrt.anzeige : t.wert === null || t.wert === undefined ? "" : kurz(e, t.wert);
   return h(
     "td",
     { class: "nt-ergebnis" + (stark ? " nt-gesamt" : "") },
@@ -216,7 +222,8 @@ function ergebnisZelle(e, p, teilId, t, zusatz, zeichne, lesen, stark = false) {
       "button",
       { type: "button", class: "vl-zelle", onclick: () => detailPopup(e, p, teilId, zeichne, lesen), title: "Berechnung ansehen" },
       wert,
-      t.ueberschrieben ? h("span", { class: "nt-markierung", title: t.ueberschrieben.geaendert ? "überschrieben – berechnete Note hat sich geändert" : "überschrieben" }, t.ueberschrieben.geaendert ? " ✎•" : " ✎") : null,
+      gesperrt ? schloss(r) : null,
+      !gesperrt && t.ueberschrieben ? h("span", { class: "nt-markierung", title: t.ueberschrieben.geaendert ? "überschrieben – berechnete Note hat sich geändert" : "überschrieben" }, t.ueberschrieben.geaendert ? " ✎•" : " ✎") : null,
       zusatz ? h("small", { class: "leise" }, zusatz) : null,
       t.wenigGrundlage ? h("small", { class: "leise", title: "wenig Grundlage" }, " ·") : null
     )
@@ -276,7 +283,7 @@ export function detailPopup(e, p, fokus, zeichne = () => {}, lesen = false, { ge
           )
         : null,
       details,
-      lesen ? null : ueberschreibenLinks(e, p, teilId, t, popup, zeichne)
+      lesen ? null : teilId === "gesamt" && r.gesperrt ? h("p", { class: "klein leise" }, "✎ Überschreiben: Erst Sperre aufheben.") : ueberschreibenLinks(e, p, teilId, t, popup, zeichne)
     );
 
   const blocks = [];
@@ -326,7 +333,9 @@ export function detailPopup(e, p, fokus, zeichne = () => {}, lesen = false, { ge
       )
     )
   );
-  popup.koerper.append(...blocks);
+  // „Note eingetragen“: Sperren / Aufheben (in der Gesprächsansicht nur das Schloss, kein Abweichungshinweis)
+  blocks.push(gespraech ? (r.gesperrt ? h("p", { class: "klein" }, symbol("schloss"), ` Note eingetragen: ${r.gesperrt.anzeige}`) : null) : sperrAbschnitt(e, p, r, { lesen, danach: () => (popup.schliessen(), zeichne()) }));
+  popup.koerper.append(...blocks.filter(Boolean));
 }
 
 const komma = (x) => (Math.round(x * 10) / 10).toString().replace(".", ",");

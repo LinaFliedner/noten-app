@@ -2,6 +2,8 @@
 // Stunden ausschließlich aus der zentralen Stundenabfrage (stundenAm / stundenEinesTages),
 // Korrekturstände und Noten ausschließlich aus den bestehenden Daten (keine Kopie).
 // Keine Noten (außer klein im Korrekturtracker, wenn eingeschaltet), keine sensiblen Angaben.
+import * as ns from "../speicher/notensperre.js";
+import * as n from "../speicher/noten.js";
 import { h, ueberschrift, textlink, knopfHaupt, anhaengen, ersetze } from "../kern/dom.js";
 import { symbol } from "../kern/symbole.js";
 import { oeffnePopup, aktionsMenue } from "../kern/popup.js";
@@ -304,7 +306,37 @@ function zaehlerZeilen(z, heute) {
   const iso = m.isoDatum(heute);
   const zeile = (symbolName, t) =>
     t ? h("p", { class: "start-zaehler" }, symbol(symbolName), t.text ? h("span", {}, t.text) : h("span", {}, t.vor, h("strong", {}, t.fett), t.nach)) : null;
-  return h("div", { class: "start-zaehler-block" }, zeile("sonne", sz.ferientrackerText(sz.ferientracker(z, iso))), zeile("heft", sz.noteneintragungText(sz.naechsteNoteneintragung(z, iso))));
+  const ne = sz.naechsteNoteneintragung(z, iso);
+  const neZeile = zeile("heft", sz.noteneintragungText(ne));
+  // „Note eingetragen“ (Nachtrag 09.12.): Kurse, deren Noten für diesen Zeitraum noch nicht eingetragen sind
+  if (neZeile && ne) {
+    const sj = m.schuljahrAm(z, ne.datum) || m.aktivesSchuljahr(z);
+    if (sj) {
+      const st = ns.nochNichtEingetragen(z, sj, ne.datum);
+      if (st.offen.length)
+        neZeile.append(
+          h("button", { type: "button", class: "textlink textlink-leise start-eintragung-offen", onclick: () => eintragungsListe(st) }, `· ${st.offen.length} ${st.offen.length === 1 ? "Kurs" : "Kurse"} noch nicht eingetragen`)
+        );
+    }
+  }
+  return h("div", { class: "start-zaehler-block" }, zeile("sonne", sz.ferientrackerText(sz.ferientracker(z, iso))), neZeile);
+}
+
+/** Liste der Kurse mit Stand „12 von 28 eingetragen“ für den Zeitraum der Noteneintragung. */
+function eintragungsListe(st) {
+  const name = (n.ZEITRAEUME.find(([k]) => k === st.schluessel) || [st.schluessel, st.schluessel])[1];
+  const popup = oeffnePopup({ kicker: `Noteneintragung · ${name}`, titel: "Noten eingetragen?" });
+  anhaengen(
+    popup.koerper,
+    h(
+      "ul",
+      { class: "liste" },
+      st.alle.map((x) =>
+        h("li", {}, h("a", { href: `#/kurse/${x.kurs.id}/noten`, onclick: () => popup.schliessen() }, x.kurs.name), h("span", { class: "wert" + (x.eingetragen < x.mitNote ? "" : " leise") }, `${x.eingetragen} von ${x.mitNote} eingetragen`))
+      )
+    ),
+    h("p", { class: "klein leise" }, "Eingetragen wird in der Notentabelle: Note antippen → „Note eingetragen“, oder oben „alle eintragen“.")
+  );
 }
 
 // =====================================================================

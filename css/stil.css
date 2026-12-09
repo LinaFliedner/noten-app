@@ -66,6 +66,8 @@
   /* Bemerkungen (Nachtrag 09.12.): − Entwicklungsbereich rosa, + Stärke grün – zart, keine Ampelfarben */
   --bem-minus-flaeche: #fbe7eb; --bem-minus-text: #8a4a57;
   --bem-plus-flaeche: #e4f1e1;  --bem-plus-text: #46604a;
+  --schloss: #657187;            /* „Note eingetragen“ (Nachtrag 09.12.) */
+  --rm-tipp-flaeche: #fdf3d6;    /* Rückmeldung „So kannst du dich verbessern“ */
   /* Grade Garden (Auftrag 16) */
   --marke-braun: #4a2a1c;        /* Schriftzug wie im Logo */
   --logo-grund: #cbd3db;         /* Hintergrund des Logos / App-Icons */
@@ -2798,3 +2800,59 @@ html.sb-fenster-offen { overflow: hidden; }
 .bo-zeichen, .bw-zeichen, .fb-zeichen, .sb-stempel-bemerkung { font-family: var(--schrift-text); }
 /* „bo-entwicklung“ ist auch eine Abschnittsklasse (mit Abstand oben) – nicht für Zeichen und Chips */
 .bw-zeichen.bo-entwicklung, .bo-zeichen.bo-entwicklung, .sb-stempel-bemerkung.bo-entwicklung, .bo-chip.bo-entwicklung { margin-top: 0; }
+
+/* ---------- „Note eingetragen“ (Nachtrag 09.12.) ---------- */
+.sperr-schloss { display: inline-flex; align-items: center; gap: 2px; margin-left: 4px; color: var(--schloss); vertical-align: -1px; position: relative; }
+.sperr-schloss .symbol { width: 13px; height: 13px; stroke-width: 2; }
+.sperr-punkt { width: 6px; height: 6px; border-radius: 50%; background: var(--label); display: inline-block; }
+.sperr-hinweis { color: var(--text); background: var(--papier); padding: 4px 8px; border-radius: 6px; }
+.sperr-abschnitt .nt-detail-kopf strong { display: inline-flex; align-items: center; gap: 4px; }
+.sperr-abschnitt .symbol { width: 15px; height: 15px; }
+.sperr-vorschau { max-height: 50vh; overflow: auto; }
+.nt-alle .symbol { width: 12px; height: 12px; vertical-align: -1px; }
+.ng-gross .sperr-schloss .symbol { width: 18px; height: 18px; }
+.sperr-schloss.druck .symbol { width: 9pt; height: 9pt; }
+.start-eintragung-offen { margin-left: 4px; }
+
+/* ---------- Rückmeldung (Nachtrag 09.12.) ---------- */
+.rm-karte { margin-top: var(--a4); }
+.rm-spalten { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (orientation: portrait), (max-width: 820px) { .rm-spalten { grid-template-columns: 1fr; } }
+.rm-spalte { border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.rm-spalte.rm-gut { background: var(--bem-plus-flaeche); }
+.rm-spalte.rm-noch { background: var(--bem-minus-flaeche); }
+.rm-spalte.rm-tipp { background: var(--rm-tipp-flaeche); }
+.rm-kopf { display: flex; align-items: center; gap: 8px; }
+.rm-kopf .kicker { margin: 0; }
+.rm-zeichen { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: var(--karte); font-family: var(--schrift-text); font-weight: 800; font-size: 15px; }
+.rm-zeichen.rm-gut { color: var(--bem-plus-text); }
+.rm-zeichen.rm-noch { color: var(--bem-minus-text); }
+.rm-zeichen.rm-pfeil .symbol { width: 14px; height: 14px; }
+.rm-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.rm-satz { font-size: 15px; line-height: 1.35; }
+.rm-satz.aus .rm-text { color: var(--text-sehr-leise); text-decoration: line-through; }
+.rm-zeile { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }
+.rm-zeile input { margin-top: 3px; width: 18px; height: 18px; flex: none; }
+.rm-unter { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; padding-left: 26px; font-size: 12px; }
+.rm-ausloeser { color: var(--text-leise); }
+.rm-pruefen { color: var(--bem-minus-text); font-weight: 600; }
+.rm-unter .textlink { font-size: 12px; min-height: 28px; }
+.rm-fuss { justify-content: space-between; margin-top: 8px; }
+.rm-katalog { margin-top: 10px; }
+.rm-katalog-liste { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 40vh; overflow: auto; }
+.rm-katalog-satz { width: 100%; text-align: left; border: none; border-radius: 8px; padding: 8px 10px; font: inherit; font-size: 14px; cursor: pointer; background: var(--papier); }
+.rm-katalog-satz.rm-gut { background: var(--bem-plus-flaeche); }
+.rm-katalog-satz.rm-noch { background: var(--bem-minus-flaeche); }
+.rm-katalog-satz.rm-tipp { background: var(--rm-tipp-flaeche); }
+/* Einstellungen → Rückmeldesätze */
+.rs-karte { margin-top: var(--a4); }
+.rs-kategorie { border: 1px solid var(--kante); border-radius: 10px; margin-top: 6px; background: var(--karte); }
+.rs-kategorie > summary { min-height: 44px; display: flex; align-items: center; padding: 0 12px; cursor: pointer; font-weight: 600; }
+.rs-eintrag { margin: 8px 12px; padding: 8px 10px; border-radius: 10px; }
+.rs-eintrag.bem-staerke { background: var(--bem-plus-flaeche); }
+.rs-eintrag.bem-entwicklung { background: var(--bem-minus-flaeche); }
+.rs-bemerkung { margin: 0 0 6px; font-weight: 600; }
+.rs-eintrag textarea { width: 100%; }
+.rs-grenzen { margin: 8px 12px; display: flex; flex-direction: column; gap: 4px; }
+.rs-grenze-zeile { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; }
+.rs-grenze { width: 90px; }
