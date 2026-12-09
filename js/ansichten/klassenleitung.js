@@ -274,6 +274,7 @@ function klassenliste(ziel, z, k, mitglieder, lesen, neu) {
         return [c, h("span", { class: "haken-kasten" }, symbol("haken")), h("span", {}, "Nach Geburtstag sortieren")];
       })()),
       textlink("PDF", () => listePdfPopup(k, mitglieder), { symbolName: "datei", pfeil: false, klasse: "textlink-leise" }),
+      textlink("E-Mail-Verteiler", () => (location.hash = `#/verteiler/klasse/${k.id}`), { symbolName: "mail", pfeil: false, klasse: "textlink-leise" }),
       lesen ? null : knopfHaupt("Schüler", () => schuelerPopup(k, neu), { symbolName: "hinzufuegen" })
     ),
     h(
@@ -670,18 +671,18 @@ function notenUeberblick(ziel, z, k, mitglieder, neu) {
                       "td",
                       {},
                       x.text
-                        ? h("button", { type: "button", class: "vl-zelle", title: "Schülerseite mit diesem Kurs", onclick: () => (kursVorwaehlen(p.id, ku.id), (location.hash = `#/schueler/${p.id}`)) }, x.zeugnis ? h("strong", {}, x.text) : x.text, x.schwach ? h("span", { class: "kl-hinweis", title: "Note 5 oder schlechter" }, " △") : null)
+                        ? h("button", { type: "button", class: "vl-zelle", title: "Schülerseite mit diesem Kurs", onclick: () => (kursVorwaehlen(p.id, ku.id), (location.hash = `#/schueler/${p.id}`)) }, x.zeugnis ? h("strong", {}, x.text) : x.text, x.schwach ? h("span", { class: "kl-hinweis", title: "Note 5 oder schlechter", "aria-label": "Hinweis: Note 5 oder schlechter" }, " !") : null)
                         : ""
                     )
                   ),
-                  h("td", { class: "kl-hinweise" }, hinweise ? `△ ${hinweise}` : "")
+                  h("td", { class: "kl-hinweise" }, hinweise ? `Hinweis: ${hinweise}` : "")
                 );
               })
             )
           )
         )
       : h("section", { class: "karte" }, h("p", { class: "liste-leer" }, "Keine deiner Kurse mit Mitgliedern dieser Klasse.")),
-    h("p", { class: "klein leise" }, "Es werden nur Fächer angezeigt, die du selbst unterrichtest. Fett = festgelegte Zeugnisnote. △ = Note 5 oder schlechter. Zelle antippen öffnet die Schülerseite mit diesem Kurs.")
+    h("p", { class: "klein leise" }, "Es werden nur Fächer angezeigt, die du selbst unterrichtest. Fett = festgelegte Zeugnisnote. ! = Note 5 oder schlechter. Zelle antippen öffnet die Schülerseite mit diesem Kurs.")
   );
 }
 

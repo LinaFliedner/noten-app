@@ -15,7 +15,7 @@ import { aendern, aktuellerEintrag } from "./bewerten.js";
 let letzteKategorie = null;
 tresor.beiSperre(() => (letzteKategorie = null));
 
-/** ＋ für Stärken, △ für Entwicklungsbereiche (keine Farben, keine Emojis). */
+/** + für Stärken, − für Entwicklungsbereiche (zartes Grün bzw. Rosa, keine Ampelfarben). */
 export function artZeichen(art) {
   const a = bo.ARTEN[art] || bo.ARTEN.staerke;
   return h("span", { class: `bo-zeichen bo-${art}`, "aria-label": a.name, title: a.name }, a.zeichen);

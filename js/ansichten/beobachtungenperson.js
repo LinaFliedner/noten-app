@@ -102,7 +102,7 @@ export function beobachtungenInhalt(p, sj, { lesen = false } = {}) {
               })
             ),
           ]
-        : h("p", { class: "liste-leer" }, "In diesem Zeitraum noch keine Beobachtungen. Erfasst wird in der Schnellbewertung über „Beobachtung ＋“."),
+        : h("p", { class: "liste-leer" }, "In diesem Zeitraum noch keine Beobachtungen. Erfasst wird in der Schnellbewertung über „Bemerkungen“."),
       h("div", { class: "aktionen" }, knopfHaupt("Feedbackbogen erstellen", () => (location.hash = `#/feedback/person/${p.id}`), { symbolName: "datei" }))
     );
     // Verlauf nach dem Neuzeichnen offen lassen, wenn er offen war

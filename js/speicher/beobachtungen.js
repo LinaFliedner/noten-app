@@ -21,7 +21,7 @@ import { ohneDoppelte } from "./tpu.js";
 export { BEMERKUNG_POSITIV, BEMERKUNG_NEGATIV, FESTE_EINTRAEGE } from "./beobachtungsstart.js";
 export const istFest = (id) => FESTE_EINTRAEGE.includes(id);
 
-export const ARTEN = { staerke: { zeichen: "＋", name: "Stärke", mehrzahl: "Stärken" }, entwicklung: { zeichen: "△", name: "Entwicklungsbereich", mehrzahl: "Entwicklungsbereiche" } };
+export const ARTEN = { staerke: { zeichen: "+", name: "Stärke", mehrzahl: "Stärken" }, entwicklung: { zeichen: "−", name: "Entwicklungsbereich", mehrzahl: "Entwicklungsbereiche" } };
 
 export { STANDARD_EINSTELLUNGEN, startBibliothek };
 
@@ -178,7 +178,7 @@ export function vorauswahl(z, { person, kurse = null, von = null, bis = null, sc
   // Keine Doppelzählung: Bemerkungen, die zu TPU gehören, zählen nicht, wenn es in derselben Stunde einen TPU-Eintrag gibt
   const zaehlung = zaehlen(z, ohneDoppelte(z, filtern(z, { person, kurse, von, bis })));
   const ergebnis = { staerke: [], entwicklung: [] };
-  // Die festen Bemerkungen (＋ / △ aus der Stempelleiste) sind zunächst abgewählt – der Text allein sagt wenig.
+  // Die festen Bemerkungen (+ / − aus der Werkzeugleiste) sind zunächst abgewählt – der Text allein sagt wenig.
   for (const x of zaehlung.eintraege) ergebnis[x.art].push({ eintrag: x.eintrag, anzahl: x.anzahl, gewaehlt: x.anzahl >= schwelle && !istFest(x.eintrag) });
   return ergebnis;
 }

@@ -5,8 +5,8 @@
 // kein zweites Feld. Nichts hier schreibt Namen oder Mailadressen in Logs.
 import * as m from "./modell.js";
 
-export const leereZeile = () => ({ personId: null, vorname: "", nachname: "", mail: "", geschlecht: "", niveau: "" });
-export const istLeer = (z) => !z.vorname.trim() && !z.nachname.trim() && !z.mail.trim() && !z.geschlecht && !z.niveau;
+export const leereZeile = () => ({ personId: null, vorname: "", nachname: "", mail: "", schuelermail: "", geschlecht: "", niveau: "" });
+export const istLeer = (z) => !z.vorname.trim() && !z.nachname.trim() && !z.mail.trim() && !(z.schuelermail || "").trim() && !z.geschlecht && !z.niveau;
 
 /** Kurs hat eine E/G-Spalte? Nur Sek I, nur mit Schalter, nicht bei reinen E- oder G-Kursen. */
 export function mitNiveau(k) {
@@ -63,8 +63,8 @@ export function listeErkennen(text) {
       zellen = [teile.slice(0, -1).join(" "), teile[teile.length - 1]];
     }
     if (kopfzeile(zellen)) continue;
-    const [vorname = "", nachname = "", mail = "", g = "", n = ""] = zellen;
-    zeilen.push({ ...leereZeile(), vorname, nachname, mail: mailsAus(mail).join(", "), geschlecht: geschlechtErkennen(g), niveau: niveauErkennen(n) });
+    const [vorname = "", nachname = "", mail = "", g = "", n = "", schuelermail = ""] = zellen;
+    zeilen.push({ ...leereZeile(), vorname, nachname, mail: mailsAus(mail).join(", "), schuelermail: schuelermail.trim(), geschlecht: geschlechtErkennen(g), niveau: niveauErkennen(n) });
   }
   return zeilen;
 }
@@ -80,7 +80,7 @@ export function zeilenZusammenfuehren(vorhanden, neu) {
   for (const n of neu) {
     const da = index.get(schluessel(n));
     if (da) {
-      for (const f of ["mail", "geschlecht", "niveau"]) if (!da[f] && n[f]) da[f] = n[f];
+      for (const f of ["mail", "schuelermail", "geschlecht", "niveau"]) if (!da[f] && n[f]) da[f] = n[f];
       ergaenzt += 1;
     } else {
       const z = { ...n };
@@ -104,6 +104,7 @@ export function zeilenPruefen(zeilen) {
     if (!z.vorname.trim() || !z.nachname.trim()) hinweise[i].name = "Vor- oder Nachname fehlt noch – diese Zeile wird so nicht gespeichert.";
     const falsch = mailsAus(z.mail).filter((a) => !mailOk(a));
     if (falsch.length) hinweise[i].mail = "Bitte prüfen: Eine Mailadresse braucht ein @.";
+    if ((z.schuelermail || "").trim() && !mailOk(z.schuelermail.trim())) hinweise[i].schuelermail = "Bitte prüfen: Eine Mailadresse braucht ein @.";
     if (z.vorname.trim() && z.nachname.trim()) {
       const k = schluessel(z);
       if (gesehen.has(k)) hinweise[i].doppelt = "Gibt es schon in diesem Kurs.";
@@ -121,7 +122,7 @@ export function zeilenAusKurs(z, kursId) {
     .map((zu) => ({ zu, p: m.person(z, zu.person) }))
     .filter((x) => x.p)
     .sort((a, b) => a.p.nachname.localeCompare(b.p.nachname, "de") || a.p.vorname.localeCompare(b.p.vorname, "de"))
-    .map(({ zu, p }) => ({ personId: p.id, vorname: p.vorname, nachname: p.nachname, mail: elternmailsVon(p), geschlecht: p.geschlecht || "", niveau: fest || zu.niveau || "" }));
+    .map(({ zu, p }) => ({ personId: p.id, vorname: p.vorname, nachname: p.nachname, mail: elternmailsVon(p), schuelermail: p.schuelermail || "", geschlecht: p.geschlecht || "", niveau: fest || zu.niveau || "" }));
   return [...liste, leereZeile()];
 }
 
@@ -137,7 +138,7 @@ function mailsSetzen(p, text) {
     else c.email = "";
   }
   const ist = new Set(p.kontakte.map((c) => (c.email || "").trim().toLocaleLowerCase("de")).filter(Boolean));
-  for (const a of soll) if (!ist.has(a.toLocaleLowerCase("de"))) p.kontakte.push({ id: m.neueId(), name: "", beziehung: "Eltern", telefon: "", email: a });
+  for (const a of soll) if (!ist.has(a.toLocaleLowerCase("de"))) p.kontakte.push({ id: m.neueId(), name: "", beziehung: "Eltern", telefon: "", email: a, nichtVerteiler: false });
 }
 
 /**
@@ -177,6 +178,7 @@ export function maskeSpeichern(d, kursId, zeilen, heute) {
       p.nachname = nachname;
       p.geschlecht = z.geschlecht || "";
       mailsSetzen(p, z.mail);
+      p.schuelermail = (z.schuelermail || "").trim();
       m.inKursAufnehmen(d, kursId, p.id, heute);
       niveauSetzen(p.id, z.niveau);
       ergebnis.aktualisiert += 1;
@@ -186,6 +188,7 @@ export function maskeSpeichern(d, kursId, zeilen, heute) {
         // Schon in der App (z. B. aus einem anderen Kurs): nur fehlende Angaben ergänzen
         if (!p.geschlecht && z.geschlecht) p.geschlecht = z.geschlecht;
         if (!elternmailsVon(p) && z.mail.trim()) mailsSetzen(p, z.mail);
+        if (!p.schuelermail && (z.schuelermail || "").trim()) p.schuelermail = z.schuelermail.trim();
         m.inKursAufnehmen(d, kursId, p.id, heute);
         const zu = d.zugehoerigkeiten.find((x) => x.kurs === kursId && x.person === p.id && !x.bis);
         if (zu && !zu.niveau && z.niveau) niveauSetzen(p.id, z.niveau);
@@ -194,6 +197,7 @@ export function maskeSpeichern(d, kursId, zeilen, heute) {
         p = m.neuePerson({ vorname, nachname });
         p.geschlecht = z.geschlecht || "";
         mailsSetzen(p, z.mail);
+        p.schuelermail = (z.schuelermail || "").trim();
         d.personen.push(p);
         m.inKursAufnehmen(d, kursId, p.id, heute);
         niveauSetzen(p.id, z.niveau);

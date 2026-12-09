@@ -63,6 +63,9 @@
   --stempel-linie: #d8d2c8;      /* gestrichelte Linie der Sternenlinie */
   --kasten-weiss: #fffdf9;       /* schlichte Tische in der Schnellbewertung (Nachtrag 09.12.) */
   --tpu-grau: #3d4654;           /* TPU-Kürzel: dunkelgrau, keine Warnfarbe */
+  /* Bemerkungen (Nachtrag 09.12.): − Entwicklungsbereich rosa, + Stärke grün – zart, keine Ampelfarben */
+  --bem-minus-flaeche: #fbe7eb; --bem-minus-text: #8a4a57;
+  --bem-plus-flaeche: #e4f1e1;  --bem-plus-text: #46604a;
   /* Grade Garden (Auftrag 16) */
   --marke-braun: #4a2a1c;        /* Schriftzug wie im Logo */
   --logo-grund: #cbd3db;         /* Hintergrund des Logos / App-Icons */
@@ -1465,7 +1468,7 @@ html.zieht, html.zieht * { cursor: grabbing !important; user-select: none; -webk
 @media (max-width: 834px) and (orientation: portrait) { .popup-verankert .popup.bewertungs-popup, .popup.bewertungs-popup { min-width: 0; max-width: none; } }
 
 /* ===================== Beobachtungen (Auftrag 6) ===================== */
-/* ＋ Stärke / △ Entwicklungsbereich: nur Zeichen und sehr dezente Fläche, keine Ampelfarben */
+/* + Stärke / − Entwicklungsbereich: zartes Grün bzw. Rosa (Nachtrag 09.12.) */
 .bo-zeichen { display: inline-block; min-width: 1.1em; text-align: center; font-weight: 700; color: var(--text-leise); }
 .bo-chip { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; font-weight: 400; text-align: left; }
 .bo-chip.bo-staerke { background: color-mix(in srgb, var(--karte-salbei) 40%, var(--surface)); }
@@ -1554,11 +1557,11 @@ html.zieht, html.zieht * { cursor: grabbing !important; user-select: none; -webk
   html.druck-aktiv #druckbereich.fb-druck .fb-seite:last-child { break-after: auto; page-break-after: auto; }
 }
 .bo-zeichen { line-height: 1; }
-.bo-zeichen.bo-entwicklung { font-size: 0.9em; transform: translateY(-0.08em); }
+.bo-zeichen.bo-entwicklung { font-size: 1em; transform: none; }
 .bo-chip { height: auto; padding-top: 6px; padding-bottom: 6px; line-height: 1.25; }
 .bo-tabelle .bo-kopf { hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; }
 .bo-zahl { align-items: baseline; }
-.bo-zeichen.bo-entwicklung { font-size: 0.85em; transform: none; }
+.bo-zeichen.bo-entwicklung { font-size: 1em; transform: none; }
 
 /* ===================== Korrekturtracker (Auftrag 7) ===================== */
 .kt-balken { display: block; height: 6px; border-radius: 3px; background: var(--hauch-stark); overflow: hidden; margin: var(--a2) 0; }
@@ -1988,7 +1991,7 @@ button.ablage.tw-zwischenablage { font: inherit; cursor: pointer; width: 100%; }
   .sb-stempel-trenner { width: 1px; height: auto; margin: 6px 2px; }
   .sb-stempelleiste { gap: 2px; padding: 3px; }
 }
-/* ＋/△-Stempel mit gewählter Bemerkung: über die ganze Breite der Leiste, Text klein */
+/* Stempel mit gewählter Bemerkung: über die ganze Breite der Leiste, Text klein */
 .sb-stempel-bem.aktiv:has(.sb-stempel-bem-text) { grid-column: 1 / -1; flex-direction: column; gap: 1px; }
 .sb-stempel-bem-text { font-size: 10px; line-height: 1.15; text-align: center; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; max-width: 96px; }
 @media (orientation: portrait) {
@@ -2746,3 +2749,52 @@ html.sb-fenster-offen { overflow: hidden; }
 .tpu-tabelle { width: 100%; border-collapse: collapse; font-size: 14px; }
 .tpu-tabelle th, .tpu-tabelle td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--kante); vertical-align: middle; }
 .tpu-tabelle th { font-size: 12px; color: var(--text-leise); }
+
+/* ---------- Bemerkungen: „−“ rosa, „+“ grün (Nachtrag 09.12.) ---------- */
+.bo-zeichen.bo-entwicklung, .bw-zeichen.bo-entwicklung, .sb-stempel-bemerkung.bo-entwicklung { color: var(--bem-minus-text); }
+.bo-zeichen.bo-staerke, .bw-zeichen.bo-staerke, .sb-stempel-bemerkung.bo-staerke { color: var(--bem-plus-text); }
+.bo-zeichen { font-weight: 800; }
+.bo-chip.bo-entwicklung { background: var(--bem-minus-flaeche); color: var(--bem-minus-text); }
+.bo-chip.bo-staerke { background: var(--bem-plus-flaeche); color: var(--bem-plus-text); }
+.bw-spalte .bw-zeile { border: none; border-radius: 8px; margin-bottom: 4px; }
+.bw-zeile.bem-entwicklung, .chip.bem-entwicklung { background: var(--bem-minus-flaeche); color: var(--bem-minus-text); border-color: transparent; }
+.bw-zeile.bem-staerke, .chip.bem-staerke { background: var(--bem-plus-flaeche); color: var(--bem-plus-text); border-color: transparent; }
+.bw-zeile.bem-entwicklung:hover { background: color-mix(in srgb, var(--bem-minus-flaeche) 80%, var(--bem-minus-text)); }
+.bw-zeile.bem-staerke:hover { background: color-mix(in srgb, var(--bem-plus-flaeche) 85%, var(--bem-plus-text)); }
+.sb-bem-feld.bem-entwicklung .sb-stempel-bem { background: var(--bem-minus-flaeche); }
+.sb-bem-feld.bem-entwicklung .sb-bem-text { color: var(--bem-minus-text); }
+.sb-bem-feld.bem-staerke .sb-stempel-bem { background: var(--bem-plus-flaeche); }
+.sb-bem-feld.bem-staerke .sb-bem-text { color: var(--bem-plus-text); }
+.fb-zeichen { font-weight: 800; }
+
+/* ---------- E-Mail-Verteiler (Nachtrag 09.12.) ---------- */
+.vt-kopf { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 12px; }
+.vt-alle { display: inline-flex; gap: 12px; }
+.vt-bereich { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 0.8fr); gap: 16px; align-items: start; }
+@media (orientation: portrait), (max-width: 820px) { .vt-bereich { grid-template-columns: 1fr; } }
+.vt-liste { list-style: none; margin: 0; padding: 0; border: 1px solid var(--kante); border-radius: var(--radius); background: var(--karte); }
+.vt-liste li + li { border-top: 1px dashed var(--kante); }
+.vt-zeile { display: flex; align-items: flex-start; gap: 10px; width: 100%; min-height: 52px; padding: 8px 12px; border: none; background: none; text-align: left; font: inherit; color: var(--text); cursor: pointer; }
+.vt-kreis { flex: none; width: 22px; height: 22px; margin-top: 1px; border-radius: 50%; border: 1.5px solid var(--kante-stark); display: inline-flex; align-items: center; justify-content: center; }
+.vt-zeile.an .vt-kreis { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+.vt-kreis .symbol { width: 14px; height: 14px; }
+.vt-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.vt-adressen { font-size: 13px; color: var(--text-leise); overflow-wrap: anywhere; }
+.vt-adressen.leer { color: var(--text-sehr-leise); font-style: italic; }
+.vt-pruefen { font-size: 12px; color: var(--bem-minus-text); }
+.vt-ergebnis { position: sticky; top: var(--a3); display: flex; flex-direction: column; gap: 8px; }
+.vt-stand { margin: 0; font-weight: 600; font-size: 14px; }
+.vt-text-feld { width: 100%; min-height: 120px; padding: 8px 10px; border: 1px solid var(--kante); border-radius: 8px; font: inherit; font-size: 14px; background: var(--surface); color: var(--text); resize: vertical; user-select: text; -webkit-user-select: text; }
+.vt-kopieren:disabled { opacity: 0.45; cursor: default; }
+/* Kursmaske: einblendbare Spalte „Schülermail“ */
+.km-mit-smail .km-tabelle { --km-spalten: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1.4fr) minmax(0, 1.3fr) 148px 40px; }
+.km-mit-smail.km-mit-niveau .km-tabelle { --km-spalten: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1.4fr) minmax(0, 1.3fr) 148px 112px 40px; }
+.km-smail-schalter { margin-top: 6px; }
+@media (orientation: portrait), (max-width: 760px) {
+  .km-mit-smail .km-zeile { grid-template-areas: "vor nach mehr" "mail mail mail" "smail smail smail" "g n n"; }
+  .km-z-smail { grid-area: smail; }
+}
+/* Zeichen + / − immer in der Textschrift (die Handschrift-Schriften setzen das Minus zu tief) */
+.bo-zeichen, .bw-zeichen, .fb-zeichen, .sb-stempel-bemerkung { font-family: var(--schrift-text); }
+/* „bo-entwicklung“ ist auch eine Abschnittsklasse (mit Abstand oben) – nicht für Zeichen und Chips */
+.bw-zeichen.bo-entwicklung, .bo-zeichen.bo-entwicklung, .sb-stempel-bemerkung.bo-entwicklung, .bo-chip.bo-entwicklung { margin-top: 0; }

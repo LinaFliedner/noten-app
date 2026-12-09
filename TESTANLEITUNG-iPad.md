@@ -452,6 +452,19 @@ Beispieldateien (erfunden) liegen im Projekt unter `testdaten/`. Zum Testen auf 
 - [ ] 307. TPU-Eintrag und „stört den Unterricht“ in derselben Stunde → im Feedbackbogen zählt die Bemerkung nicht mit. Einstellungen → „Bemerkungen, die zu TPU gehören“.
 - [ ] 308. Teacher-Workspace-Export (Aufgaben) enthält keine TPU-Angaben; Startseite, Listen und Auslosen zeigen nichts davon.
 
+## AT. Bemerkungen mit „−“ und Farben · E-Mail-Verteiler (Version 0.26.0)
+
+- [ ] 309. Bemerkungen-Pop-up: links rosa Zeilen mit „−“, rechts grüne mit „+“; Chips „nur − / nur + (ohne Text)“ in denselben Farben; gewählte Bemerkung in der Werkzeugleiste rosa bzw. grün.
+- [ ] 310. Nirgends mehr ein Dreieck: Schülerseite, Beobachtungen, Feedback-Editor und PDF, Sitzplan-Historie.
+- [ ] 311. Werkzeuge → „E-Mail-Verteiler“: Kurs wählen → alle ausgewählt, Adressen erscheinen. „Keinen“ → leer, Kopieren ausgegraut. „Alle“ → wieder alle.
+- [ ] 312. Eine Testperson abwählen → Adressen und Zahlen ändern sich sofort.
+- [ ] 313. „Schüler“ → Schülermails; Person ohne Schülermail → „Keine Adresse hinterlegt“.
+- [ ] 314. Geschwister mit derselben Elternadresse (andere Groß-/Kleinschreibung) → nur einmal im Textfeld. Feld mit „a@example.org; b@example.org“ → zwei Adressen. Adresse ohne „@“ → „Adresse prüfen“.
+- [ ] 315. Schülerseite → Kontakt → „nicht in Verteiler aufnehmen“ → Adresse erscheint nie; sind alle Kontakte ausgeschlossen, zählt die Person als „ohne Adresse“.
+- [ ] 316. „Adressen kopieren“ → „Kopiert ✓“ → in Mail-App ins BCC-Feld einfügen: genau der Text aus dem Feld.
+- [ ] 317. Kursseite und Klassenleitung → „E-Mail-Verteiler“: Kurs bzw. Klasse ist schon gewählt. Erneut öffnen → wieder alle ausgewählt.
+- [ ] 318. Kursmaske → „Spalte „Schülermail“ zeigen“ → eintragen, speichern → im Verteiler unter „Schüler“.
+
 ## Nach dem Test
 
 Wenn du die Test-Einrichtung löschen und mit echten Daten neu beginnen willst: App-Symbol lange drücken → „App entfernen“. Dabei werden alle Daten **dieser** App gelöscht. Den Passkey „Noten-App“ kannst du unter Einstellungen → Passwörter löschen.

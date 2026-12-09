@@ -1,6 +1,6 @@
 // Pop-up „Bemerkungen“ für die Werkzeugleiste der Schnellbewertung (Nachtrag 09.12.).
-// Oben: „nur △ (ohne Text)“ · „nur + (ohne Text)“ und ein Suchfeld. Darunter die Kategorien zum Aufklappen
-// („Häufig genutzt“ zuerst); in jeder Kategorie links △ Entwicklungsbereiche, rechts + Stärken.
+// Oben: „nur − (ohne Text)“ · „nur + (ohne Text)“ und ein Suchfeld. Darunter die Kategorien zum Aufklappen
+// („Häufig genutzt“ zuerst); in jeder Kategorie links − Entwicklungsbereiche, rechts + Stärken.
 // Ein Tipp wählt die Bemerkung und schließt das Pop-up – danach werden die Personen angetippt.
 // Bearbeitet wird die Liste weiterhin in den Einstellungen (Auftrag 6). Nichts wird hier gespeichert.
 import { h, ersetze, anhaengen } from "../kern/dom.js";
@@ -23,12 +23,12 @@ export function bemerkungenWahl({ waehlen }) {
   };
   const such = h("input", { type: "search", class: "bw-suche", placeholder: "Bemerkung suchen …", "aria-label": "Bemerkung suchen", autocomplete: "off", "data-kein-entwurf": "" });
   const liste = h("div", { class: "bw-liste" });
-  const fest = (id, text) => {
+  const fest = (id, text, art) => {
     const e = bo.eintrag(z, id);
-    return e && bo.auswaehlbar(z, e) ? h("button", { type: "button", class: "chip bw-fest", onclick: () => nehmen(e, null) }, text) : null;
+    return e && bo.auswaehlbar(z, e) ? h("button", { type: "button", class: `chip bw-fest bem-${art}`, onclick: () => nehmen(e, null) }, text) : null;
   };
 
-  const zeile = (e, kat) => h("button", { type: "button", class: "bw-zeile", onclick: () => nehmen(e, kat) }, e.text);
+  const zeile = (e, kat) => h("button", { type: "button", class: `bw-zeile bem-${e.art}`, onclick: () => nehmen(e, kat) }, e.text);
   const spalten = (eintraege, kat) => {
     const neg = eintraege.filter((e) => e.art === "entwicklung");
     const pos = eintraege.filter((e) => e.art === "staerke");
@@ -63,7 +63,7 @@ export function bemerkungenWahl({ waehlen }) {
   such.addEventListener("input", zeichne);
   anhaengen(
     popup.koerper,
-    h("div", { class: "bw-oben" }, h("div", { class: "chips chips-klein" }, fest(bo.BEMERKUNG_NEGATIV, "nur △ (ohne Text)"), fest(bo.BEMERKUNG_POSITIV, "nur + (ohne Text)")), such),
+    h("div", { class: "bw-oben" }, h("div", { class: "chips chips-klein" }, fest(bo.BEMERKUNG_NEGATIV, "nur − (ohne Text)", "entwicklung"), fest(bo.BEMERKUNG_POSITIV, "nur + (ohne Text)", "staerke")), such),
     liste
   );
   zeichne();

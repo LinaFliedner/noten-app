@@ -74,7 +74,7 @@ export function zeigeSitzhistorie(ziel, { param, neuZeichnen }) {
       "section",
       { class: "karte" },
       ueberschrift("Vertraulich", "Wer saß direkt nebeneinander?", "h2"),
-      h("p", { class: "klein leise" }, "Antippen zum Bewerten: ＋ hat gut geklappt · ○ neutral · △ hat nicht gut geklappt. Die Bewertung gilt für das Paar, nicht für eine einzelne Version."),
+      h("p", { class: "klein leise" }, "Antippen zum Bewerten: + hat gut geklappt · ○ neutral · − hat nicht gut geklappt. Die Bewertung gilt für das Paar, nicht für eine einzelne Version."),
       paare.length
         ? h(
             "ul",
@@ -113,7 +113,7 @@ function versionAnsehen(kurs, v, lesen) {
     );
 }
 
-/** Paar bewerten (＋ / neutral / △ mit Notiz). Bei „nicht gut“: Angebot, eine Regel anzulegen. */
+/** Paar bewerten (+ / neutral / − mit Notiz). Bei „nicht gut“: Angebot, eine Regel anzulegen. */
 export function bewertenPopup(kurs, paar, danach = () => {}) {
   const z = tresor.daten();
   const namen = kurzNamen(z, [paar.a, paar.b]);

@@ -92,7 +92,7 @@ export const zeitraumText = (von, bis) => `${m.tagMonat(von)}–${m.tagMonat(bis
 
 // ---------- Paarbewertungen (gelten für das Paar, nicht für eine Version) ----------
 //   z.sitzpaare = { "<a>|<b>": { verlauf: [{ datum, bewertung: "gut" | "neutral" | "schlecht", notiz }] } }
-export const BEWERTUNGEN = { gut: { zeichen: "＋", text: "hat gut geklappt" }, neutral: { zeichen: "○", text: "neutral" }, schlecht: { zeichen: "△", text: "hat nicht gut geklappt" } };
+export const BEWERTUNGEN = { gut: { zeichen: "+", text: "hat gut geklappt" }, neutral: { zeichen: "○", text: "neutral" }, schlecht: { zeichen: "−", text: "hat nicht gut geklappt" } };
 
 export function bewertungVon(z, a, b) {
   const e = (z.sitzpaare || {})[paarSchluessel(a, b)];

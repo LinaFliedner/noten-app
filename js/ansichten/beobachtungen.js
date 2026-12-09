@@ -41,7 +41,7 @@ function einstieg(ziel) {
     h(
       "p",
       { class: "leise" },
-      "Beobachtungen zu Arbeits- und Sozialverhalten für Gespräche und Feedbackbögen. Sie sind keine Leistung und fließen nie in Noten ein. Erfasst wird in der Schnellbewertung über „Beobachtung ＋“."
+      "Beobachtungen zu Arbeits- und Sozialverhalten für Gespräche und Feedbackbögen. Sie sind keine Leistung und fließen nie in Noten ein. Erfasst wird in der Schnellbewertung über „Bemerkungen“."
     ),
     kurse.length
       ? h(
@@ -156,7 +156,7 @@ function kursUebersicht(ziel, kursId, { eingebettet = false } = {}) {
   zeichne();
 }
 
-/** „＋ 2 · △ 1“ (nur vorkommende Teile). */
+/** „+ 2 · − 1“ (nur vorkommende Teile). */
 export function zaehlText(c) {
   const teile = [];
   if (c.staerke) teile.push(h("span", { class: "bo-zahl" }, artZeichen("staerke"), ` ${c.staerke}`));
@@ -253,7 +253,7 @@ function bibliothekSeite(ziel, neuZeichnen) {
     ziel,
     h("div", { class: "aktionen" }, textlink("Beobachtungen", () => (location.hash = "#/beobachtungen"), { symbolName: "zurueck", pfeil: false, klasse: "textlink-leise" }), textlink("Einstellungen", () => (location.hash = "#/einstellungen"), { pfeil: false, klasse: "textlink-leise" })),
     ueberschrift("Beobachtungen", "Bibliothek"),
-    h("p", { class: "leise" }, "Deine Kurzbeobachtungen für alle Kurse und Schuljahre. ＋ = Stärke, △ = Entwicklungsbereich. Umbenennen wirkt auch auf frühere Beobachtungen. Verwendete Einträge lassen sich nur ausblenden – frühere Beobachtungen bleiben erhalten.")
+    h("p", { class: "leise" }, "Deine Kurzbeobachtungen für alle Kurse und Schuljahre. + = Stärke, − = Entwicklungsbereich. Umbenennen wirkt auch auf frühere Beobachtungen. Verwendete Einträge lassen sich nur ausblenden – frühere Beobachtungen bleiben erhalten.")
   );
   const kats = bo.kategorien(z, { alle: true });
   for (const [i, k] of kats.entries()) ziel.append(kategorieKarte(z, k, i, kats, neu));

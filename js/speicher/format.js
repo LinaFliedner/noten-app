@@ -24,7 +24,7 @@
 //        einstellungen.tpu { kuerzelImmer, gespraechAnzahl, saetze, zugeordnet[] } (siehe speicher/tpu.js)
 //                      (Gewichtungen und Bewertungskategorien kommen in Auftrag 5 als weitere Felder dazu)
 // personen[]         { id, vorname, nachname, geburtsdatum, geschlecht, klassen: { <Schuljahr-id>: "8A" },
-//                      telefon, kontakte[] { id, name, beziehung, telefon, email },
+//                      telefon, kontakte[] { id, name, beziehung, telefon, email, nichtVerteiler (ab 24) }, schuelermail (ab 24),
 //                      foerderbedarf, foerderschwerpunkte[], schulbegleitung, schulbegleitungName,
 //                      daz, ticket, notiz }
 // zugehoerigkeiten[] { id, kurs, person, belegung, seit, bis }
@@ -183,7 +183,7 @@ function ausAbhaklisteAlt(alt) {
 /** Bereich „EVA / OLZ / Hausaufgaben“ der sonstigen Mitarbeit (Auftrag 14). */
 export const EVA_BEREICH = (prozent = 0) => ({ id: "eva", name: "EVA / OLZ / Hausaufgaben", prozent, art: "eva", ausgeblendet: false });
 
-export const FORMAT_VERSION = 23;
+export const FORMAT_VERSION = 24;
 export const STANDARD_SMILEY_PUNKTE = { "1": 14, "2": 11, "3": 8, "4": 5, "5": 2 };
 
 export class FormatFehler extends Error {
@@ -345,7 +345,7 @@ const UMWANDLUNGEN = {
   10: (z) => ({ ...z, formatVersion: 11, klassen: z.klassen || [], gespraeche: z.gespraeche || [] }),
   // Version 11 → 12: leerer Bereich für Teacher Workspace; alle Daten bleiben unverändert.
   11: (z) => ({ ...z, formatVersion: 12, tw: z.tw || leererBereich() }),
-  // Version 12 → 13: zwei feste Bemerkungen (＋ / △) für die Stempelleiste in der Kategorie „Allgemein“.
+  // Version 12 → 13: zwei feste Bemerkungen (+ / −) für die Stempelleiste in der Kategorie „Allgemein“.
   // Alle anderen Kurzbeobachtungen, Beobachtungen und Daten bleiben unverändert.
   12: (z) => ({ ...z, formatVersion: 13, beobachtungsBibliothek: allgemeinErgaenzen(z.beobachtungsBibliothek || startBibliothek()) }),
   // Version 13 → 14: Bullet-Journal-Ansichten. Leere Abhaklisten, Vorlagen, Merk-Zustand für Auge und Aufklappen.
@@ -415,6 +415,13 @@ const UMWANDLUNGEN = {
     const alt = (z.einstellungen || {}).tpu || {};
     return { ...z, formatVersion: 23, einstellungen: { ...(z.einstellungen || {}), tpu: { kuerzelImmer: false, gespraechAnzahl: false, ...alt, zugeordnet: Array.isArray(alt.zugeordnet) ? alt.zugeordnet : eintraege.map((e) => e.id) } } };
   },
+  // Version 23 → 24 (Nachtrag E-Mail-Verteiler): personen[].schuelermail (optional, z. B. Schuladresse) und
+  // personen[].kontakte[].nichtVerteiler (Elternkontakt nie in den Verteiler). Nichts Vorhandenes ändert sich.
+  23: (z) => ({
+    ...z,
+    formatVersion: 24,
+    personen: (z.personen || []).map((p) => ({ ...p, schuelermail: p.schuelermail || "", kontakte: (p.kontakte || []).map((c) => ({ ...c, nichtVerteiler: !!c.nichtVerteiler })) })),
+  }),
 };
 
 /** Standard-Notenvorlage eines Kurses (Abschnitt 2 von Auftrag 5). */

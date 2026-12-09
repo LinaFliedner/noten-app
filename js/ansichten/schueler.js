@@ -452,6 +452,7 @@ function schuelerSeite(ziel, id, sj, { nurStammdaten = false } = {}) {
     ersetze(
       kontaktInhalt,
       feld("Telefon der Schülerin / des Schülers", textFeld(aktuell.telefon, (x, v) => (x.telefon = v), { typ: "tel", inputmode: "tel" })),
+      feld("Schülermail (z. B. Schuladresse)", textFeld(aktuell.schuelermail || "", (x, v) => (x.schuelermail = v), { typ: "email", inputmode: "email", autocapitalize: "off" })),
       h("span", { class: "feld-name" }, "Erziehungsberechtigte"),
       aktuell.kontakte.length
         ? aktuell.kontakte.map((k) =>
@@ -469,6 +470,14 @@ function schuelerSeite(ziel, id, sj, { nurStammdaten = false } = {}) {
                 { class: "formular-zeile" },
                 feld("Telefon", textFeld(k.telefon, (x, v) => kontaktSetzen(x, k.id, "telefon", v), { typ: "tel", inputmode: "tel" })),
                 feld("E-Mail", textFeld(k.email, (x, v) => kontaktSetzen(x, k.id, "email", v), { typ: "email", inputmode: "email", autocapitalize: "off" }))
+              ),
+              // E-Mail-Verteiler: z. B. nicht sorgeberechtigter Elternteil – erscheint nie in einem Verteiler
+              h(
+                "label",
+                { class: "haken-zeile klein" },
+                h("input", { type: "checkbox", checked: !!k.nichtVerteiler, disabled: lesen, onchange: async (ev) => { await speichere((x) => kontaktSetzen(x, k.id, "nichtVerteiler", ev.target.checked)); } }),
+                h("span", { class: "haken-kasten" }, symbol("haken")),
+                h("span", {}, "nicht in Verteiler aufnehmen")
               ),
               lesen
                 ? null
@@ -489,7 +498,7 @@ function schuelerSeite(ziel, id, sj, { nurStammdaten = false } = {}) {
             "div",
             { class: "aktionen" },
             textlink("Kontakt hinzufügen", async () => {
-              await speichere((x) => x.kontakte.push({ id: m.neueId(), name: "", beziehung: "", telefon: "", email: "" }));
+              await speichere((x) => x.kontakte.push({ id: m.neueId(), name: "", beziehung: "", telefon: "", email: "", nichtVerteiler: false }));
               zeichneKontakte();
             }, { symbolName: "hinzufuegen", pfeil: false })
           )

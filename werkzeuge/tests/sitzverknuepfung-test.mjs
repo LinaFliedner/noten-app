@@ -80,7 +80,7 @@ const rang = sp.sitzReihenfolge(sp.sitzplanFuer("k", { raum: "b204", datum: "202
 gleich("Reihenfolge nach Sitzplan", [...rang.keys()], ["pB", "pA"]);
 
 // 8. Bestehende Daten: Format unverändert
-gleich("Datenformat aktuell (23 seit TPU)", f.FORMAT_VERSION, 23);
+gleich("Datenformat mindestens 23 (seit TPU)", f.FORMAT_VERSION >= 23, true);
 
 console.log(fehler ? `\n${fehler} Test(s) fehlgeschlagen.` : "\nAlle Tests bestanden.");
 process.exit(fehler ? 1 : 0);

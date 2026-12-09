@@ -349,6 +349,7 @@ function kursSeite(ziel, id, neuZeichnen, reiter = "schueler", modus = "") {
           lesen ? null : textlink("Liste bearbeiten", () => (location.hash = `#/kurse/${k.id}/schueler/liste`), { pfeil: false, klasse: "textlink-leise", symbolName: "bearbeiten" }),
           lesen ? null : textlink("Import", () => schuelerAnlegenPopup({ modus: "liste", kursId: k.id, danach: neuZeichnenAnOrt }), { pfeil: false, klasse: "textlink-leise", symbolName: "datei" }),
           textlink("Feedbackbögen für alle", () => (location.hash = `#/feedback/kurs/${k.id}`), { pfeil: false, klasse: "textlink-leise" }),
+          textlink("E-Mail-Verteiler", () => (location.hash = `#/verteiler/kurs/${k.id}`), { symbolName: "mail", pfeil: false, klasse: "textlink-leise" }),
           lesen ? null : textlink("Angaben schnell setzen", () => (location.hash = `#/kurse/${k.id}/schueler/angaben`), { pfeil: false, klasse: "textlink-leise" }),
           textlink("Beobachtungen im Kurs", () => (location.hash = `#/kurse/${k.id}/beobachtungen`), { klasse: "textlink-leise" })
         )

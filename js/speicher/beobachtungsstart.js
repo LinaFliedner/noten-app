@@ -18,7 +18,7 @@ const START = [
   ["Persönliche Entwicklung", ["traut sich mehr zu", "hat sich deutlich verbessert", "nimmt Feedback an"], ["wirkt unsicher", "reagiert ablehnend auf Kritik"]],
 ];
 
-// Zwei feste Einträge für die Stempelleiste: „Bemerkung positiv“ (＋) und „Bemerkung negativ“ (△).
+// Zwei feste Einträge für die Stempelleiste: „Bemerkung positiv“ (+) und „Bemerkung negativ“ (−).
 // Feste Kennungen, damit die Stempel sie immer finden. Umbenennen und Ausblenden geht, Löschen nicht.
 export const ALLGEMEIN = "allgemein";
 export const BEMERKUNG_POSITIV = "bemerkung-positiv";

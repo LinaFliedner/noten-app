@@ -331,7 +331,7 @@ export async function zeigeSchnellbewertung(ziel, optionen = {}) {
         });
       return h(
         "div",
-        { class: "sb-bem-feld" + (aktivHier ? " aktiv" : "") },
+        { class: "sb-bem-feld" + (aktivHier ? " aktiv" : "") + (aktivHier && eintr ? ` bem-${eintr.art}` : "") },
         h(
           "button",
           {
