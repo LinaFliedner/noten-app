@@ -2972,3 +2972,38 @@ select.belegung.merk-lk1, select.belegung.merk-lk2, select.belegung.merk-gks, se
 .spb-vorschau canvas { display: block; width: 100%; height: auto; }
 .spb-optionen { display: grid; gap: var(--a2); }
 .spb-zeile { display: grid; grid-template-columns: 80px minmax(0, 1fr); align-items: center; gap: var(--a2); }
+/* ---------- Abgabestatus, Arbeiten ohne Namen (Nachtrag 11.12.) ---------- */
+.stern-haken { position: absolute; right: -2px; bottom: 0; width: 17px; height: 17px; border-radius: 50%; background: var(--surface); border: 1px solid var(--kf-rand); display: flex; align-items: center; justify-content: center; color: var(--kf-dunkel); }
+.stern-haken .symbol { width: 11px; height: 11px; }
+.stern-fehlt .stern-bild path { stroke: var(--note-grau); stroke-dasharray: 3 2.5; fill: none; }
+.stern-fehlt .np-name { color: var(--note-grau); }
+.stern-ohne .stern-bild path { stroke-dasharray: 4 3; }
+.stern-ohne .np-name { font-style: italic; }
+.stern-modus:not(:disabled) { outline: 1px dashed color-mix(in srgb, var(--kf-rand) 60%, transparent); outline-offset: -2px; }
+.stk-modus { display: flex; flex-wrap: wrap; align-items: center; gap: var(--a2) var(--a3); padding: var(--a2) var(--a3); margin: 0 0 var(--a3); border-radius: var(--radius); background: color-mix(in srgb, var(--kf-kraeftig) 22%, var(--surface)); }
+.stk-modus-text { font-weight: 600; color: var(--kf-dunkel); margin-right: auto; }
+.stk-hinweise { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 0 0 var(--a3); text-align: center; }
+.stk-hinweis { font-size: 13px; color: var(--kf-dunkel); }
+.stk-hinweis-warm { font-weight: 600; }
+.stk-aktionen { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--a3); padding: 4px 6px 0; font-size: 13px; }
+.stv-mit-aktion { display: flex; flex-direction: column; gap: 4px; }
+.stv-mit-aktion > .stk-karte { flex: 1; }
+.stv-anwesenheit { align-self: center; font-size: 13px; }
+.zo-gruppe { font-size: 14px; margin: var(--a3) 0 var(--a2); }
+.zo-nur { font-size: 15px; margin: 0 0 var(--a2); }
+.zo-blass { opacity: 0.6; }
+.zo-nicht { margin-top: var(--a3); }
+.zo-nicht summary { cursor: pointer; color: var(--muted); min-height: 32px; line-height: 32px; }
+.zo-verlauf { display: grid; gap: var(--a2); padding-left: 18px; }
+.zo-verlauf li { display: flex; flex-wrap: wrap; gap: 4px var(--a2); align-items: baseline; }
+/* Quartale (Nachtrag 11.12.) */
+.nt-klapp { border: none; background: none; font: inherit; font-weight: inherit; color: inherit; cursor: pointer; padding: 2px 4px; min-height: 32px; }
+.nt-quartal, .nt-quartal-zelle { background: color-mix(in srgb, var(--kf-sehr-hell, var(--glas)) 60%, transparent); }
+.nt-quartal-zelle { text-align: center; }
+.nt-quartale .nt-detail-kopf span { font-weight: 600; }
+.qz-zeile { margin-top: 2px; }
+.qz-zeile summary { cursor: pointer; font-size: 12px; color: var(--muted); min-height: 28px; line-height: 28px; }
+.nt-quartal-zelle { min-width: 92px; white-space: nowrap; padding: 0 6px; }
+.nt-quartal-zelle .vl-zelle { white-space: nowrap; }
+.ng-quartale { display: block; font-size: 13px; color: var(--muted); margin: 2px 0 var(--a2); }
+.ng-quartale-wort { font-weight: 600; }

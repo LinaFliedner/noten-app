@@ -1,5 +1,6 @@
 // Schülerverwaltung: Übersicht (#/schueler) und Schülerseite (#/schueler/<id>).
 // Jede Person gibt es nur einmal. Sensible Angaben und Kontakte sind zugeklappt und erscheinen nie in Listen.
+import * as qu from "../funktionen/quartale.js";
 import { h, ersetze, ueberschrift, knopfHaupt, textlink, hinweis, feld, eingabe, schalter, chipAuswahl, verzoegert, anhaengen } from "../kern/dom.js";
 import { symbol } from "../kern/symbole.js";
 import { meldung, aktionsMenue } from "../kern/popup.js";
@@ -65,7 +66,9 @@ function notenKarte(z, p, sj) {
                 h("strong", {}, r.gesamt.wert === null || r.gesamt.wert === undefined ? "–" : noten.wertText(e.sekII, r.gesamt.wert, e.halbe)),
                 r.gesamt.vorlaeufig ? h("small", { class: "leise" }, " vorläufig") : null,
                 r.zeugnis !== null ? h("small", {}, ` · Zeugnis ${r.zeugnis}`) : null
-              )
+              ),
+              // Nachtrag 11.12.: aufklappbare Zeile „Quartale: Q1 … · Q2 …“ unter der Halbjahresnote
+              qu.quartaleZeile(z, k.id, zr, p.id)
             );
           })
         )

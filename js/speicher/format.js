@@ -130,6 +130,10 @@
 // kurse[].farbe, klassen[].farbe   Token "course-01" … "course-23" (Farbwerte nur in der Stil-Datei)
 // leistungen[].eintraege[pid].benotet   Zeitpunkt der ersten Note/NB/nachschreiben (Reihenfolge der Sterne)
 // leistungen[].korrektur.belohnung      freier Text der Sternen-Karte
+// leistungen[].korrektur.anwesenheit    { <Person-id>: "m" (mitgeschrieben) | "f" (fehlt – nur ohne Unterrichtsstunde am Tag) }  (Format 28)
+// leistungen[].korrektur.eingesammelt   Anzahl eingesammelter Arbeiten oder null
+// leistungen[].korrektur.ohneNamen      [{ id, nr, merkmal, eintrag: { note, korrektur } }]  Arbeiten ohne Namen (zählen nicht)
+// leistungen[].korrektur.verlauf        [{ id, art: "zugeordnet", person, zeit, arbeit, vorher, zurueck? }]  nur in der Korrektur sichtbar
 // einstellungen.farbUmstellung          einmalige Liste der umgestellten Farben (wird nach dem Anzeigen entfernt)
 //
 // Ab Version 16 (Kursseite neu, Listen, Auslosen):
@@ -183,7 +187,7 @@ function ausAbhaklisteAlt(alt) {
 /** Bereich „EVA / OLZ / Hausaufgaben“ der sonstigen Mitarbeit (Auftrag 14). */
 export const EVA_BEREICH = (prozent = 0) => ({ id: "eva", name: "EVA / OLZ / Hausaufgaben", prozent, art: "eva", ausgeblendet: false });
 
-export const FORMAT_VERSION = 27;
+export const FORMAT_VERSION = 28;
 export const STANDARD_SMILEY_PUNKTE = { "1": 14, "2": 11, "3": 8, "4": 5, "5": 2 };
 
 export class FormatFehler extends Error {
@@ -450,6 +454,15 @@ const UMWANDLUNGEN = {
   // Version 26 → 27 (Nachtrag zweite Klasse): klassen[].rolle („leitung“ | „co“) und klassen[].archiviert.
   // Vorhandene Klassen: Rolle Klassenleitung, nicht archiviert – sonst unverändert.
   26: (z) => ({ ...z, formatVersion: 27, klassen: (z.klassen || []).map((k) => ({ ...k, rolle: k.rolle === "co" ? "co" : "leitung", archiviert: !!k.archiviert })) }),
+  // Version 27 → 28 (Nachtrag 11.12.): Korrekturen bekommen anwesenheit {}, ohneNamen [], verlauf [], eingesammelt null.
+  // Rein ergänzend – vorhandene Noten, Punkte und Angaben bleiben unverändert.
+  27: (z) => ({
+    ...z,
+    formatVersion: 28,
+    leistungen: (z.leistungen || []).map((l) =>
+      l.korrektur ? { ...l, korrektur: { anwesenheit: {}, ohneNamen: [], verlauf: [], eingesammelt: null, ...l.korrektur } } : l
+    ),
+  }),
 };
 
 /** Leistungstypen (Startausstattung). bereich: "schriftlich" | "somi"; stufe: "I" | "II". */

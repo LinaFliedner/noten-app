@@ -44,6 +44,9 @@ export function notenAuswahl(sekII, wert, beiWahl, { gesperrt = false, ganze = f
       ? h(
           "div",
           { class: "noten-extras" },
+          // Nachtrag 11.12.: Abgabestatus statt Note (Korrektur)
+          extras.mitgeschrieben ? h("button", { type: "button", class: "chip chip-klein" + (extras.status === "mitgeschrieben" ? " gewaehlt" : ""), "aria-pressed": String(extras.status === "mitgeschrieben"), onclick: extras.mitgeschrieben }, "mitgeschrieben") : null,
+          extras.fehlt ? h("button", { type: "button", class: "chip chip-klein" + (extras.status === "fehlt" ? " gewaehlt" : ""), "aria-pressed": String(extras.status === "fehlt"), onclick: extras.fehlt }, "fehlt") : null,
           extras.nachschreiben ? textlink("nachschreiben", extras.nachschreiben, { pfeil: false, klasse: "textlink-leise" }) : null,
           extras.nb ? textlink("NB", extras.nb, { pfeil: false, klasse: "textlink-leise" }) : null,
           extras.entfernen && wert !== null && wert !== undefined && wert !== "" ? textlink("Note entfernen", extras.entfernen, { pfeil: false, klasse: "textlink-warnung" }) : null

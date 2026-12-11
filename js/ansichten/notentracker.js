@@ -3,6 +3,7 @@
 // Liest NUR: Noten aus der zentralen Berechnung (noten.berechneKurs), Smileys aus der Schnellbewertung.
 // Eingaben nutzen die bestehenden Pop-ups (Pop-up am Platz, Noteneingabe, Detailberechnung, Leistung bearbeiten).
 // ===================================================================
+import * as qu from "../funktionen/quartale.js";
 import * as nm from "../funktionen/notenmarke.js";
 import * as mk from "../funktionen/merkmale.js";
 import * as lt from "../speicher/leistungstypen.js";
@@ -163,7 +164,20 @@ export function notenTracker(e, lesen, zeichne, pop, { sortierung = "alpha", sic
     });
 
   // ---------- Ø (Gesamtnote als Ring) ----------
-  gruppen.push({ id: "gesamt", titel: "Ø", spalten: [{ id: "gesamt", unten: "Ø", titel: "Aktueller Stand der Gesamtnote", art: "gesamt", beiZelle: (zl, s, anker) => pop.detailPopup(e, m.person(z, zl.id), "gesamt", zeichne, lesen) }] });
+  // Nachtrag 11.12.: Halbjahr → Ø-Gruppe aufklappbar, links daneben die beiden Quartale (Zustand wie in der Notentabelle)
+  const hjQuartale = qu.quartaleVon(e.zeitraum);
+  const qOffen = !!hjQuartale && qu.quartaleOffen();
+  const quartalsSpalten = qOffen
+    ? qu.quartalsErgebnisse(z, k.id, e.zeitraum).map((x) => ({ id: `q:${x.q}`, unten: x.name, titel: `Quartalsnote ${x.name}`, art: "quartal", quartal: x, beiZelle: (zl, s, anker) => pop.detailPopup(x.e, m.person(z, zl.id), "gesamt", zeichne, lesen) }))
+    : [];
+  gruppen.push({
+    id: "gesamt",
+    titel: hjQuartale ? (qOffen ? "Quartale · Ø" : "Ø") : "Ø",
+    klappbar: !!hjQuartale,
+    offen: qOffen,
+    beiKlappen: async () => (await qu.quartaleUmschalten(), zeichne()),
+    spalten: [...quartalsSpalten, { id: "gesamt", unten: "Ø", titel: "Aktueller Stand der Gesamtnote", art: "gesamt", beiZelle: (zl, s, anker) => pop.detailPopup(e, m.person(z, zl.id), "gesamt", zeichne, lesen) }],
+  });
 
   let summenCache = null; // Anzahl je Smiley: einmal für alle Personen berechnen
   const zelle = (zl, s) => {
@@ -200,6 +214,12 @@ export function notenTracker(e, lesen, zeichne, pop, { sortierung = "alpha", sic
       if (ef.notenwert === null) return null;
       const w = sekII ? li.punkteAus(ef.notenwert) : ef.notenwert;
       return notePunkt(w, { titel: `${Math.round(ef.quote * 100)} % erfüllt` });
+    }
+    if (s.art === "quartal") {
+      const rq = s.quartal.e.personen.get(zl.id);
+      if (!rq) return null;
+      const tq = rq.gesamt;
+      return notePunkt(tq.wert, { form: "ring", text: rq.gesperrt ? rq.gesperrt.anzeige : null, gesperrt: !!rq.gesperrt, ueberschrieben: !rq.gesperrt && !!tq.ueberschrieben, titel: rq.gesperrt ? `eingetragen: ${rq.gesperrt.anzeige}${rq.gesperrt.uebernommen ? " (übernommen)" : ""}` : "" });
     }
     if (s.art === "gesamt") {
       const t = r.gesamt;

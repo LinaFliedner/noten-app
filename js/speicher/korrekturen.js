@@ -81,6 +81,10 @@ export function neueKorrektur(z, kurs, { rueckgabe = null, aufgabenAn = false, a
     rundung: vorlage.rundung || undefined,
     stapel: [],
     ausgenommen: [],
+    anwesenheit: {},
+    ohneNamen: [],
+    verlauf: [],
+    eingesammelt: null,
   };
 }
 

@@ -1,6 +1,7 @@
 // Notenverwaltung: Übersicht (#/noten), Notenseite eines Kurses (#/noten/<Kurs>) und Schnelleingabe (#/leistung/<id>).
 // Alle Noten kommen aus der zentralen Berechnung noten.berechneKurs() – keine Ansicht rechnet selbst.
 // Gespeichert wird nur bei einer Eingabe (ein Tipp = eine Speicherung), nie beim Öffnen oder Umschalten.
+import * as qu from "../funktionen/quartale.js";
 import * as nm from "../funktionen/notenmarke.js";
 import * as mk from "../funktionen/merkmale.js";
 import { h, ersetze, anhaengen, ueberschrift, knopfHaupt, textlink, hinweis, feld, eingabe, chipAuswahl, hakenZeile } from "../kern/dom.js";
@@ -141,6 +142,8 @@ function notenTabelle(e, lesen, zeichne, sichtbar = null) {
   if (schriftAnteil > 0) gruppen.push({ id: "schriftlich", name: e.sekII ? "Klausuren" : "Schriftlich", leistungen: e.leistungen.filter((l) => l.bereich === "schriftlich").sort(nachDatum), ergebnis: "schriftlich" });
   for (const b of e.bereiche) gruppen.push({ id: b.id, name: b.name, muendlich: b.art === "muendlich", leistungen: b.art === "muendlich" ? [] : e.leistungen.filter((l) => l.bereich === b.id).sort(nachDatum), ergebnis: b.id });
   const zeugnis = e.zeitraum === "h1" || e.zeitraum === "h2";
+  // Nachtrag 11.12.: Halbjahr → ▸ im Kopf „Gesamt“ klappt Q1/Q2 (bzw. Q3/Q4) links daneben auf (Zustand gemerkt)
+  const quartale = zeugnis && qu.quartaleOffen() ? qu.quartalsErgebnisse(z, k.id, e.zeitraum) : [];
 
   // Kopf: Gruppenzeile + Spaltenzeile
   const gruppenZeile = h("tr", { class: "nt-gruppen" }, h("th", { class: "vl-name" }, ""));
@@ -165,10 +168,11 @@ function notenTabelle(e, lesen, zeichne, sichtbar = null) {
       );
     spaltenZeile.append(h("th", { class: "nt-ergebnis" }, g.muendlich ? "aus Schnellb." : "Ø"));
   }
-  gruppenZeile.append(h("th", { colspan: String(zeugnis ? 3 : 2), class: "nt-gruppe nt-summen" }, "Ergebnis"));
+  gruppenZeile.append(h("th", { colspan: String((zeugnis ? 3 : 2) + quartale.length), class: "nt-gruppe nt-summen" }, "Ergebnis"));
   spaltenZeile.append(
     h("th", { class: "nt-ergebnis" }, "SoMi"),
-    h("th", { class: "nt-ergebnis" }, "Gesamt", lesen ? null : h("button", { type: "button", class: "textlink textlink-leise nt-alle", title: `Alle Noten von ${zeitraumName(e.zeitraum)} als eingetragen markieren`, onclick: () => alleSperrenPopup(e, zeichne) }, symbol("schloss"), " alle eintragen"))
+    ...quartale.map((x) => h("th", { class: "nt-ergebnis nt-quartal" }, x.name)),
+    h("th", { class: "nt-ergebnis" }, zeugnis ? h("button", { type: "button", class: "nt-klapp", "aria-expanded": String(!!quartale.length), title: quartale.length ? "Quartale zuklappen" : "Quartale aufklappen", onclick: async () => (await qu.quartaleUmschalten(), zeichne()) }, h("span", { "aria-hidden": "true" }, quartale.length ? "▾ " : "▸ "), "Gesamt") : "Gesamt", lesen ? null : h("button", { type: "button", class: "textlink textlink-leise nt-alle", title: `Alle Noten von ${zeitraumName(e.zeitraum)} als eingetragen markieren`, onclick: () => alleSperrenPopup(e, zeichne) }, symbol("schloss"), " alle eintragen"))
   );
   if (zeugnis)
     spaltenZeile.append(
@@ -195,7 +199,15 @@ function notenTabelle(e, lesen, zeichne, sichtbar = null) {
       const t = g.id === "schriftlich" ? r.schriftlich : r.bereiche[g.id];
       tr.append(ergebnisZelle(e, p, g.id, t, g.muendlich ? (t.anzahl ? ` (${t.anzahl})` : "") : "", zeichne, lesen));
     }
-    tr.append(ergebnisZelle(e, p, "somi", r.somi, "", zeichne, lesen), ergebnisZelle(e, p, "gesamt", r.gesamt, r.gesamt.vorlaeufig ? " vorl." : "", zeichne, lesen, true));
+    tr.append(
+      ergebnisZelle(e, p, "somi", r.somi, "", zeichne, lesen),
+      ...quartale.map((x) => {
+        const rq = x.e.personen.get(p.id);
+        const leer = !rq || (!rq.gesperrt && (rq.gesamt.wert === null || rq.gesamt.wert === undefined));
+        return h("td", { class: "nt-quartal-zelle" }, leer ? h("span", { class: "leise" }, "–") : ergebnisZelle(x.e, p, "gesamt", rq.gesamt, "", zeichne, lesen).firstChild);
+      }),
+      ergebnisZelle(e, p, "gesamt", r.gesamt, r.gesamt.vorlaeufig ? " vorl." : "", zeichne, lesen, true)
+    );
     if (zeugnis)
       tr.append(
         h(
@@ -210,13 +222,13 @@ function notenTabelle(e, lesen, zeichne, sichtbar = null) {
   return h(
     "div",
     { class: "formular" },
-    h("div", { class: "vl-rahmen nt-rahmen" }, h("table", { class: "vl-tabelle nt-tabelle" }, h("thead", {}, gruppenZeile, spaltenZeile), h("tbody", {}, zeilen, sichtbar ? durchschnittZeile(e, personen, gruppen, zeugnis) : null))),
+    h("div", { class: "vl-rahmen nt-rahmen" }, h("table", { class: "vl-tabelle nt-tabelle" }, h("thead", {}, gruppenZeile, spaltenZeile), h("tbody", {}, zeilen, sichtbar ? durchschnittZeile(e, personen, gruppen, zeugnis, quartale.length) : null))),
     h("p", { class: "klein leise" }, "Zelle antippen zum Ändern · Spaltenkopf: Leistung bearbeiten · Ergebnis antippen: Berechnung ansehen und überschreiben · ✎ = überschrieben · vorl. = ohne schriftliche Leistung · grau = Vorschlag")
   );
 }
 
 /** „Durchschnitt Auswahl“ bei aktivem Filter (nur Anzeige; Gesamt, SoMi, schriftlich). */
-function durchschnittZeile(e, personen, gruppen, zeugnis) {
+function durchschnittZeile(e, personen, gruppen, zeugnis, quartalSpalten = 0) {
   const mittel = (f) => {
     const w = personen.map((p) => f(e.personen.get(p.id))).filter((x) => x !== null && x !== undefined);
     return w.length ? kurz(e, w.reduce((a0, x) => a0 + x, 0) / w.length) : "";
@@ -226,7 +238,7 @@ function durchschnittZeile(e, personen, gruppen, zeugnis) {
     for (let i = 0; i < g.leistungen.length; i++) zellen.push(h("td", {}, ""));
     zellen.push(h("td", { class: "nt-ergebnis" }, mittel((r) => (g.id === "schriftlich" ? r.schriftlich.wert : r.bereiche[g.id].wert))));
   }
-  zellen.push(h("td", { class: "nt-ergebnis" }, mittel((r) => r.somi.wert)), h("td", { class: "nt-ergebnis nt-gesamt" }, mittel((r) => r.gesamt.wert)));
+  zellen.push(h("td", { class: "nt-ergebnis" }, mittel((r) => r.somi.wert)), ...Array.from({ length: quartalSpalten }, () => h("td", {}, "")), h("td", { class: "nt-ergebnis nt-gesamt" }, mittel((r) => r.gesamt.wert)));
   if (zeugnis) zellen.push(h("td", {}, ""));
   return h("tr", { class: "nt-durchschnitt" }, h("th", { class: "vl-name", scope: "row" }, `Durchschnitt Auswahl (${personen.length})`), zellen);
 }
@@ -314,6 +326,9 @@ export function detailPopup(e, p, fokus, zeichne = () => {}, lesen = false, { ge
     );
 
   const blocks = [];
+  // Nachtrag 11.12.: Halbjahr – die beiden Quartalsnoten als erste Zeile (so kommt die Halbjahresnote zustande)
+  if (qu.quartaleVon(e.zeitraum))
+    blocks.push(h("section", { class: "nt-detail nt-quartale" }, h("div", { class: "nt-detail-kopf" }, h("strong", {}, "Quartale"), h("span", {}, qu.quartaleText(z, e.kurs.id, e.zeitraum, p.id, { mitZeichen: !gespraech })))));
   // Schriftlich
   if ((Number(e.kurs.noten.schriftlich) || 0) > 0)
     blocks.push(

@@ -522,6 +522,24 @@ Beispieldateien (erfunden) liegen im Projekt unter `testdaten/`. Zum Testen auf 
 - [ ] 359. Im Sitzplan-Editor stark hineinzoomen → „…“ → „Als Bild exportieren“: trotzdem der ganze Plan im Bild.
 - [ ] 360. Historie → ältere Version „Ansehen“ → „Als Bild exportieren“: „gültig ab“ zeigt das Datum dieser Version.
 
+## AZ. Namen unter leeren Sternen · Anwesenheit · Arbeiten ohne Namen · Quartale (Version 0.32.0)
+
+Beim ersten Start stellt die App das Datenformat auf 28 um (vorher Sicherungspunkt, keine Daten gehen verloren).
+
+- [ ] 361. Neue Korrektur ohne Noten öffnen: unter jedem Stern steht der volle Name. Tipp auf einen leeren Stern → Notenauswahl genau für diese Person (mit „mitgeschrieben“ und „fehlt“).
+- [ ] 362. Am Tag der Arbeit: „Anwesenheit erfassen“ → „Alle anwesend“ → zwei Personen antippen: grau gestrichelt mit „fehlt“, alle anderen mit kleinem Häkchen. Zweiter Tipp → wieder mitgeschrieben. „Fertig“.
+- [ ] 363. Schnellbewertung derselben Stunde öffnen: die beiden stehen auf „fehlt“. Umgekehrt: in der Schnellbewertung jemanden auf „fehlt“ setzen → in der Korrektur „fehlt“.
+- [ ] 364. Startseite am Tag der Arbeit: unter der Korrektur-Karte „Anwesenheit erfassen“ → große Karte im Anwesenheitsmodus.
+- [ ] 365. „Alle Fehlenden auf nachschreiben setzen“ → Sterne gestrichelt mit „nachschr.“.
+- [ ] 366. „Arbeit ohne Namen“ → Stern „Ohne Namen 1“ am Ende; Note 3 eintragen → zählt nicht im Notenspiegel; oben „1 Arbeit ohne Namen“. Erkennungsmerkmal eintragen.
+- [ ] 367. „Ohne Namen 1“ → „Zuordnen“: „Kommt in Frage“ zeigt nur Mitschreibende ohne Note; „Kommt nicht in Frage“ zugeklappt. Bleibt eine Person: „Passt nur auf: …“.
+- [ ] 368. Ohne erfasste Anwesenheit: Hinweis „Für den … ist keine Anwesenheit erfasst“, Vorschläge unter „Vielleicht“.
+- [ ] 369. Zuordnen → Rückfrage → Note bei der Person, Notenspiegel aktualisiert. „Verlauf“ zeigt den Vermerk; „Rückgängig“ holt die Arbeit zurück.
+- [ ] 370. „Eingesammelt: 26“ bei 27 mitgeschrieben → oben „Eingesammelt 26 · mitgeschrieben 27“ (fett).
+- [ ] 371. Notentabelle, Zeitraum „1. HJ“: ▸ bei „Gesamt“ → Spalten Q1 und Q2 mit Schloss / „übern.“ / ✎; fehlende Quartalsnote „–“. Zuklappen; App neu öffnen → Zustand gemerkt.
+- [ ] 372. Schülerseite, Gesamtnote „1. HJ“: Zeile „Quartale Q1: … · Q2: …“. Berechnung antippen: „Quartale“ als erste Zeile. Gesprächsansicht: ohne „übern.“/„eingetr.“.
+- [ ] 373. Noten-Tracker, Zeitraum „1. HJ“: „▸ Ø“ klappt Q1 und Q2 als Spalten auf.
+
 ## Nach dem Test
 
 Wenn du die Test-Einrichtung löschen und mit echten Daten neu beginnen willst: App-Symbol lange drücken → „App entfernen“. Dabei werden alle Daten **dieser** App gelöscht. Den Passkey „Noten-App“ kannst du unter Einstellungen → Passwörter löschen.

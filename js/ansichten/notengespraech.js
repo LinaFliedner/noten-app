@@ -2,6 +2,7 @@
 // Beobachtungen) für einen gewählten Kurs und Zeitraum. Alles aus den zentralen Funktionen:
 // Noten aus noten.berechneKurs, Smileys aus den Schnellbewertungs-Einträgen, Notenspiegel aus
 // noten.notenspiegel, Beobachtungen aus der zentralen Auswertung. Keine Namen anderer Personen.
+import * as qu from "../funktionen/quartale.js";
 import { rueckmeldeKarte } from "../funktionen/rueckmeldekarte.js";
 import { schloss } from "../funktionen/notensperrung.js";
 import { h, ersetze, textlink, chipAuswahl } from "../kern/dom.js";
@@ -90,6 +91,8 @@ function notenKarte(z, e, p, gespraech, zeichne) {
     h("span", { class: "ng-titel" }, "Gesamtnote"),
     h("span", { class: "ng-gross" }, r && r.gesperrt ? r.gesperrt.anzeige : r && r.gesamt.wert !== null && r.gesamt.wert !== undefined ? n.wertText(e.sekII, r.gesamt.wert, e.halbe) : "–", r && r.gesperrt ? schloss(r, { fuerMich: !gespraech }) : null),
     r && r.gesamt.vorlaeufig ? h("span", { class: "klein leise" }, "vorläufig – ohne schriftliche Leistung") : null,
+    // Nachtrag 11.12.: Halbjahr – Zeile „Quartale“ unter der Halbjahresnote (in der Gesprächsansicht ohne interne Zeichen)
+    r && qu.quartaleVon(e.zeitraum) ? h("span", { class: "ng-quartale" }, h("span", { class: "ng-quartale-wort" }, "Quartale "), qu.quartaleText(z, e.kurs.id, e.zeitraum, p.id, { mitZeichen: !gespraech })) : null,
     r
       ? h(
           "span",

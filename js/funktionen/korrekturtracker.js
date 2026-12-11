@@ -6,7 +6,9 @@
 // wie in Notentabelle und Korrekturliste (korr.noteSetzen, korr.punkteSetzen, noten.eintragSetzen).
 // ===================================================================
 import * as nm from "./notenmarke.js";
-import { h, anhaengen, ersetze, textlink, knopfHaupt, eingabe } from "../kern/dom.js";
+import { h, anhaengen, ersetze, textlink, knopfHaupt, eingabe, hinweis } from "../kern/dom.js";
+import * as ab from "../speicher/abgabe.js";
+import { jetzt } from "../kern/zeit.js";
 import { symbol } from "../kern/symbole.js";
 import { oeffnePopup, meldung } from "../kern/popup.js";
 import * as m from "../speicher/modell.js";
@@ -20,6 +22,10 @@ import * as tresor from "../speicher/tresor.js";
 const WT = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 const komma = (x, s = 1) => x.toFixed(s).replace(".", ",");
 const hatNote = (e) => !!e && e.note !== undefined && e.note !== null && e.note !== "";
+// Nachtrag 11.12.: „Anwesenheit erfassen“ – Leistungen, deren Karte gerade im Anwesenheitsmodus ist (nur Arbeitsspeicher)
+const anwesenheitsModus = new Set();
+export const anwesenheitStarten = (leistungId) => anwesenheitsModus.add(leistungId);
+const STATUS_TEXT = { benotet: "benotet", nb: "NB", nachschreiben: "nachschreiben", fehlt: "fehlt", mitgeschrieben: "mitgeschrieben", offen: "offen" };
 
 // Achtzackiger, leicht unregelmäßiger Stern (wirkt handgezeichnet)
 export const STERN = (() => {
@@ -80,6 +86,13 @@ export function korrekturTracker(z, l, { neu, menue = null, zusatz = null, mitLi
   const f = korr.fortschritt(z, l);
   const geschafft = personen.length > 0 && belegt.every((p) => hatNote(ein(p.id)) || ein(p.id).nb) && offen === 0;
   const spiegel = n.notenspiegel(z, l);
+  // Nachtrag 11.12.: Abgabestatus (eine Datenquelle für „fehlt“: Unterrichtsstunde des Tages, siehe abgabe.js)
+  const stunden = ab.stundenDerArbeit(z, l);
+  const statusVon = (pid) => ab.status(z, l, pid, stunden);
+  const zaehl = ab.zaehlung(z, l);
+  const modus = anwesenheitsModus.has(l.id) && !lesen;
+  const arbeiten = ab.ohneNamen(l);
+  const mitAufgaben = !!(l.korrektur.aufgabenAn && (l.korrektur.aufgaben || []).length);
   const r = l.korrektur.rueckgabe;
   const speichern = (fn, text) =>
     notenAendern((d) => {
@@ -88,32 +101,80 @@ export function korrekturTracker(z, l, { neu, menue = null, zusatz = null, mitLi
     }, text, neu);
 
   // ---------- Sterne ----------
-  const sterne = [
-    ...belegt.map((p) => {
-      const e = ein(p.id);
-      const art = hatNote(e) ? "voll" : "gestrichelt";
-      // Nachtrag 09.12.: Name voll und gut lesbar, Note immer UNTER dem Stern (gemeinsame Komponente)
-      const mitAufgaben = l.korrektur && (l.korrektur.aufgaben || []).length && e.korrektur && e.korrektur.punkte;
-      return h(
-        "button",
-        { type: "button", class: `stern stern-${art}`, disabled: lesen, "aria-label": `${nm.vollerName(p)}: ${hatNote(e) ? (verdeckt ? "korrigiert" : `Note ${e.note}`) : e.nb ? "NB" : "nachschreiben"}`, onclick: (ev) => gefuellterStern(ev.currentTarget, p) },
-        h("span", { class: "stern-form" }, sternBild(art)),
-        nm.unterPunkt({
-          name: nm.vollerName(p),
-          note: hatNote(e) ? e.note : null,
-          sonder: nm.sonderVon(e),
-          sekII,
-          ueberschrieben: !!(e.korrektur && e.korrektur.ueberschrieben),
-          aufgabenpunkte: mitAufgaben ? korr.berechnung(l.korrektur, sekII, e.korrektur).summe : null,
-          verdeckt,
-        })
-      );
-    }),
-    ...Array.from({ length: offen }, (_, i) =>
-      // Nachtrag: ein Tipp öffnet sofort die Notenauswahl für die nächste offene Person (Stapel-Durchgang)
-      h("button", { type: "button", class: "stern stern-offen", disabled: lesen, "aria-label": `Offener Stern ${i + 1}: Note für die nächste Person`, onclick: () => stapelBenoten(l.id, { neu }) }, h("span", { class: "stern-form" }, sternBild("offen")))
-    ),
-  ];
+  // Nachtrag 11.12.: Unter JEDEM Stern steht der Name – auch ohne Note. Ein Tipp auf einen leeren Stern öffnet die
+  // Notenauswahl für genau diese Person. Reihenfolge wie bisher: belegte nach Zeitpunkt, dann die offenen (Stapel).
+  const belegtIds = new Set(belegt.map((p) => p.id));
+  const offenePersonen = personen.filter((p) => !belegtIds.has(p.id));
+  const sternFuer = (p) => {
+    const e = ein(p.id);
+    const st = statusVon(p.id);
+    const name = nm.vollerName(p);
+    const art = hatNote(e) || e.nb ? "voll" : e.nachschreiben || st === "fehlt" ? "gestrichelt" : "offen";
+    const belegtJa = hatNote(e) || e.nb || e.nachschreiben;
+    return h(
+      "button",
+      {
+        type: "button",
+        class: `stern stern-${art}` + (st === "fehlt" ? " stern-fehlt" : "") + (modus ? " stern-modus" : ""),
+        disabled: lesen,
+        "aria-label": `${name}: ${hatNote(e) ? (verdeckt ? "korrigiert" : `Note ${e.note}`) : STATUS_TEXT[st]}${modus ? " – antippen: fehlt / mitgeschrieben" : ""}`,
+        onclick: (ev) => (modus ? anwesenheitTippen(p, st) : belegtJa ? gefuellterStern(ev.currentTarget, p) : offenerStern(ev.currentTarget, p)),
+      },
+      h("span", { class: "stern-form" }, sternBild(art), st === "mitgeschrieben" ? h("span", { class: "stern-haken", "aria-hidden": "true" }, symbol("haken")) : null),
+      nm.unterPunkt({
+        name,
+        note: hatNote(e) ? e.note : null,
+        sonder: nm.sonderVon(e) || (st === "fehlt" ? "fehlt" : null),
+        sekII,
+        ueberschrieben: !!(e.korrektur && e.korrektur.ueberschrieben),
+        aufgabenpunkte: mitAufgaben && e.korrektur && e.korrektur.punkte ? korr.berechnung(l.korrektur, sekII, e.korrektur).summe : null,
+        verdeckt,
+      })
+    );
+  };
+  // Arbeiten ohne Namen: eigene gestrichelte Sterne am Ende
+  const arbeitStern = (a) =>
+    h(
+      "button",
+      { type: "button", class: "stern stern-ohne", disabled: lesen || modus, "aria-label": `${ab.arbeitName(a)}${hatNote(a.eintrag) && !verdeckt ? `: Note ${a.eintrag.note}` : ""}`, onclick: (ev) => arbeitMenue(ev.currentTarget, a) },
+      h("span", { class: "stern-form" }, sternBild(hatNote(a.eintrag) ? "voll" : "gestrichelt")),
+      nm.unterPunkt({
+        name: ab.arbeitName(a),
+        note: hatNote(a.eintrag) ? a.eintrag.note : null,
+        sekII,
+        aufgabenpunkte: mitAufgaben && a.eintrag.korrektur && a.eintrag.korrektur.punkte ? korr.berechnung(l.korrektur, sekII, a.eintrag.korrektur).summe : null,
+        verdeckt,
+      })
+    );
+  const sterne = [...belegt.map(sternFuer), ...offenePersonen.map(sternFuer), ...arbeiten.map(arbeitStern)];
+
+  // ---------- Speichern der Anwesenheit (Korrektur + Unterrichtsstunde des Tages) ----------
+  async function anwesenheitSpeichern(aenderungen, text = "") {
+    try {
+      const zd = tresor.daten();
+      const ld = zd.leistungen.find((x) => x.id === l.id);
+      const plan = ab.anwesenheitPlan(zd, ld, aenderungen);
+      await tresor.aendern((d) => {
+        m.pruefeKursBeschreibbar(d, k);
+        plan.korrektur(d.leistungen.find((x) => x.id === l.id).korrektur);
+      });
+      for (const s of plan.stunden) await tresor.unterrichtAendern(s.stunde.schuljahr, s.stunde.kennung, s.fn);
+      if (text) meldung(text);
+    } catch (fehler) {
+      meldung(fehler && fehler.code === "ARCHIVIERT" ? "Archiviert – nur lesen." : "Das hat nicht geklappt. Bitte noch einmal tippen.", { fehler: true });
+    }
+    neu();
+  }
+  function anwesenheitTippen(p, st) {
+    if (st === "benotet" || st === "nb" || st === "nachschreiben") return meldung(`${nm.vollerName(p)} hat schon einen Eintrag (${STATUS_TEXT[st]}).`);
+    anwesenheitSpeichern({ [p.id]: st === "fehlt" ? "m" : "f" });
+  }
+
+  // ---------- Pop-up: leerer Stern → Notenauswahl für genau diese Person ----------
+  function offenerStern(anker, p) {
+    const popup = oeffnePopup({ kicker: `${k.name} · ${l.titel}`, titel: nm.vollerName(p), anker });
+    notenSchritt(popup, p);
+  }
 
   // ---------- Pop-up: offener Stern → Person → Note ----------
   function werIstFertig(anker, { tauschVon = null } = {}) {
@@ -136,7 +197,7 @@ export function korrekturTracker(z, l, { neu, menue = null, zusatz = null, mitLi
   }
 
   function notenSchritt(popup, p, { tauschVon = null } = {}) {
-    const name = namen.get(p.id) || p.vorname;
+    const name = nm.vollerName(p) || namen.get(p.id) || p.vorname;
     popup.setzeTitel(`${k.name} · ${l.titel}`, name);
     const text = (w) => `${name}: ${w === null ? "Note entfernt" : `Note ${w}`}`;
     const nachTausch = (ld) => {
@@ -151,33 +212,14 @@ export function korrekturTracker(z, l, { neu, menue = null, zusatz = null, mitLi
         if (x && zeit) x.benotet = zeit;
       }
     };
-    if (l.korrektur.aufgabenAn && (l.korrektur.aufgaben || []).length) {
-      // Aufgabenpunkte: Felder je Aufgabe, berechnete Note
-      const e0 = ein(p.id);
-      const punkte = { ...((e0.korrektur || {}).punkte || {}) };
-      const anzeige = h("p", { class: "stern-berechnet" });
-      const zeige = () => {
-        const b = korr.berechnung(l.korrektur, sekII, { punkte });
-        anzeige.textContent = b.vollstaendig ? `${komma(b.summe, 1).replace(",0", "")} / ${b.max} Punkte · Note ${b.note}` : `${b.ausgefuellt} von ${(l.korrektur.aufgaben || []).length} Aufgaben eingetragen`;
-      };
-      const felder = (l.korrektur.aufgaben || []).map((a) => {
-        const f2 = eingabe("number", punkte[a.id] ?? "", { min: 0, max: a.max, step: 0.5, inputmode: "decimal", "aria-label": `${a.name} (max. ${a.max})` });
-        f2.addEventListener("input", () => ((punkte[a.id] = f2.value === "" ? undefined : Number(f2.value)), zeige()));
-        return h("label", { class: "stern-punkt-feld" }, h("span", {}, a.name, h("small", { class: "leise" }, ` / ${a.max}`)), f2);
-      });
-      zeige();
-      ersetze(popup.koerper, h("div", { class: "stern-punkte" }, felder), anzeige);
-      ersetze(
-        popup.fuss,
-        knopfHaupt("Speichern", () => {
-          popup.schliessen();
-          speichern((ld) => {
-            for (const a of l.korrektur.aufgaben || []) korr.punkteSetzen(ld, p.id, a.id, punkte[a.id] ?? null, sekII);
-            nachTausch(ld);
-          }, `${name}: Punkte gespeichert`);
-        }),
-        klein(popup, p, name)
-      );
+    if (mitAufgaben) {
+      punkteEingabe(popup, ein(p.id), (punkte) => {
+        popup.schliessen();
+        speichern((ld) => {
+          for (const a of l.korrektur.aufgaben || []) korr.punkteSetzen(ld, p.id, a.id, punkte[a.id] ?? null, sekII);
+          nachTausch(ld);
+        }, `${name}: Punkte gespeichert`);
+      }, klein(popup, p, name));
       return;
     }
     // Die eine Notenauswahl: ein Tipp = fertige Note; erst danach schließt sich das Pop-up.
@@ -196,6 +238,12 @@ export function korrekturTracker(z, l, { neu, menue = null, zusatz = null, mitLi
         },
         {
           extras: {
+            // Nachtrag 11.12.: Abgabestatus statt Note
+            ...(hatNote(ein(p.id)) || tauschVon ? {} : {
+              status: statusVon(p.id),
+              mitgeschrieben: zu(() => anwesenheitSpeichern({ [p.id]: "m" }, `${name}: mitgeschrieben`)),
+              fehlt: zu(() => anwesenheitSpeichern({ [p.id]: "f" }, `${name}: fehlt`)),
+            }),
             nachschreiben: zu(() => speichern((ld) => n.eintragSetzen(ld, p.id, { nachschreiben: true, note: null, nb: null }), `${name}: nachschreiben`)),
             nb: zu(() => speichern((ld) => n.eintragSetzen(ld, p.id, { nb: true, note: null, nachschreiben: null }), `${name}: NB`)),
             entfernen: zu(() => speichern((ld) => n.eintragSetzen(ld, p.id, { note: null, nb: null, nachschreiben: null }), `${name}: Note entfernt`)),
@@ -205,6 +253,151 @@ export function korrekturTracker(z, l, { neu, menue = null, zusatz = null, mitLi
     );
     ersetze(popup.fuss);
     popup.fenster.classList.add("noten-popup");
+  }
+
+  /** Aufgabenpunkte: Felder je Aufgabe, berechnete Note (für Personen und Arbeiten ohne Namen). */
+  function punkteEingabe(popup, eintrag, beimSpeichern, zusatz = null) {
+    const punkte = { ...(((eintrag || {}).korrektur || {}).punkte || {}) };
+    const anzeige = h("p", { class: "stern-berechnet" });
+    const zeige = () => {
+      const b = korr.berechnung(l.korrektur, sekII, { punkte });
+      anzeige.textContent = b.vollstaendig ? `${komma(b.summe, 1).replace(",0", "")} / ${b.max} Punkte · Note ${b.note}` : `${b.ausgefuellt} von ${(l.korrektur.aufgaben || []).length} Aufgaben eingetragen`;
+    };
+    const felder = (l.korrektur.aufgaben || []).map((a) => {
+      const f2 = eingabe("number", punkte[a.id] ?? "", { min: 0, max: a.max, step: 0.5, inputmode: "decimal", "aria-label": `${a.name} (max. ${a.max})` });
+      f2.addEventListener("input", () => ((punkte[a.id] = f2.value === "" ? undefined : Number(f2.value)), zeige()));
+      return h("label", { class: "stern-punkt-feld" }, h("span", {}, a.name, h("small", { class: "leise" }, ` / ${a.max}`)), f2);
+    });
+    zeige();
+    ersetze(popup.koerper, h("div", { class: "stern-punkte" }, felder), anzeige);
+    ersetze(popup.fuss, knopfHaupt("Speichern", () => beimSpeichern(punkte)), zusatz);
+  }
+
+  // ---------- Arbeiten ohne Namen (Nachtrag 11.12.) ----------
+  const arbeitAktuell = (id) => ab.ohneNamen(tresor.daten().leistungen.find((x) => x.id === l.id)).find((x) => x.id === id);
+  function arbeitMenue(anker, a) {
+    const name = ab.arbeitName(a);
+    const popup = oeffnePopup({ kicker: `${k.name} · ${l.titel}`, titel: name, anker });
+    anhaengen(
+      popup.koerper,
+      h("p", {}, hatNote(a.eintrag) ? (verdeckt ? "korrigiert" : `Note ${nm.minus(a.eintrag.note)}`) : "noch keine Note"),
+      a.merkmal ? h("p", { class: "klein leise" }, `Erkennungsmerkmal: ${a.merkmal}`) : null,
+      h(
+        "div",
+        { class: "menue-liste" },
+        h("button", { type: "button", class: "menue-eintrag", onclick: () => arbeitNote(popup, a) }, symbol("bearbeiten"), h("span", {}, hatNote(a.eintrag) ? "Note ändern" : "Note eintragen")),
+        h("button", { type: "button", class: "menue-eintrag", onclick: () => (popup.schliessen(), zuordnenPopup(anker, a)) }, symbol("person"), h("span", {}, "Zuordnen")),
+        h("button", { type: "button", class: "menue-eintrag", onclick: () => merkmalSchritt(popup, a) }, symbol("notiz"), h("span", {}, "Erkennungsmerkmal")),
+        h("button", { type: "button", class: "menue-eintrag warnung", onclick: () => (popup.schliessen(), speichern((ld) => ab.arbeitEntfernen(ld, a.id), `${name} entfernt`)) }, symbol("loeschen"), h("span", {}, "Entfernen"))
+      )
+    );
+  }
+  function arbeitNote(popup, a) {
+    const name = ab.arbeitName(a);
+    popup.setzeTitel(`${k.name} · ${l.titel}`, name);
+    const aendern = (fn, text) => speichern((ld) => void ab.arbeitAendern(ld, a.id, fn), text);
+    if (mitAufgaben) {
+      punkteEingabe(popup, a.eintrag, (punkte) => {
+        popup.schliessen();
+        aendern((schein, id) => {
+          for (const x of l.korrektur.aufgaben || []) korr.punkteSetzen(schein, id, x.id, punkte[x.id] ?? null, sekII);
+        }, `${name}: Punkte gespeichert`);
+      });
+      return;
+    }
+    ersetze(
+      popup.koerper,
+      notenAuswahl(sekII, a.eintrag.note ?? null, (w) => (popup.schliessen(), aendern((schein, id) => korr.noteSetzen(schein, id, w), `${name}: Note ${w}`)), {
+        extras: { entfernen: () => (popup.schliessen(), aendern((schein, id) => n.eintragSetzen(schein, id, { note: null }), `${name}: Note entfernt`)) },
+      })
+    );
+    ersetze(popup.fuss);
+    popup.fenster.classList.add("noten-popup");
+  }
+  function merkmalSchritt(popup, a) {
+    popup.setzeTitel(ab.arbeitName(a), "Erkennungsmerkmal");
+    const feld = h("input", { type: "text", maxlength: "80", placeholder: "z. B. grüner Fineliner, Aufgabe 3 fehlt", "aria-label": "Erkennungsmerkmal", "data-kein-entwurf": "" });
+    feld.value = a.merkmal || "";
+    ersetze(popup.koerper, feld, h("p", { class: "klein leise" }, "Nur für dich sichtbar – nicht in Gesprächen, PDFs oder Exporten."));
+    ersetze(
+      popup.fuss,
+      knopfHaupt("Speichern", () => {
+        popup.schliessen();
+        speichern((ld) => {
+          const x = ab.ohneNamen(ld).find((y) => y.id === a.id);
+          if (x) x.merkmal = feld.value.trim();
+        }, "Erkennungsmerkmal gespeichert");
+      })
+    );
+    feld.focus({ preventScroll: true });
+  }
+  function zuordnenPopup(anker, a0) {
+    const a = arbeitAktuell(a0.id) || a0;
+    const name = ab.arbeitName(a);
+    const zd = tresor.daten();
+    const v = ab.vorschlag(zd, zd.leistungen.find((x) => x.id === l.id));
+    const popup = oeffnePopup({ kicker: `${l.titel} · ${name}`, titel: "Wer könnte es sein?", anker });
+    const GRUND = { benotet: "hat schon eine Note", fehlt: "fehlt", nachschreiben: "schreibt nach", nb: "NB" };
+    const chip = (p, klasse = "") => h("button", { type: "button", class: `chip kurs-chip kf-${k.farbe} ${klasse}`.trim(), onclick: () => bestaetigen(p) }, nm.vollerName(p));
+    const zeichne = () => {
+      ersetze(
+        popup.koerper,
+        !v.erfasst ? hinweis(`Für den ${m.datumDeutsch(l.datum)} ist keine Anwesenheit erfasst – die Vorschläge sind ungenauer.`, { art: "hinweis-butter" }) : null,
+        v.inFrage.length === 1 ? h("p", { class: "zo-nur" }, "Passt nur auf: ", h("strong", {}, nm.vollerName(v.inFrage[0]))) : null,
+        a.merkmal ? h("p", { class: "klein leise" }, `Erkennungsmerkmal: ${a.merkmal}`) : null,
+        h("h3", { class: "zo-gruppe" }, `Kommt in Frage (${v.inFrage.length})`),
+        v.inFrage.length ? h("div", { class: "chips" }, v.inFrage.map((p) => chip(p))) : h("p", { class: "klein leise" }, "Niemand – alle Mitschreibenden haben schon eine Note."),
+        v.vielleicht.length ? [h("h3", { class: "zo-gruppe" }, `Vielleicht (${v.vielleicht.length})`), h("p", { class: "klein leise" }, "Anwesenheit nicht erfasst, noch keine Note."), h("div", { class: "chips zo-vielleicht" }, v.vielleicht.map((p) => chip(p, "zo-blass")))] : null,
+        v.nicht.length
+          ? h("details", { class: "zo-nicht" }, h("summary", {}, `Kommt nicht in Frage (${v.nicht.length})`), h("ul", { class: "klein" }, v.nicht.map((x) => h("li", {}, `${nm.vollerName(x.person)} – ${GRUND[x.grund] || x.grund}`))))
+          : null
+      );
+      ersetze(popup.fuss);
+    };
+    const bestaetigen = (p) => {
+      const pn = nm.vollerName(p);
+      popup.setzeTitel(`${l.titel} · ${name}`, "Zuordnen?");
+      ersetze(popup.koerper, h("p", {}, `${name} ${pn} zuordnen?`), h("p", { class: "klein leise" }, hatNote(a.eintrag) ? `Note ${nm.minus(a.eintrag.note)} geht auf ${pn} über.` : "Die Arbeit hat noch keine Note."));
+      ersetze(
+        popup.fuss,
+        knopfHaupt("Zuordnen", () => {
+          popup.schliessen();
+          speichern((ld) => void ab.zuordnen(ld, a.id, p.id, jetzt()), `${name} → ${pn} zugeordnet`);
+        }),
+        textlink("Zurück", () => (popup.setzeTitel(`${l.titel} · ${name}`, "Wer könnte es sein?"), zeichne()), { pfeil: false, klasse: "textlink-leise" })
+      );
+    };
+    zeichne();
+  }
+  function verlaufPopup(anker) {
+    const zd = tresor.daten();
+    const ld = zd.leistungen.find((x) => x.id === l.id);
+    const popup = oeffnePopup({ kicker: l.titel, titel: "Verlauf", anker });
+    anhaengen(
+      popup.koerper,
+      h("p", { class: "klein leise" }, "Nur für dich sichtbar – nicht in Gesprächen, PDFs oder Exporten."),
+      h(
+        "ul",
+        { class: "zo-verlauf" },
+        [...(ld.korrektur.verlauf || [])].reverse().map((v) =>
+          h("li", {}, h("span", {}, ab.verlaufText(zd, v)), !v.zurueck && !lesen ? textlink("Rückgängig", () => (popup.schliessen(), speichern((d) => void ab.zuordnungZurueck(d, v.id, jetzt()), "Zuordnung rückgängig gemacht")), { pfeil: false, klasse: "textlink-leise" }) : null)
+        )
+      )
+    );
+  }
+  function eingesammeltPopup(anker) {
+    const popup = oeffnePopup({ kicker: l.titel, titel: "Eingesammelt", anker });
+    const feld = eingabe("number", l.korrektur.eingesammelt ?? "", { min: 0, max: 99, step: 1, inputmode: "numeric", "aria-label": "Anzahl eingesammelter Arbeiten" });
+    anhaengen(popup.koerper, h("label", { class: "feld" }, h("span", { class: "feld-name" }, "Eingesammelte Arbeiten"), feld));
+    anhaengen(
+      popup.fuss,
+      knopfHaupt("Speichern", () => {
+        popup.schliessen();
+        const w = feld.value === "" ? null : Math.max(0, Math.round(Number(feld.value)));
+        speichern((ld) => void (ld.korrektur.eingesammelt = Number.isFinite(w) ? w : null), "Gespeichert");
+      })
+    );
+    feld.focus({ preventScroll: true });
   }
 
   /** Kleine Zusatzwege im Pop-up: nachschreiben / NB (füllt einen Stern gestrichelt). */
@@ -220,7 +413,7 @@ export function korrekturTracker(z, l, { neu, menue = null, zusatz = null, mitLi
   // ---------- Pop-up: gefüllter Stern ----------
   function gefuellterStern(anker, p) {
     const e = ein(p.id);
-    const name = namen.get(p.id) || p.vorname;
+    const name = nm.vollerName(p) || namen.get(p.id) || p.vorname;
     const popup = oeffnePopup({ kicker: `${k.name} · ${l.titel}`, titel: name, anker });
     anhaengen(
       popup.koerper,
@@ -273,6 +466,19 @@ export function korrekturTracker(z, l, { neu, menue = null, zusatz = null, mitLi
         h(ebene, { class: "stk-titel" }, l.titel),
         geschafft ? h("div", { class: "stk-geschafft" }, "geschafft!") : null
       ),
+      hinweisZeilen(),
+      modus
+        ? h(
+            "div",
+            { class: "stk-modus", role: "group", "aria-label": "Anwesenheit erfassen" },
+            h("span", { class: "stk-modus-text" }, "Anwesenheit: Fehlende antippen"),
+            textlink("Alle anwesend", () => {
+              const zd = tresor.daten();
+              anwesenheitSpeichern(ab.alleAnwesend(zd, zd.leistungen.find((x) => x.id === l.id)), "Alle anwesend – jetzt die Fehlenden antippen");
+            }, { symbolName: "haken", pfeil: false }),
+            knopfHaupt("Fertig", () => (anwesenheitsModus.delete(l.id), neu()))
+          )
+        : null,
       h("div", { class: "stk-sterne" }, sterne),
       h(
         "div",
@@ -288,8 +494,37 @@ export function korrekturTracker(z, l, { neu, menue = null, zusatz = null, mitLi
       !verdeckt ? h("span", { class: "kt-j-spiegel", "aria-label": "Notenspiegel" }, spiegel.reihen.filter(([, a]) => a).map(([note, anzahl]) => h("span", { class: "kt-j-reihe" }, h("strong", {}, note), " ", striche(anzahl)))) : null,
       zusatz,
       mitLink ? textlink("Zur Korrektur", () => (location.hash = `#/korrekturen/${l.id}`), { klasse: "textlink-leise" }) : null
-    )
+    ),
+    lesen
+      ? null
+      : h(
+          "div",
+          { class: "stk-aktionen" },
+          modus ? null : textlink("Anwesenheit erfassen", () => (anwesenheitsModus.add(l.id), neu()), { symbolName: "haken", pfeil: false, klasse: l.datum === m.isoDatum(jetzt()) ? "" : "textlink-leise" }),
+          textlink("Arbeit ohne Namen", () => speichern((ld) => void ab.arbeitAnlegen(ld), "Arbeit ohne Namen angelegt"), { symbolName: "hinzufuegen", pfeil: false, klasse: "textlink-leise" }),
+          textlink(zaehl.eingesammelt !== null ? `Eingesammelt: ${zaehl.eingesammelt}` : "Eingesammelt: __", (ev) => eingesammeltPopup(ev && ev.currentTarget), { pfeil: false, klasse: "textlink-leise" }),
+          zaehl.fehlen.length
+            ? textlink(`Alle Fehlenden (${zaehl.fehlen.length}) auf nachschreiben setzen`, () => speichern((ld) => void ab.fehlendeNachschreiben(tresor.daten(), ld), "Fehlende schreiben nach"), { symbolName: "wiederherstellen", pfeil: false, klasse: "textlink-leise" })
+            : null,
+          (l.korrektur.verlauf || []).length ? textlink("Verlauf", (ev) => verlaufPopup(ev && ev.currentTarget), { symbolName: "verlauf", pfeil: false, klasse: "textlink-leise" }) : null
+        )
   );
+
+  /** Hinweise oben in der Karte: Arbeiten ohne Namen, Eingesammelt/mitgeschrieben, mitgeschrieben ohne Note. */
+  function hinweisZeilen() {
+    const n0 = zaehl.mitgeschriebenOhneNote.length;
+    const zeilen = [
+      zaehl.ohneNamen ? h("span", { class: "stk-hinweis stk-hinweis-warm" }, `${zaehl.ohneNamen} ${zaehl.ohneNamen === 1 ? "Arbeit" : "Arbeiten"} ohne Namen`) : null,
+      zaehl.eingesammelt !== null
+        ? h("span", { class: "stk-hinweis" + (zaehl.erfasst && zaehl.eingesammelt !== zaehl.mitgeschrieben ? " stk-hinweis-warm" : "") }, `Eingesammelt ${zaehl.eingesammelt} · mitgeschrieben ${zaehl.mitgeschrieben}`)
+        : null,
+      // „am Ende“: wenige ohne Note übrig (oder Arbeiten ohne Namen da) → Liste, wessen Arbeit fehlt
+      zaehl.erfasst && n0 && (n0 <= 5 || zaehl.ohneNamen)
+        ? h("span", { class: "stk-hinweis" }, `${n0} mitgeschrieben, aber noch ohne Note: `, zaehl.mitgeschriebenOhneNote.map((p) => nm.vollerName(p)).join(", "))
+        : null,
+    ].filter(Boolean);
+    return zeilen.length ? h("div", { class: "stk-hinweise" }, zeilen) : null;
+  }
 }
 
 // =====================================================================
@@ -327,7 +562,7 @@ export function korrekturVorschau(z, l, { neu = () => {} } = {}) {
     ...Array.from({ length: offen }, () => h("span", { class: "stv-stern" }, sternBild("offen"))),
   ];
   const fuss = fertig ? "geschafft ✓" : `${f.korrigiert} / ${f.gesamt}` + (r ? ` · Rückgabe ${WT[m.ausIso(r).getDay()]} ${m.tagMonat(r)}` : "");
-  return h(
+  const karte = h(
     "button",
     {
       type: "button",
@@ -339,6 +574,14 @@ export function korrekturVorschau(z, l, { neu = () => {} } = {}) {
     h("span", { class: "stk-titel" }, l.titel),
     h("span", { class: "stv-sterne", "aria-hidden": "true" }, sterne),
     h("span", { class: "stv-fuss" }, fuss)
+  );
+  // Nachtrag 11.12.: Am Tag der Arbeit direkt „Anwesenheit erfassen“ (öffnet die große Karte im Anwesenheitsmodus)
+  if (l.datum !== m.isoDatum(jetzt()) || m.kursNurLesen(z, k) || fertig) return karte;
+  return h(
+    "div",
+    { class: "stv-mit-aktion" },
+    karte,
+    textlink("Anwesenheit erfassen", () => (anwesenheitStarten(l.id), korrekturGross(l.id, { neu })), { symbolName: "haken", pfeil: false, klasse: "textlink-leise stv-anwesenheit" })
   );
 }
 
