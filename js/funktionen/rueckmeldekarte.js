@@ -2,6 +2,7 @@
 // Katalog. Normale Ansicht: Auslöser klein darunter, abwählen, ändern, anderen Satz wählen, „+ eigener Satz“
 // (gespeichert pro Person, Kurs und Zeitraum). Gesprächsansicht: nur die gewählten Sätze – ohne Auslöser und Zahlen.
 // Rechnung: speicher/rueckmeldung.js. Keine Textgenerierung, keine Namen oder Noten in Logs.
+import { entwicklungsBereiche } from "./entwicklungskarte.js";
 import { h, ersetze, anhaengen, ueberschrift, knopfHaupt, textlink } from "../kern/dom.js";
 import { symbol } from "../kern/symbole.js";
 import { oeffnePopup, meldung } from "../kern/popup.js";
@@ -31,7 +32,9 @@ export function rueckmeldeKarte(p, kurs, zeitraum, von, bis, { gespraech = false
   }
 
   function zeichne() {
-    const a = rm.anzeige(tresor.daten(), opt());
+    // Nachtrag 13.12.: Entwicklung, Ziel-Rückblick und Ziele (eigene Bereiche); Tipps zu ↘-Sätzen in die dritte Spalte
+    const ew = entwicklungsBereiche(p, kurs, zeitraum, von, bis, { gespraech, lesen, neu: zeichne, rmEinst: rm.einstellungen(tresor.daten()), tpuTipp: rm.TPU_TIPP });
+    const a = rm.anzeige(tresor.daten(), { ...opt(), zusatzTipps: ew.tipps });
     const spalte = ([bereich, titel]) => {
       const liste = a[bereich];
       const sichtbar = gespraech ? liste.filter((x) => x.an) : liste;
@@ -75,6 +78,7 @@ export function rueckmeldeKarte(p, kurs, zeitraum, von, bis, { gespraech = false
       karte,
       ueberschrift("Notenbesprechung", "Rückmeldung", "h2"),
       h("div", { class: "rm-spalten" }, rm.BEREICHE.map(spalte)),
+      ...ew.knoten,
       gespraech || lesen
         ? null
         : h(

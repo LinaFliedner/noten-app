@@ -132,6 +132,9 @@
 // leistungen[].korrektur.belohnung      freier Text der Sternen-Karte
 // leistungen[].korrektur.anwesenheit    { <Person-id>: "m" (mitgeschrieben) | "f" (fehlt – nur ohne Unterrichtsstunde am Tag) }  (Format 28)
 // leistungen[].korrektur.eingesammelt   Anzahl eingesammelter Arbeiten oder null
+// ziele                                [{ id, person, kurs, schuljahr, von, fuer, text, katalog, vereinbart, auswertung? }]  (Format 29)
+// rueckmeldungen[…].entwicklung         [{ schluessel, text, an, gruppe }]  Auswahl „So hast du dich entwickelt“
+// einstellungen.entwicklung             { saetze, ziele, bemerkungen, haeufig, quote }  eigene Katalogtexte
 // leistungen[].korrektur.ohneNamen      [{ id, nr, merkmal, eintrag: { note, korrektur } }]  Arbeiten ohne Namen (zählen nicht)
 // leistungen[].korrektur.verlauf        [{ id, art: "zugeordnet", person, zeit, arbeit, vorher, zurueck? }]  nur in der Korrektur sichtbar
 // einstellungen.farbUmstellung          einmalige Liste der umgestellten Farben (wird nach dem Anzeigen entfernt)
@@ -187,7 +190,7 @@ function ausAbhaklisteAlt(alt) {
 /** Bereich „EVA / OLZ / Hausaufgaben“ der sonstigen Mitarbeit (Auftrag 14). */
 export const EVA_BEREICH = (prozent = 0) => ({ id: "eva", name: "EVA / OLZ / Hausaufgaben", prozent, art: "eva", ausgeblendet: false });
 
-export const FORMAT_VERSION = 28;
+export const FORMAT_VERSION = 29;
 export const STANDARD_SMILEY_PUNKTE = { "1": 14, "2": 11, "3": 8, "4": 5, "5": 2 };
 
 export class FormatFehler extends Error {
@@ -222,6 +225,7 @@ export function neuerZustand(zeitpunkt) {
     listen: [],
     notenSperren: {},
     rueckmeldungen: {},
+    ziele: [],
     auslosen: {},
     notenrechner: [],
     eigeneTermine: [],
@@ -463,6 +467,9 @@ const UMWANDLUNGEN = {
       l.korrektur ? { ...l, korrektur: { anwesenheit: {}, ohneNamen: [], verlauf: [], eingesammelt: null, ...l.korrektur } } : l
     ),
   }),
+  // Version 28 → 29 (Nachtrag 13.12.): vereinbarte Ziele (ziele []) und eigene Texte für Entwicklung/Ziele
+  // (einstellungen.entwicklung {}). Rein ergänzend – vorhandene Rückmeldungen bleiben unverändert.
+  28: (z) => ({ ...z, formatVersion: 29, ziele: z.ziele || [], einstellungen: { ...(z.einstellungen || {}), entwicklung: (z.einstellungen || {}).entwicklung || {} } }),
 };
 
 /** Leistungstypen (Startausstattung). bereich: "schriftlich" | "somi"; stufe: "I" | "II". */

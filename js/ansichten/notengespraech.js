@@ -2,6 +2,7 @@
 // Beobachtungen) für einen gewählten Kurs und Zeitraum. Alles aus den zentralen Funktionen:
 // Noten aus noten.berechneKurs, Smileys aus den Schnellbewertungs-Einträgen, Notenspiegel aus
 // noten.notenspiegel, Beobachtungen aus der zentralen Auswertung. Keine Namen anderer Personen.
+import { unserZielZeile } from "../funktionen/entwicklungskarte.js";
 import * as qu from "../funktionen/quartale.js";
 import { rueckmeldeKarte } from "../funktionen/rueckmeldekarte.js";
 import { schloss } from "../funktionen/notensperrung.js";
@@ -62,6 +63,8 @@ export function gespraechBereich(p, sj, { startKurs = null, gespraech = false } 
         chipAuswahl(n.ZEITRAEUME, w.zeitraum, (x) => ((w.zeitraum = x), zeichne()), { beschriftung: "Zeitraum", klasse: "chips-klein" }),
         h("span", { class: "klein leise" }, `${m.datumDeutsch(e.von)} – ${m.datumDeutsch(e.bis)}`)
       ),
+      // Nachtrag 13.12.: vereinbartes Ziel für den laufenden Zeitraum
+      unserZielZeile(z, p, kurs, sj),
       h("div", { class: "ng-karten" }, notenKarte(z, e, p, gespraech, zeichne), mitarbeitKarte(z, kurs, e, p), arbeitenKarte(z, e, p), beobachtungenKarte(z, kurs, e, p, gespraech)),
       // Rückmeldung für die Notenbesprechung (Nachtrag 09.12.): gleicher Kurs und Zeitraum
       rueckmeldeKarte(p, kurs, w.zeitraum, e.von, e.bis, { gespraech, lesen: m.kursNurLesen(z, kurs) })

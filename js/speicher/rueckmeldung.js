@@ -140,10 +140,7 @@ export function vorschlaege(z, { person, kurse, von, bis }) {
   if (sb.anzahl >= g.minStunden) {
     if (sb.schnitt <= g.mitarbeitGut) daten.push(["mitarbeitGut", `Mitarbeit Ø ${komma(sb.schnitt)} (${sb.anzahl} Stunden)`, sb.anzahl]);
     if (sb.schnitt > g.mitarbeitSchwach) daten.push(["mitarbeitSchwach", `Mitarbeit Ø ${komma(sb.schnitt)} (${sb.anzahl} Stunden)`, sb.anzahl]);
-    if (sb.neuAnzahl >= 3 && sb.altAnzahl >= 3) {
-      if (sb.alt - sb.neu >= g.trend) daten.push(["mitarbeitBesser", `Mitarbeit zuletzt Ø ${komma(sb.neu)}, vorher ${komma(sb.alt)}`, sb.neuAnzahl]);
-      if (sb.neu - sb.alt >= g.trend) daten.push(["mitarbeitSchlechter", `Mitarbeit zuletzt Ø ${komma(sb.neu)}, vorher ${komma(sb.alt)}`, sb.neuAnzahl]);
-    }
+    // Nachtrag 13.12.: Trend-Sätze zur Mitarbeit erscheinen nur noch in „So hast du dich entwickelt“ (entwicklung.js)
   }
   if (sb.material >= g.material) daten.push(["materialFehlt", `Material fehlt ${sb.material}×`, sb.material]);
   const ha = quoteArt(z, kurse, person, von, bis, "hausaufgaben");
@@ -208,9 +205,12 @@ export const auswahlVon = (z, pid, kursId, zeitraum) => ((z.rueckmeldungen || {}
  * Was gezeigt wird: gespeicherte Auswahl (falls vorhanden), sonst die Vorschläge (alle an).
  * → { gut: [S], noch: [S], tipp: [S], gespeichert } ; S = { schluessel, text, an, ausloeser?, eigen? }
  */
-export function anzeige(z, { person, kursId, zeitraum, kurse, von, bis }) {
+export function anzeige(z, { person, kursId, zeitraum, kurse, von, bis, zusatzTipps = [] }) {
   const v = vorschlaege(z, { person, kurse, von, bis });
-  const gesp = auswahlVon(z, person, kursId, zeitraum);
+  // Nachtrag 13.12.: Tipps zu ↘-Sätzen der Entwicklung, sofern in „So kannst du dich verbessern“ noch Platz ist
+  for (const t of zusatzTipps) if (v.tipp.length < MAX && !v.tipp.some((x) => x.schluessel === t.schluessel || x.text === t.text)) v.tipp.push(t);
+  const gesp0 = auswahlVon(z, person, kursId, zeitraum);
+  const gesp = gesp0 && gesp0.gut ? gesp0 : null; // nur „entwicklung“ gespeichert → drei Spalten noch Vorschläge
   if (!gesp) return { ...Object.fromEntries(Object.entries(v).map(([k, l]) => [k, l.map((x) => ({ ...x, an: true }))])), gespeichert: false, vorschlaege: v };
   const mitAusloeser = (bereich) => (gesp[bereich] || []).map((x) => ({ ...x, ausloeser: x.eigen ? "eigener Satz" : (v[bereich].find((y) => y.schluessel === x.schluessel) || {}).ausloeser || (x.geaendert ? "geändert" : "") }));
   return { gut: mitAusloeser("gut"), noch: mitAusloeser("noch"), tipp: mitAusloeser("tipp"), gespeichert: true, vorschlaege: v };
@@ -220,10 +220,15 @@ export function anzeige(z, { person, kursId, zeitraum, kurse, von, bis }) {
 export function auswahlSetzen(d, pid, kursId, zeitraum, auswahl, zeit = new Date().toISOString()) {
   d.rueckmeldungen = d.rueckmeldungen || {};
   const sauber = (l) => (l || []).filter((x) => String(x.text || "").trim()).map((x) => ({ schluessel: x.schluessel, text: String(x.text).trim(), an: x.an !== false, ...(x.eigen ? { eigen: true } : {}), ...(x.geaendert ? { geaendert: true } : {}) }));
-  d.rueckmeldungen[auswahlSchluessel(pid, kursId, zeitraum)] = { gut: sauber(auswahl.gut), noch: sauber(auswahl.noch), tipp: sauber(auswahl.tipp), geaendert: zeit };
+  const alt = d.rueckmeldungen[auswahlSchluessel(pid, kursId, zeitraum)] || {};
+  d.rueckmeldungen[auswahlSchluessel(pid, kursId, zeitraum)] = { ...(alt.entwicklung ? { entwicklung: alt.entwicklung } : {}), gut: sauber(auswahl.gut), noch: sauber(auswahl.noch), tipp: sauber(auswahl.tipp), geaendert: zeit };
 }
 export function auswahlLoeschen(d, pid, kursId, zeitraum) {
-  if (d.rueckmeldungen) delete d.rueckmeldungen[auswahlSchluessel(pid, kursId, zeitraum)];
+  const k = auswahlSchluessel(pid, kursId, zeitraum);
+  if (!d.rueckmeldungen || !d.rueckmeldungen[k]) return;
+  const ent = d.rueckmeldungen[k].entwicklung;
+  if (ent) d.rueckmeldungen[k] = { entwicklung: ent, gut: null, noch: null, tipp: null };
+  else delete d.rueckmeldungen[k];
 }
 
 /** Gewählte Sätze (für Gesprächsansicht und PDF): nur Texte, keine Auslöser, keine Zahlen. */

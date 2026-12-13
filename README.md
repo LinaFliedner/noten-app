@@ -26,13 +26,14 @@ Seitenleiste in drei Gruppen:
 
 Die Schülerseite ist eine Notengespräch-Seite (Gesamtnote mit Teilnoten, Smiley-Zeitleiste, Klassenarbeiten mit Notenspiegel ohne Namen, Beobachtungen) mit „Gesprächsansicht“ (nur ansehen, interne Bereiche ausgeblendet, beim Verlassen wieder aus).
 
-## Was die App kann (Stand 0.32.0)
+## Was die App kann (Stand 0.33.0)
 
 - **Schuljahre** mit zwei Halbjahren, Ferien und freien Tagen. Genau ein Schuljahr ist aktiv; frühere Schuljahre bleiben im Archiv lesbar. Einzelne Kurse lassen sich zusätzlich archivieren (Kurs → Einstellungen) und wieder aktivieren; zentrale Prüfung `kursNurLesen` / `pruefeKursBeschreibbar` in `modell.js`.
 - **Kurse** (Sek I und Sek II) mit Kursart, Kursfarbe und – in Sek II – Belegung (LK1, LK2, AB3, AB4, Schriftlich, Mündlich).
 - **Schülerverwaltung**: jede Person nur einmal, Klasse pro Schuljahr, Anlegen einzeln, per eingefügter Liste oder CSV-Datei (mit Vorschau und Erkennung von Doppelten).
 - **Stundenplan**: festes Wochenraster Mo–Fr mit „gültig ab“. Eine zentrale Abfrage (`js/speicher/unterricht.js`) beantwortet „Welche Stunden habe ich an Tag X?“.
 - Sensible Angaben und Kontakte sind auf der Schülerseite zugeklappt und erscheinen nie in Listen.
+- **Entwicklung und Ziele im Notengespräch** (`js/speicher/entwicklung.js`, Katalog `entwicklungskatalog.js`, Oberfläche `funktionen/entwicklungskarte.js`): Kurve als eigenes SVG (Mitarbeit geglättet, Sterne für Arbeiten und Tests, Quartalsgrenze, Wort-Achse); spezifische Sätze aus dem bearbeitbaren Katalog (nur festgelegte Platzhalter, keine Textgenerierung) für Mitarbeit, Arbeiten, Tests, weitere Leistungen, Quartale, Hausaufgaben, EVA/OLZ, Material, jede Kurzbeobachtung und Regelverhalten – höchstens 8, je Bereich 2, Gruppen ↗/→/↘. Zielvorschläge (3–5) mit festem Prüfmerkmal, Vereinbarung für den nächsten Zeitraum (`ziele`), Auswertung im nächsten Gespräch, Ziel im Feedbackbogen. Datenformat 29.
 - **Abgabe am Tag der Arbeit** (`js/speicher/abgabe.js`): Namen unter allen Sternen der Sternen-Karte; „Anwesenheit erfassen“ (alle anwesend, Fehlende antippen). „fehlt“ ist dieselbe Angabe wie in der Schnellbewertung (Unterrichtsstunde des Tages; nur ohne Stunde in der Korrektur). „Eingesammelt“, „Alle Fehlenden auf nachschreiben“. Arbeiten ohne Namen (zählen nicht, bis sie zugeordnet sind), Vorschlag „Kommt in Frage / Vielleicht / Kommt nicht in Frage“, Zuordnen nur nach Bestätigung, Verlauf mit Rückgängig. Datenformat 28.
 - **Quartale beim Halbjahr** (`js/funktionen/quartale.js`): Notentabelle ▸ bei „Gesamt“ klappt Q1/Q2 bzw. Q3/Q4 auf (gemerkt), Noten-Tracker ebenso; Schülerseite und Berechnung zeigen „Quartale: Q1 … · Q2 …“.
 - **Sitzplan als Bild** (`js/funktionen/sitzplanbild.js`): Kursseite, Sitzplan-Editor und Historie → „Als Bild exportieren“. Das Bild wird lokal neu gezeichnet (Canvas, mind. 2400 px, weißer Hintergrund) – nur Kopf, Tafel, Pult, Tische und Namen, immer der ganze Plan. Optionen Lehrkraft/Klasse, Namensformat, Holz/Kästen, PNG oder PDF (DIN A4 quer, ohne Bibliothek). Dateiname ohne Personennamen; Datenschutzhinweis (abschaltbar).

@@ -1,4 +1,6 @@
 // Einstellungen: Sicherheit, Sicherung, Speicherstatus, App-Version.
+import * as en from "../speicher/entwicklung.js";
+import * as ek from "../speicher/entwicklungskatalog.js";
 import { h, ersetze, ueberschrift, knopfHaupt, textlink, hinweis, schalter, anhaengen, chipAuswahl, eingabe } from "../kern/dom.js";
 import { oeffnePopup, meldung } from "../kern/popup.js";
 import { symbol } from "../kern/symbole.js";
@@ -311,6 +313,71 @@ function notenKarte(neuZeichnen) {
 }
 
 /**
+ * „Entwicklung und Ziele“ (Nachtrag 13.12.): alle Sätze „So hast du dich entwickelt“, die Sätze zu Kurzbeobachtungen,
+ * Häufigkeits- und Quotenwörter und die Ziele. Prüfmerkmale sind feste Regeln (nur als Text gezeigt).
+ * Leeres Feld = Startausstattung. Keine Textgenerierung.
+ */
+function entwicklungKatalogKarte() {
+  const z = tresor.daten();
+  const kat = en.katalog(z);
+  const speichern = (bereich, schl, standard) => async (ev) => {
+    const v = ev.target.value.trim();
+    await tresor.aendern((d) => {
+      const e = (d.einstellungen.entwicklung = d.einstellungen.entwicklung || {});
+      e[bereich] = { ...(e[bereich] || {}) };
+      if (!v || v === standard) delete e[bereich][schl];
+      else e[bereich][schl] = v;
+    });
+    meldung("Gespeichert.");
+  };
+  const feld = (wert, onchange, zeilen = "2") => {
+    const t = h("textarea", { rows: zeilen, maxlength: "300", onchange });
+    t.value = wert || "";
+    return t;
+  };
+  const gruppen = new Map();
+  for (const [id, x] of Object.entries(kat.saetze)) {
+    if (!gruppen.has(x.gruppe)) gruppen.set(x.gruppe, []);
+    gruppen.get(x.gruppe).push([id, x]);
+  }
+  return h(
+    "section",
+    { class: "karte rs-karte" },
+    ueberschrift("Notenbesprechung", "Entwicklung und Ziele", "h2"),
+    h("p", { class: "klein leise" }, "Sätze für „So hast du dich entwickelt“ und die Ziele fürs nächste Quartal. Platzhalter in geschweiften Klammern ({test}, {note_jetzt}, {q_jetzt} …) setzt die App ein – sonst nichts."),
+    [...gruppen].map(([titel, liste]) =>
+      h(
+        "details",
+        { class: "rs-kategorie" },
+        h("summary", {}, titel, h("span", { class: "leise" }, ` (${liste.length})`)),
+        liste.map(([id, x]) => h("label", { class: "feld rs-eintrag" }, h("span", { class: "feld-name" }, x.name), feld(x.text, speichern("saetze", id, ek.SAETZE[id].text))))
+      )
+    ),
+    h(
+      "details",
+      { class: "rs-kategorie" },
+      h("summary", {}, "Kurzbeobachtung ist weniger geworden (↗)", h("span", { class: "leise" }, ` (${Object.keys(kat.bemerkungen).length})`)),
+      Object.entries(kat.bemerkungen).map(([text, satz]) => h("label", { class: "feld rs-eintrag" }, h("span", { class: "feld-name" }, text), feld(satz, speichern("bemerkungen", text, ek.BEMERKUNG_BESSER[text]))))
+    ),
+    h(
+      "details",
+      { class: "rs-kategorie" },
+      h("summary", {}, "Häufigkeits- und Quotenwörter"),
+      [["0", "0×"], ["1", "1×"], ["2", "2×"], ["mehrmals", "3–4×"], ["haeufig", "ab 5×"]].map(([k, t]) => h("label", { class: "feld rs-eintrag" }, h("span", { class: "feld-name" }, t), feld(kat.haeufig[k], speichern("haeufig", k, ek.HAEUFIG[k]), "1"))),
+      [["fastImmer", "ab 90 %"], ["meistens", "70–89 %"], ["oft", "50–69 %"], ["manchmal", "unter 50 %"]].map(([k, t]) => h("label", { class: "feld rs-eintrag" }, h("span", { class: "feld-name" }, t), feld(kat.quote[k], speichern("quote", k, ek.QUOTE[k]), "1")))
+    ),
+    h(
+      "details",
+      { class: "rs-kategorie" },
+      h("summary", {}, "Ziele fürs nächste Quartal", h("span", { class: "leise" }, ` (${Object.keys(kat.ziele).length})`)),
+      Object.entries(kat.ziele).map(([id, x]) =>
+        h("div", { class: "rs-eintrag" }, h("p", { class: "rs-bemerkung" }, x.anlass), h("label", { class: "feld" }, h("span", { class: "feld-name" }, "Ziel (Ich-Satz)"), feld(x.text, speichern("ziele", id, ek.ZIELE[id].text))), h("p", { class: "klein leise" }, `Prüfmerkmal (feste Regel): ${x.hinweis}`))
+      )
+    )
+  );
+}
+
+/**
  * „Rückmeldesätze“ (Nachtrag 09.12.): zu jeder Bemerkung der Satz (klappt gut bzw. klappt noch nicht) und bei
  * Entwicklungsbereichen der Tipp; dazu die datenbasierten Sätze, ihre Grenzen und der neutrale Satz.
  * Gespeichert wird beim Verlassen eines Feldes. Keine Textgenerierung.
@@ -483,7 +550,7 @@ const zeile = (name, wert) => h("li", {}, h("span", {}, name), h("span", { class
 export async function zeigeEinstellungen(ziel, { neuZeichnen, param }) {
   // Einzelne Einstellungsbereiche aus der Seitenleiste
   if (param === "beobachtungen") {
-    anhaengen(ziel, ueberschrift("Einstellungen", "Beobachtungen"), h("div", { class: "raster" }, beobachtungenKarte(neuZeichnen)), rueckmeldeSaetzeKarte());
+    anhaengen(ziel, ueberschrift("Einstellungen", "Beobachtungen"), h("div", { class: "raster" }, beobachtungenKarte(neuZeichnen)), rueckmeldeSaetzeKarte(), entwicklungKatalogKarte());
     return;
   }
   if (param === "teacherworkspace") return zeigeTwEinstellungen(ziel, { neuZeichnen });

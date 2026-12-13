@@ -6,6 +6,7 @@
 // entscheidet, was hineinkommt. Alle Formulierungen stammen aus der eigenen Bibliothek, keine Textgenerierung.
 // Häufigkeiten stehen nur in der Vorschau, nie im PDF. Der Feedbackbogen selbst wird nicht in den Daten
 // gespeichert; ein angefangener Bogen wird bei der automatischen Sperre verschlüsselt abgelegt (Entwurf).
+import { vereinbarungText } from "../funktionen/entwicklungskarte.js";
 import { h, ersetze, anhaengen, ueberschrift, knopfHaupt, textlink, hinweis, chipAuswahl, schalter } from "../kern/dom.js";
 import { symbol } from "../kern/symbole.js";
 import { oeffnePopup, meldung } from "../kern/popup.js";
@@ -438,7 +439,8 @@ function feedbackSeite(z, ent, p, fb, { vorschau = false } = {}) {
     (ent.layout || "standard") !== "drei" && fb.regelAn && (fb.regelSatz || "").trim() ? frei("Regeln im Unterricht", fb.regelSatz) : null,
     mitarbeit,
     frei("Persönliche Anmerkung", fb.anmerkung),
-    frei("Vereinbarungen / nächste Schritte", fb.vereinbarungen),
+    // Nachtrag 13.12.: vereinbarte Ziele (Schülerseite) unter „Vereinbarung“
+    frei("Vereinbarungen / nächste Schritte", [vereinbarungText(z, p.id, kurse.map((k) => k.id), von, bis), fb.vereinbarungen || ""].filter((t) => t.trim()).join("\n")),
     leer && vorschau ? h("p", { class: "fb-leer" }, "Noch nichts ausgewählt.") : null,
     unterschrift
   );

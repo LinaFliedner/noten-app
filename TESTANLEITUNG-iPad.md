@@ -540,6 +540,21 @@ Beim ersten Start stellt die App das Datenformat auf 28 um (vorher Sicherungspun
 - [ ] 372. Schülerseite, Gesamtnote „1. HJ“: Zeile „Quartale Q1: … · Q2: …“. Berechnung antippen: „Quartale“ als erste Zeile. Gesprächsansicht: ohne „übern.“/„eingetr.“.
 - [ ] 373. Noten-Tracker, Zeitraum „1. HJ“: „▸ Ø“ klappt Q1 und Q2 als Spalten auf.
 
+## BA. Notengespräch: Entwicklung mit Kurve und Ziele (Version 0.33.0)
+
+Beim ersten Start stellt die App das Datenformat auf 29 um (vorher Sicherungspunkt, keine Daten gehen verloren).
+
+- [ ] 374. Schülerseite → Zeitraum „1. HJ“ → Karte „Rückmeldung“: Bereich „So hast du dich entwickelt“ (zart blau) mit Kurve: Mitarbeit als Linie, Sterne für Klassenarbeiten (gefüllt) und Tests (Umriss) mit Kurzname und Note, gestrichelte Linie zwischen Q1 und Q2, darunter die Quartalsnoten, Achse mit Worten.
+- [ ] 375. Schalter „Hausaufgaben · EVA/OLZ“: dünne gestrichelte Zusatzlinien. Mit wenig Bewertungen: „Für eine Kurve gibt es noch zu wenige Bewertungen.“
+- [ ] 376. Sätze in den Gruppen ↗ / → / ↘, höchstens 8, höchstens 2 je Bereich; spezifisch (z. B. „von einer 4 auf eine 2“, „häufig … nur noch einmal“). Unter jedem Satz der Auslöser (nur für dich).
+- [ ] 377. Satz abwählen, ändern, gegen einen anderen passenden tauschen, „+ eigener Satz“; Auswahl bleibt nach dem Neuöffnen.
+- [ ] 378. Zu einem ↘-Satz erscheint der passende Tipp in „So kannst du dich verbessern“ (wenn dort Platz ist). „Mitarbeit verbessert/schwächer“ steht nicht mehr in den drei Spalten.
+- [ ] 379. „Dein Ziel fürs nächste Quartal“ (zart terracotta): 3–5 Vorschläge mit Prüfmerkmal; eines antippen, „Wortlaut anpassen“, „+ eigenes Ziel“; „Ziel vereinbaren“ (höchstens zwei).
+- [ ] 380. Im nächsten Quartal: oben „Unser Ziel: …“; in der Rückmeldung „Unser Ziel aus dem letzten Quartal“ mit Vorschlag (erreicht / teilweise / noch nicht) – ändern; passender Satz in der Entwicklung.
+- [ ] 381. Gesprächsansicht: nur Sätze, keine Auslöser, keine Prüfmerkmale, keine Durchschnitte/Prozente; Zielauswahl bedienbar, sonst nichts.
+- [ ] 382. Feedbackbogen (PDF): das vereinbarte Ziel steht unter „Vereinbarungen / nächste Schritte“.
+- [ ] 383. Einstellungen → Beobachtungen → „Entwicklung und Ziele“: Sätze, Wörter und Ziele bearbeiten; leeres Feld = Startausstattung.
+
 ## Nach dem Test
 
 Wenn du die Test-Einrichtung löschen und mit echten Daten neu beginnen willst: App-Symbol lange drücken → „App entfernen“. Dabei werden alle Daten **dieser** App gelöscht. Den Passkey „Noten-App“ kannst du unter Einstellungen → Passwörter löschen.
