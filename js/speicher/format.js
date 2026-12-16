@@ -58,7 +58,8 @@
 // einstellungen.leistungDarstellung "smileys" | "ziffern"
 // einstellungen.noten             { halbe: "zugunsten" | "rechnerisch", smileyPunkte: { "1": 14, "2": 11, "2-3": 9.5, "3": 8, "3-4": 6.5, "4": 5, "5": 2 } }
 // kurse[].noten      { schriftlich: Prozent (0–100), jahr: "hj2" | "jahr",
-//                      bereiche[] { id, name, prozent, art: "muendlich" | "frei", ausgeblendet } }
+//                      bereiche[] { id, name, prozent, art: "muendlich" | "frei", ausgeblendet, sonstige? } }
+//                      (ab 32: sonstige: true = Bereich „Sonstige Leistungen“ – Ziel der Typen mit bereich "sonstige")
 // leistungen[]       { id, kurs, bereich: "schriftlich" | Bereich-id, titel, datum, gewicht,
 //                      eintraege: { <Person-id>: { note: "2+" (Sek I) | 11 (Sek II), nb, nachschreiben, notiz, korrektur } } }
 //                      (korrektur: vorbereitet für den Korrekturtracker, Auftrag 7)
@@ -191,8 +192,12 @@ function ausAbhaklisteAlt(alt) {
 
 /** Bereich „EVA / OLZ / Hausaufgaben“ der sonstigen Mitarbeit (Auftrag 14). */
 export const EVA_BEREICH = (prozent = 0) => ({ id: "eva", name: "EVA / OLZ / Hausaufgaben", prozent, art: "eva", ausgeblendet: false });
+/** Bereich „Sonstige Leistungen“ (Nachtrag 16.12.): Projekte, Präsentationen, Portfolios … – ein freier Bereich mit Kennzeichen. */
+export const SONSTIGE_BEREICH = (prozent = 0) => ({ id: "sonstige", name: "Sonstige Leistungen", prozent, art: "frei", sonstige: true, ausgeblendet: false });
+/** Leistungstypen der Startausstattung, die zu „Sonstige Leistungen“ gehören. */
+export const SONSTIGE_TYPEN = ["projekt1", "praes1", "portfolio", "lesetagebuch", "plakat", "heft", "projekt2", "praes2", "protokoll"];
 
-export const FORMAT_VERSION = 31;
+export const FORMAT_VERSION = 32;
 export const STANDARD_SMILEY_PUNKTE = { "1": 14, "2": 11, "3": 8, "4": 5, "5": 2 };
 
 export class FormatFehler extends Error {
@@ -481,11 +486,37 @@ const UMWANDLUNGEN = {
     formatVersion: 31,
     einstellungen: { ...(z.einstellungen || {}), noten: { ...((z.einstellungen || {}).noten || {}), fehlzeiten: { an: true, hinweis: 25, warnung: 50, ...(((z.einstellungen || {}).noten || {}).fehlzeiten || {}) } } },
   }),
+  // Version 31 → 32 (Nachtrag 16.12.): Bereich „Sonstige Leistungen“ in jedem Kurs (mit 0 % – keine Note ändert sich;
+  // ein vorhandener Bereich gleichen Namens wird gekennzeichnet). Leistungstypen der Startausstattung (Projekt,
+  // Präsentation, Portfolio …) zeigen auf „sonstige“. Vorhandene Leistungen bleiben in ihrem Bereich.
+  31: (z) => {
+    const noten = (z.einstellungen || {}).noten || {};
+    return {
+      ...z,
+      formatVersion: 32,
+      kurse: (z.kurse || []).map((k) => {
+        if (!k.noten || (k.noten.bereiche || []).some((b) => b.sonstige)) return k;
+        const bereiche = k.noten.bereiche || [];
+        const gleich = bereiche.find((b) => b.art === "frei" && String(b.name || "").trim().toLocaleLowerCase("de") === "sonstige leistungen");
+        if (gleich) return { ...k, noten: { ...k.noten, bereiche: bereiche.map((b) => (b === gleich ? { ...b, sonstige: true } : b)) } };
+        const neu = SONSTIGE_BEREICH(0);
+        if (bereiche.some((b) => b.id === neu.id)) neu.id = "sonstige-" + zufallsId();
+        const evaPos = bereiche.findIndex((b) => b.art === "eva");
+        const liste = [...bereiche];
+        liste.splice(evaPos < 0 ? liste.length : evaPos, 0, neu);
+        return { ...k, noten: { ...k.noten, bereiche: liste } };
+      }),
+      einstellungen: {
+        ...(z.einstellungen || {}),
+        noten: { ...noten, ...(noten.leistungstypen ? { leistungstypen: noten.leistungstypen.map((t) => (t.fest && SONSTIGE_TYPEN.includes(t.id) && t.bereich === "somi" ? { ...t, bereich: "sonstige" } : t)) } : {}) },
+      },
+    };
+  },
 };
 
-/** Leistungstypen (Startausstattung). bereich: "schriftlich" | "somi"; stufe: "I" | "II". */
+/** Leistungstypen (Startausstattung). bereich: "schriftlich" | "somi" (Tests) | "sonstige"; stufe: "I" | "II". */
 export function standardLeistungstypen() {
-  const typ = (id, name, stufe, bereich, gewicht = 1) => ({ id, name, stufe, bereich, gewicht, ausgeblendet: false, fest: true });
+  const typ = (id, name, stufe, bereich, gewicht = 1) => ({ id, name, stufe, bereich: bereich === "somi" && SONSTIGE_TYPEN.includes(id) ? "sonstige" : bereich, gewicht, ausgeblendet: false, fest: true });
   return [
     typ("ka", "Klassenarbeit", "I", "schriftlich"),
     typ("test", "Test", "I", "somi"),
@@ -516,7 +547,8 @@ export function standardNoten(kurs) {
     jahr: "hj2",
     bereiche: [
       { id: "muendlich", name: "Mündliche Mitarbeit", prozent: 50, art: "muendlich", ausgeblendet: false },
-      { id: zufall(), name: "Tests", prozent: 30, art: "frei", ausgeblendet: false },
+      { id: zufall(), name: "Tests", prozent: 15, art: "frei", ausgeblendet: false },
+      SONSTIGE_BEREICH(15),
       EVA_BEREICH(20),
     ],
   };

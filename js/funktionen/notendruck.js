@@ -1,12 +1,13 @@
 // Notenübersicht als PDF: eine druckfertige Seite (DIN A4 quer) im Stil der App.
-// Gespeichert wird über die Druckfunktion des Geräts: iPad „Teilen → Drucken → Als PDF sichern“,
-// Mac „Drucken → Als PDF sichern“. Keine fremden Programmteile, alles bleibt auf dem Gerät.
+// Erst Vorschau (druckvorschau.js), dann über die Druckfunktion des Geräts drucken oder als PDF sichern.
+// Keine fremden Programmteile, alles bleibt auf dem Gerät.
 import { symbol } from "../kern/symbole.js";
 import { h, knopfHaupt, textlink, hinweis, anhaengen } from "../kern/dom.js";
 import { oeffnePopup } from "../kern/popup.js";
 import { jetzt, datumLang } from "../kern/zeit.js";
 import * as m from "../speicher/modell.js";
 import * as n from "../speicher/noten.js";
+import { druckVorschau } from "./druckvorschau.js";
 
 const NAMEN = Object.fromEntries(n.ZEITRAEUME);
 
@@ -14,7 +15,7 @@ export function druckeNoten(z, kursId, zeitraum) {
   const popup = oeffnePopup({ kicker: "Export", titel: "Notenübersicht als PDF" });
   popup.koerper.append(
     hinweis("Die PDF-Datei enthält Noten und ist nicht verschlüsselt. Speichere sie nur an einem sicheren Ort.", { art: "hinweis-warm" }),
-    h("p", { class: "klein leise" }, "Im nächsten Schritt öffnet sich das Drucken-Fenster. Mac: unten links „PDF“ → „Als PDF sichern“. iPad: im Drucken-Fenster oben auf das Teilen-Symbol tippen → „In Dateien sichern“.")
+    h("p", { class: "klein leise" }, "Im nächsten Schritt siehst du eine Vorschau. Dort wählst du „Drucken“ oder „Als PDF speichern“.")
   );
   anhaengen(
     popup.fuss,
@@ -76,14 +77,5 @@ function drucken(z, kursId, zeitraum, nurZeugnis) {
     tabelle,
     h("p", { class: "druck-fuss" }, nurZeugnis ? "Festgelegte Zeugnisnoten. – = noch nicht festgelegt." : `✎ = von der Lehrkraft überschrieben · (vorl.) = vorläufig, ohne schriftliche Leistung · Mündliche Mitarbeit mit Anzahl der Bewertungen · ${e.sekII ? "Punkte" : "Noten mit Tendenz"}`)
   );
-  document.getElementById("druckbereich")?.remove();
-  document.body.append(bereich);
-  document.documentElement.classList.add("druck-aktiv");
-  const aufraeumen = () => {
-    document.documentElement.classList.remove("druck-aktiv");
-    bereich.remove();
-    window.removeEventListener("afterprint", aufraeumen);
-  };
-  window.addEventListener("afterprint", aufraeumen);
-  setTimeout(() => window.print(), 50);
+  druckVorschau(bereich, { titel: nurZeugnis ? "Zeugnisnoten" : "Notenübersicht" });
 }

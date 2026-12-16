@@ -99,9 +99,9 @@ const alt = {
 const neu = f.aufAktuellenStand(structuredClone(alt));
 gleich("Datenformat aktuell", neu.formatVersion, f.FORMAT_VERSION);
 gleich("Abhakliste aus Auftrag 12 → „Abhaken“", [neu.listen[0].art, neu.listen[0].datum, neu.listen[0].eintraege.S], ["abhaken", "2026-12-10", { a: { status: "ok" }, b: { status: "ok", text: "verspätet" }, c: { text: "entfällt · krank" } }]);
-gleich("Bestehende Kurse: EVA-Bereich mit 0 %", neu.kurse[0].noten.bereiche.map((b) => `${b.id}:${b.prozent}`), ["muendlich:100", "eva:0"]);
+gleich("Bestehende Kurse: EVA-Bereich und Sonstige Leistungen mit 0 %", neu.kurse[0].noten.bereiche.map((b) => `${b.id}:${b.prozent}`), ["muendlich:100", "sonstige:0", "eva:0"]);
 gleich("Sicherung aus Version 1 läuft durch", f.aufAktuellenStand({ formatVersion: 1, einstellungen: {} }).formatVersion, f.FORMAT_VERSION);
-gleich("Neue Kurse: EVA-Bereich anteilig", f.standardNoten({ jahrgang: "8", kursart: "Hauptfach" }).bereiche.map((b) => b.prozent), [50, 30, 20]);
+gleich("Neue Kurse: Mündlich, Tests, Sonstige Leistungen, EVA", f.standardNoten({ jahrgang: "8", kursart: "Hauptfach" }).bereiche.map((b) => b.prozent), [50, 15, 15, 20]);
 const z2 = structuredClone(z);
 m.personLoeschen(z2, "a");
 gleich("Person löschen entfernt ihre Einträge", li.statusVon(z2.listen[0], s1, "a"), null);

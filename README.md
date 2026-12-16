@@ -26,8 +26,9 @@ Seitenleiste in drei Gruppen:
 
 Die Schülerseite ist eine Notengespräch-Seite (Gesamtnote mit Teilnoten, Smiley-Zeitleiste, Klassenarbeiten mit Notenspiegel ohne Namen, Beobachtungen) mit „Gesprächsansicht“ (nur ansehen, interne Bereiche ausgeblendet, beim Verlassen wieder aus).
 
-## Was die App kann (Stand 0.35.0)
+## Was die App kann (Stand 0.36.0)
 
+- **Sonstige Leistungen · Druckvorschau (0.36.0):** eigener Bereich „Sonstige Leistungen“ in der SoMi (`kurse[].noten.bereiche[]` mit `sonstige: true`, `format.SONSTIGE_BEREICH`). Leistungstypen haben den Bereich „schriftlich“ · „somi“ (Tests) · „sonstige“; Projekt, Präsentation/Referat, Portfolio, Lesetagebuch, Plakat, Heftführung, Protokoll zeigen auf „sonstige“ (`leistungstypen.bereichFuer`). Bestehende Kurse: Bereich mit 0 % (keine Note ändert sich), Hinweis in der Gewichtung mit „nach … verschieben“ (`leistungstypen.falschEinsortiert`). Neue Kurse: Mündlich 50 · Tests 15 · Sonstige Leistungen 15 · EVA 20 %. Datenformat 32. Alle PDF-Knöpfe (außer Sitzplanbild) zeigen zuerst eine Vorschau auf A4-Papier (`funktionen/druckvorschau.js`) mit „Drucken“, „Als PDF speichern“ (Druckmenü des Geräts mit Hinweis „Teilen → In Dateien sichern“) und „Schließen“. Test: `werkzeuge/tests/sonstige-test.mjs`.
 - **Schuljahre** mit zwei Halbjahren, Ferien und freien Tagen. Genau ein Schuljahr ist aktiv; frühere Schuljahre bleiben im Archiv lesbar. Einzelne Kurse lassen sich zusätzlich archivieren (Kurs → Einstellungen) und wieder aktivieren; zentrale Prüfung `kursNurLesen` / `pruefeKursBeschreibbar` in `modell.js`.
 - **Kurse** (Sek I und Sek II) mit Kursart, Kursfarbe und – in Sek II – Belegung (LK1, LK2, AB3, AB4, Schriftlich, Mündlich).
 - **Schülerverwaltung**: jede Person nur einmal, Klasse pro Schuljahr, Anlegen einzeln, per eingefügter Liste oder CSV-Datei (mit Vorschau und Erkennung von Doppelten).
@@ -79,7 +80,7 @@ Die Schülerseite ist eine Notengespräch-Seite (Gesamtnote mit Teilnoten, Smile
 - **Auslosen** (`js/ansichten/auslosen.js`): Glücksrad „Who's next?“ (kryptografischer Zufall, Gezogene herausnehmen, Fehlende ausschließen, Vollbild; quer Rad und Bedienung nebeneinander, ohne Scrollen), Zufallsgruppen mit Sitzregeln, Gruppen planen – Gruppen sind Sonstige Listen.
 - **Kalender**: Monat (Standard) und Woche, nur lesen – Ferien, Termine, Klassenarbeiten (★), Ausfälle (×, Woche), Korrektur-Rückgaben.
 - **Aufgaben an Teacher Workspace**: Korrekturen mit Rückgabetermin und Wiedervorlagen (ohne Namen) als Datei oder über die Zwischenablage; keine eigene To-do-Liste. Zentral: `js/speicher/aufgaben.js`.
-- Automatische Tests: `node werkzeuge/tests/noten-test.mjs`, `beobachtungen-test.mjs`, `korrektur-test.mjs`, `sitzplan-test.mjs`, `klassen-test.mjs`, `tw-test.mjs`, `stempel-test.mjs`, `listen-test.mjs` und `sterne-test.mjs` (alle in `werkzeuge/tests/`). Erfundene Beispieldateien für die Übernahme liegen in `testdaten/`.
+- Automatische Tests: `node werkzeuge/tests/noten-test.mjs`, `beobachtungen-test.mjs`, `korrektur-test.mjs`, `sitzplan-test.mjs`, `klassen-test.mjs`, `tw-test.mjs`, `stempel-test.mjs`, `listen-test.mjs`, `sterne-test.mjs` und `sonstige-test.mjs` (alle in `werkzeuge/tests/`). Erfundene Beispieldateien für die Übernahme liegen in `testdaten/`.
 
 ## Sicherheit in Kürze
 

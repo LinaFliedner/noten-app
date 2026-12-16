@@ -207,7 +207,7 @@ function leistungstypenKarte(neuZeichnen) {
       "li",
       { class: "lt-zeile" + (t.ausgeblendet ? " aus" : "") },
       eingabe("text", t.name, { "aria-label": "Name", class: "lt-name", onchange: (ev) => ev.target.value.trim() && aendern((d) => lt.typSetzen(d, t.id, { name: ev.target.value.trim() })) }),
-      h("select", { "aria-label": "Bereich", class: "nr-auswahl-kompakt", onchange: (ev) => aendern((d) => lt.typSetzen(d, t.id, { bereich: ev.target.value })) }, h("option", { value: "schriftlich", selected: t.bereich === "schriftlich" }, "schriftlich"), h("option", { value: "somi", selected: t.bereich !== "schriftlich" }, "sonstige Mitarbeit")),
+      h("select", { "aria-label": "Bereich", class: "nr-auswahl-kompakt", onchange: (ev) => aendern((d) => lt.typSetzen(d, t.id, { bereich: ev.target.value })) }, Object.entries(lt.BEREICH_NAMEN).map(([w, text]) => h("option", { value: w, selected: (t.bereich in lt.BEREICH_NAMEN ? t.bereich : "somi") === w }, text))),
       eingabe("number", String(t.gewicht || 1), { "aria-label": "Gewichtung", class: "lt-gewicht", min: 0.5, max: 10, step: 0.5, inputmode: "decimal", onchange: (ev) => aendern((d) => lt.typSetzen(d, t.id, { gewicht: Number(ev.target.value) || 1 })) }),
       textlink(t.ausgeblendet ? "einblenden" : "ausblenden", () => aendern((d) => lt.typSetzen(d, t.id, { ausgeblendet: !t.ausgeblendet })), { pfeil: false, klasse: "textlink-leise" }),
       !t.fest && !lt.verwendet(z, t.id) ? textlink("löschen", () => aendern((d) => lt.typLoeschen(d, t.id)), { pfeil: false, klasse: "textlink-warnung" }) : null
@@ -228,7 +228,7 @@ function leistungstypenKarte(neuZeichnen) {
       await tresor.aendern((d) => void (d.einstellungen.kursseite = { ...(d.einstellungen.kursseite || {}), angabenUnterName: an }));
       neuZeichnen();
     }, { hilfe: "z. B. „E · 8A“ bzw. „LK1 · Q1-2“ klein unter dem Namen in Notentabelle, Tracker, Korrekturliste und Listen." }),
-    h("p", { class: "klein leise" }, "Beim Anlegen einer Leistung wählbar; setzen Bereich und Gewichtung vor. Benutzte Typen lassen sich nur ausblenden."),
+    h("p", { class: "klein leise" }, "Beim Anlegen einer Leistung wählbar; setzen Bereich und Gewichtung vor. „Tests“ und „Sonstige Leistungen“ sind Bereiche der sonstigen Mitarbeit. Benutzte Typen lassen sich nur ausblenden."),
     gruppe("I", "Sek I"),
     gruppe("II", "Sek II")
   );

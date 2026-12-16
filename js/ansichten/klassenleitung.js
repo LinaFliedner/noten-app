@@ -435,7 +435,7 @@ function listePdfPopup(k, mitglieder) {
     );
   }
   zeichne();
-  anhaengen(popup.koerper, hinweis("Die PDF-Datei enthält personenbezogene Angaben und ist nicht verschlüsselt. Speichere sie nur an einem sicheren Ort.", { art: "hinweis-warm" }), spalten, h("p", { class: "klein leise" }, "Im nächsten Schritt öffnet sich das Drucken-Fenster: Teilen-Symbol → „In Dateien sichern“ (iPad) bzw. „PDF“ → „Als PDF sichern“ (Mac)."));
+  anhaengen(popup.koerper, hinweis("Die PDF-Datei enthält personenbezogene Angaben und ist nicht verschlüsselt. Speichere sie nur an einem sicheren Ort.", { art: "hinweis-warm" }), spalten, h("p", { class: "klein leise" }, "Im nächsten Schritt siehst du eine Vorschau. Dort wählst du „Drucken“ oder „Als PDF speichern“."));
   anhaengen(
     popup.fuss,
     knopfHaupt("PDF erstellen", () => {
@@ -466,7 +466,8 @@ function listePdfPopup(k, mitglieder) {
             )
           ),
         ],
-        "kl-druckbereich"
+        "kl-druckbereich",
+        "Klassenliste"
       );
     }, { symbolName: "datei" }),
     textlink("Abbrechen", () => popup.schliessen(), { pfeil: false, klasse: "textlink-leise" })
@@ -669,7 +670,8 @@ function gespraechPdf(k, g) {
           abschnitt("Vereinbarungen", g.vereinbarungen),
           g.wiedervorlage ? abschnitt("Wiedervorlage", m.datumDeutsch(g.wiedervorlage)) : null
         ),
-        "fb-druck"
+        "fb-druck",
+        "Gesprächsnotiz"
       );
     }, { symbolName: "datei" }),
     textlink("Abbrechen", () => popup.schliessen(), { pfeil: false, klasse: "textlink-leise" })
@@ -938,7 +940,8 @@ function dienstplanPdf(k, nameVon) {
           h("header", { class: "druck-kopf" }, h("div", { class: "titel" }, "Klassendienste"), h("div", { class: "druck-angaben" }, `Klasse ${kk.bezeichnung}`)),
           h("table", { class: "druck-tabelle kl-dienstplan" }, h("thead", {}, h("tr", {}, h("th", {}, "Woche"), kk.dienste.liste.map((x) => h("th", {}, x.name)))), h("tbody", {}, zeilen)),
         ],
-        "kl-druckbereich"
+        "kl-druckbereich",
+        "Klassendienste"
       );
     }, { symbolName: "datei" }),
     textlink("Abbrechen", () => popup.schliessen(), { pfeil: false, klasse: "textlink-leise" })

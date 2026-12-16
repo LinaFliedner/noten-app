@@ -32,7 +32,7 @@ import { notenTracker } from "./notentracker.js";
 const auswahl = { zeitraum: null, sortierung: "alpha", ansicht: "tracker", trackerSortierung: "alpha" };
 tresor.beiSperre(() => (auswahl.zeitraum = null));
 const heuteIso = () => m.isoDatum(jetzt());
-const VORSCHLAEGE = ["Tests", "Vokabeltests", "Präsentationen", "Projekte", "Hefter / Mappe"];
+const VORSCHLAEGE = ["Tests", "Vokabeltests", "Sonstige Leistungen", "Hefter / Mappe"];
 
 /** Text eines Werts (Sek I Tendenz, Sek II Punkte). */
 const kurz = (e, x) => n.wertKurz(e.sekII, x, e.halbe);
@@ -454,7 +454,7 @@ function ueberschreibenLinks(e, p, teilId, t, popup, zeichne) {
   return bereich;
 }
 
-/** „+ eigener Typ“: Name, Bereich (schriftlich / sonstige Mitarbeit), Gewichtung. */
+/** „+ eigener Typ“: Name, Bereich (schriftlich / Tests / Sonstige Leistungen), Gewichtung. */
 function eigenerTypPopup(k, danach) {
   const popup = oeffnePopup({ kicker: "Leistungstyp", titel: "Eigener Typ" });
   const name = eingabe("text", "", { placeholder: "z. B. Hörverstehen", autocomplete: "off" });
@@ -463,7 +463,7 @@ function eigenerTypPopup(k, danach) {
   anhaengen(
     popup.koerper,
     feld("Name", name),
-    h("div", { class: "feld" }, h("span", { class: "feld-name" }, "Bereich"), chipAuswahl([["schriftlich", m.istSekII(k) ? "Klausuren (schriftlich)" : "schriftlich"], ["somi", "sonstige Mitarbeit"]], bereich, (w) => (bereich = w), { klasse: "chips-klein" })),
+    h("div", { class: "feld" }, h("span", { class: "feld-name" }, "Bereich"), chipAuswahl([["schriftlich", m.istSekII(k) ? "Klausuren (schriftlich)" : "schriftlich"], ["somi", "Tests"], ["sonstige", "Sonstige Leistungen"]], bereich, (w) => (bereich = w), { klasse: "chips-klein" })),
     feld("Standardgewichtung", gewicht)
   );
   anhaengen(
@@ -545,6 +545,9 @@ export function gewichtungPopup(k, zeichne) {
   const vorlage = structuredClone(k.noten);
   const popup = oeffnePopup({ kicker: k.name, titel: "Gewichtung", breit: true });
   const hatLeistungen = (id) => (z.leistungen || []).some((l) => l.kurs === k.id && l.bereich === id);
+  // Nachtrag 16.12.: Projekte, Präsentationen … die noch unter „Tests“ liegen – beim Speichern verschieben.
+  const falsch = lt.falschEinsortiert(z, k);
+  let verschieben = false;
 
   function zeichneInhalt() {
     const sichtbar = vorlage.bereiche.filter((b) => !b.ausgeblendet);
@@ -574,17 +577,30 @@ export function gewichtungPopup(k, zeichne) {
           h(
             "li",
             { class: b.ausgeblendet ? "ausgeblendet" : "" },
-            b.art === "muendlich" ? h("span", {}, b.name, h("br"), h("small", { class: "leise" }, "automatisch aus der Schnellbewertung")) : b.art === "eva" ? h("span", {}, b.name, h("br"), h("small", { class: "leise" }, "automatisch aus den Listen (EVA, OLZ, Hausaufgaben)")) : eingabe("text", b.name, { "aria-label": "Name des Bereichs", oninput: (ev) => (b.name = ev.target.value) }),
+            b.art === "muendlich" ? h("span", {}, b.name, h("br"), h("small", { class: "leise" }, "automatisch aus der Schnellbewertung")) : b.art === "eva" ? h("span", {}, b.name, h("br"), h("small", { class: "leise" }, "automatisch aus den Listen (EVA, OLZ, Hausaufgaben)")) : b.sonstige ? h("span", {}, eingabe("text", b.name, { "aria-label": "Name des Bereichs", oninput: (ev) => (b.name = ev.target.value) }), h("small", { class: "leise" }, "Projekte, Präsentationen, Portfolios …")) : eingabe("text", b.name, { "aria-label": "Name des Bereichs", oninput: (ev) => (b.name = ev.target.value) }),
             h("span", { class: "eingabe-mit-knopf" }, eingabe("number", String(b.prozent), { min: 0, max: 100, inputmode: "numeric", disabled: b.ausgeblendet, "aria-label": `${b.name} in Prozent`, onchange: (ev) => ((b.prozent = Math.max(0, Math.min(100, Number(ev.target.value) || 0))), zeichneInhalt()) }), "%"),
             h(
               "span",
               { class: "aktionen" },
               b.art === "muendlich" || b.art === "eva" ? null : textlink(b.ausgeblendet ? "einblenden" : "ausblenden", () => ((b.ausgeblendet = !b.ausgeblendet), zeichneInhalt()), { pfeil: false, klasse: "textlink-leise" }),
-              b.art === "muendlich" || b.art === "eva" || hatLeistungen(b.id) ? null : textlink("löschen", () => ((vorlage.bereiche = vorlage.bereiche.filter((x) => x !== b)), zeichneInhalt()), { pfeil: false, klasse: "textlink-warnung" })
+              b.art === "muendlich" || b.art === "eva" || b.sonstige || hatLeistungen(b.id) ? null : textlink("löschen", () => ((vorlage.bereiche = vorlage.bereiche.filter((x) => x !== b)), zeichneInhalt()), { pfeil: false, klasse: "textlink-warnung" })
             )
           )
         )
       ),
+      falsch.length && vorlage.bereiche.some((b) => b.sonstige)
+        ? hinweis(
+            h(
+              "span",
+              {},
+              verschieben
+                ? `${falsch.length === 1 ? "1 Leistung wird" : `${falsch.length} Leistungen werden`} beim Speichern nach „${vorlage.bereiche.find((b) => b.sonstige).name}“ verschoben. Bitte die Prozente prüfen. `
+                : `${falsch.length === 1 ? "1 Leistung" : `${falsch.length} Leistungen`} (${[...new Set(falsch.map((l) => (lt.typ(z, l.typ) || {}).name).filter(Boolean))].join(", ")}) ${falsch.length === 1 ? "liegt" : "liegen"} noch unter ${[...new Set(falsch.map((l) => (vorlage.bereiche.find((b) => b.id === l.bereich) || {}).name).filter(Boolean))].join(", ") || "einem anderen Bereich"}. `,
+              textlink(verschieben ? "doch nicht verschieben" : `nach „${vorlage.bereiche.find((b) => b.sonstige).name}“ verschieben`, () => ((verschieben = !verschieben), zeichneInhalt()), { pfeil: false })
+            ),
+            { art: "hinweis-butter" }
+          )
+        : null,
       h("p", { class: "nt-summe" + (summe === 100 ? "" : " falsch") }, `Summe: ${summe} %`, summe === 100 ? " ✓" : " – muss 100 % ergeben"),
       h(
         "div",
@@ -618,7 +634,7 @@ export function gewichtungPopup(k, zeichne) {
         h(
           "div",
           { class: "chips chips-klein" },
-          VORSCHLAEGE.filter((v) => !vorlage.bereiche.some((b) => b.name === v)).map((v) => h("button", { type: "button", class: "chip", onclick: () => (vorlage.bereiche.push({ id: m.neueId(), name: v, prozent: 0, art: "frei", ausgeblendet: false }), zeichneInhalt()) }, "+ " + v)),
+          VORSCHLAEGE.filter((v) => !vorlage.bereiche.some((b) => b.name === v || (v === "Sonstige Leistungen" && b.sonstige))).map((v) => h("button", { type: "button", class: "chip", onclick: () => (vorlage.bereiche.push({ id: m.neueId(), name: v, prozent: 0, art: "frei", ...(v === "Sonstige Leistungen" ? { sonstige: true } : {}), ausgeblendet: false }), zeichneInhalt()) }, "+ " + v)),
           h("button", { type: "button", class: "chip", onclick: () => (vorlage.bereiche.push({ id: m.neueId(), name: "Eigener Bereich", prozent: 0, art: "frei", ausgeblendet: false }), zeichneInhalt()) }, "+ eigener Bereich")
         )
       ),
@@ -639,6 +655,11 @@ export function gewichtungPopup(k, zeichne) {
           await tresor.aendern((d) => {
             m.pruefeKursBeschreibbar(d, k);
             d.kurse.find((x) => x.id === k.id).noten = vorlage;
+            const so = vorlage.bereiche.find((b) => b.sonstige);
+            if (verschieben && so && !so.ausgeblendet) {
+              const ids = new Set(falsch.map((l) => l.id));
+              for (const l of d.leistungen || []) if (ids.has(l.id)) l.bereich = so.id;
+            }
           });
         } catch (f) {
           protokolliere("Gewichtung", f);

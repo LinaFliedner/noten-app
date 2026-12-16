@@ -22,6 +22,7 @@ import { angezeigtesSchuljahr } from "./schuljahrwahl.js";
 import { artZeichen, beobachtungsChip } from "../funktionen/beobachten.js";
 import { leistungZaehlung } from "../funktionen/leistungsanzeige.js";
 import { editorAnmelden, wartenderEntwurf, entwurfErledigt } from "../funktionen/entwurf.js";
+import { druckVorschau } from "../funktionen/druckvorschau.js";
 
 const UEBERSCHRIFTEN = {
   schueler: { staerke: "Das gelingt dir gut", entwicklung: "Daran kannst du arbeiten" },
@@ -355,7 +356,7 @@ function seite(ziel, kontext) {
       popup.koerper,
       hinweis(PDF_HINWEIS, { art: "hinweis-warm" }),
       zuLang.length ? hinweis(`Passt auch mit 8 pt Schrift nicht auf eine Seite: ${zuLang.join(", ")}. Der Rest läuft auf eine zweite Seite. Kürze ggf. die Auswahl oder die Texte.`, { art: "hinweis-butter" }) : null,
-      h("p", { class: "klein leise" }, "Im nächsten Schritt öffnet sich das Drucken-Fenster. Mac: unten links „PDF“ → „Als PDF sichern“. iPad: im Drucken-Fenster oben auf das Teilen-Symbol tippen → „In Dateien sichern“.")
+      h("p", { class: "klein leise" }, "Im nächsten Schritt siehst du eine Vorschau. Dort wählst du „Drucken“ oder „Als PDF speichern“.")
     );
     anhaengen(
       popup.fuss,
@@ -486,26 +487,5 @@ function passendMachen(seiten) {
 
 /** Druckansicht DIN A4 hoch, eine Seite pro Person. */
 function drucken(seiten) {
-  document.getElementById("druckbereich")?.remove();
-  const bereich = h("div", { id: "druckbereich", class: "fb-druck" }, seiten);
-  document.body.append(bereich);
-  const hoch = h("link", { rel: "stylesheet", href: "css/druck-hoch.css", id: "druck-hoch" });
-  document.getElementById("druck-hoch")?.remove();
-  document.head.append(hoch);
-  document.documentElement.classList.add("druck-aktiv");
-  const aufraeumen = () => {
-    document.documentElement.classList.remove("druck-aktiv");
-    bereich.remove();
-    hoch.remove();
-    window.removeEventListener("afterprint", aufraeumen);
-  };
-  window.addEventListener("afterprint", aufraeumen);
-  let gedruckt = false;
-  const los = () => {
-    if (gedruckt) return;
-    gedruckt = true;
-    setTimeout(() => window.print(), 60);
-  };
-  hoch.addEventListener("load", los);
-  setTimeout(los, 600); // falls das Laden schon erledigt war
+  druckVorschau(h("div", { class: "fb-druck" }, seiten), { hoch: true, titel: seiten.length === 1 ? "Rückmeldebogen" : `Rückmeldebögen (${seiten.length})` });
 }

@@ -25,6 +25,7 @@ import { notenAuswahl, notenAendern } from "../funktionen/notenauswahl.js";
 import { wordTabelleKopieren, wordEinstellungen } from "../funktionen/wordtabelle.js";
 import { langDruck } from "../funktionen/journal.js";
 import { wordZeilen as nrWordZeilen } from "../speicher/notenrechner.js";
+import { druckVorschau } from "../funktionen/druckvorschau.js";
 
 const heuteIso = () => m.isoDatum(jetzt());
 const komma = (x, stellen = 1) => (Math.round(x * 10 ** stellen) / 10 ** stellen).toString().replace(".", ",");
@@ -873,7 +874,7 @@ function ergebnisseDrucken(id) {
     popup.koerper,
     hinweis("Die PDF-Datei enthält Noten und ist nicht verschlüsselt. Speichere sie nur an einem sicheren Ort.", { art: "hinweis-warm" }),
     chipAuswahl([[true, "mit Namen"], [false, "ohne Namen (nur Notenspiegel und Durchschnitt)"]], true, (w) => (mitNamen = w), { klasse: "chips-klein" }),
-    h("p", { class: "klein leise" }, "Im nächsten Schritt öffnet sich das Drucken-Fenster. Mac: unten links „PDF“ → „Als PDF sichern“. iPad: im Drucken-Fenster oben auf das Teilen-Symbol tippen → „In Dateien sichern“.")
+    h("p", { class: "klein leise" }, "Im nächsten Schritt siehst du eine Vorschau. Dort wählst du „Drucken“ oder „Als PDF speichern“.")
   );
   anhaengen(
     popup.fuss,
@@ -923,25 +924,5 @@ function drucken(id, mitNamen) {
       : null,
     h("p", { class: "druck-fuss" }, mitNamen ? "✎ = von der Lehrkraft überschrieben · NB = nicht bewertbar" : "Ohne Namen – nur Notenspiegel und Durchschnitt.")
   );
-  document.getElementById("druckbereich")?.remove();
-  document.body.append(bereich);
-  const hoch = h("link", { rel: "stylesheet", href: "css/druck-hoch.css", id: "druck-hoch" });
-  document.getElementById("druck-hoch")?.remove();
-  document.head.append(hoch);
-  document.documentElement.classList.add("druck-aktiv");
-  const aufraeumen = () => {
-    document.documentElement.classList.remove("druck-aktiv");
-    bereich.remove();
-    hoch.remove();
-    window.removeEventListener("afterprint", aufraeumen);
-  };
-  window.addEventListener("afterprint", aufraeumen);
-  let gedruckt = false;
-  const los = () => {
-    if (gedruckt) return;
-    gedruckt = true;
-    setTimeout(() => window.print(), 60);
-  };
-  hoch.addEventListener("load", los);
-  setTimeout(los, 600);
+  druckVorschau(bereich, { hoch: true, titel: l.titel });
 }

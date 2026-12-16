@@ -505,7 +505,8 @@ function listePdf(l, personen) {
           h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "Name"), spalten.map((s) => h("th", {}, s.titel)))), h("tbody", {}, personen.map((p) => h("tr", {}, h("th", {}, `${p.nachname}, ${p.vorname}`), spalten.map((s) => h("td", {}, zelle(p, s))))))),
           h("p", { class: "klein" }, `Stand ${m.datumDeutsch(heuteIso())}`)
         ),
-        "druck-abhakliste"
+        "druck-abhakliste",
+        l.titel
       );
     }, { symbolName: "datei" }),
     textlink("Abbrechen", () => popup.schliessen(), { pfeil: false, klasse: "textlink-leise" })

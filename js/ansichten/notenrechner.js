@@ -461,7 +461,9 @@ export async function zeigeNotenrechner(ziel, { param } = {}) {
             )
           : null,
         h("p", { class: "druck-fuss" }, "Erstellt mit Grade Garden – enthält keine Schülerdaten.")
-      )
+      ),
+      "",
+      "Notenschlüssel"
     );
   }
 

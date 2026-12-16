@@ -582,6 +582,19 @@ Beim ersten Start stellt die App das Datenformat auf 31 um (vorher Sicherungspun
 - [ ] 399. Klassenleitung → Noten: Spalte „Fehlzeiten“ mit Quote und Symbol. Startseite: bei Warnungen im laufenden Quartal „… Personen mit hohen Fehlzeiten“ (ohne Namen) → Liste.
 - [ ] 400. Filter „Fehlzeiten: Warnung“ zeigt nur Betroffene. Einstellungen → Noten → „Fehlzeiten-Warnung“: Grenzen ändern bzw. ausschalten → Anzeige passt sich an.
 
+## BD. Sonstige Leistungen · PDF-Vorschau (Version 0.36.0)
+
+Beim ersten Start stellt die App das Datenformat auf 32 um (vorher Sicherungspunkt, keine Daten gehen verloren).
+
+- [ ] 401. Kurs → Noten: neue Gruppe „Sonstige Leistungen“ neben „Tests“. Gewichtung: „Sonstige Leistungen“ mit 0 %, alle Noten unverändert.
+- [ ] 402. „+ Leistung“ → Typ „Projekt“ (ebenso Präsentation, Portfolio …): Bereich „Sonstige Leistungen“ ist vorgewählt. Typ „Vokabeltest“: „Tests“.
+- [ ] 403. Kurs mit einem Projekt unter „Tests“: Gewichtung zeigt „1 Leistung (Projekt) liegt noch unter Tests“ → „verschieben“ → Prozente einstellen → speichern. Das Projekt steht jetzt unter „Sonstige Leistungen“.
+- [ ] 404. Einstellungen → Leistungstypen: Auswahl „schriftlich · Tests · Sonstige Leistungen“; Änderung wirkt beim nächsten Anlegen.
+- [ ] 405. Neuer Kurs: Gewichtung Mündlich 50 · Tests 15 · Sonstige Leistungen 15 · EVA 20 %.
+- [ ] 406. Noten → PDF → „Notenübersicht“: Vorschau (quer) mit Papier. Notenrechner, Klassenliste, Abhakliste, Rückmeldebögen, Korrektur: Vorschau (hoch).
+- [ ] 407. „Drucken“ öffnet das Druckmenü; gedruckt wird nur das Papier (ohne Knöpfe).
+- [ ] 408. „Als PDF speichern“: Hinweis erscheint, Druckmenü → Teilen → „In Dateien sichern“ → PDF in Dateien prüfen. „Schließen“ bzw. ✕ führt zurück.
+
 ## Nach dem Test
 
 Wenn du die Test-Einrichtung löschen und mit echten Daten neu beginnen willst: App-Symbol lange drücken → „App entfernen“. Dabei werden alle Daten **dieser** App gelöscht. Den Passkey „Noten-App“ kannst du unter Einstellungen → Passwörter löschen.

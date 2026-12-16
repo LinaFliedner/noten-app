@@ -1445,7 +1445,7 @@ html.zieht, html.zieht * { cursor: grabbing !important; user-select: none; -webk
 @media print {
   @page { size: A4 landscape; margin: 12mm; }
   html.druck-aktiv body { background: var(--surface); }
-  html.druck-aktiv body > *:not(#druckbereich) { display: none !important; }
+  html.druck-aktiv body > *:not(#druckbereich):not(.dv-ebene) { display: none !important; }
   html.druck-aktiv #druckbereich { display: block; font-family: var(--schrift-text); color: var(--druck-schwarz); }
   .druck-kopf { margin-bottom: 8mm; }
   .druck-kopf .titel { font-family: var(--schrift-titel); font-size: 22pt; }
@@ -3095,3 +3095,38 @@ select.belegung.merk-lk1, select.belegung.merk-lk2, select.belegung.merk-gks, se
 .jr-name-mit .jr-name-knopf { display: inline-block; max-width: calc(100% - 26px); vertical-align: middle; overflow: hidden; text-overflow: ellipsis; }
 .fz-balken p { margin: 0; }
 .fz-balken-text { font-weight: 600; }
+
+/* ===================== Druckvorschau (Nachtrag 16.12.) ===================== */
+.dv-ebene { position: fixed; inset: 0; z-index: 300; display: flex; flex-direction: column; background: var(--neutral-flaeche); }
+html.dv-offen body { overflow: hidden; }
+.dv-kopf { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--a3); padding: var(--a3) var(--a4); background: var(--surface); border-bottom: 1px solid var(--kante-stark); }
+.dv-titel { font-family: var(--schrift-titel); font-size: 1.25rem; }
+.dv-flaeche { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; padding: var(--a4) 16px; }
+.dv-papier { box-sizing: border-box; width: 297mm; min-height: 210mm; padding: 12mm; margin: 0 auto; background: var(--surface); box-shadow: var(--schatten); color: var(--druck-schwarz); }
+.dv-papier.hoch { width: 210mm; min-height: 297mm; padding: 14mm; }
+.dv-fuss { display: flex; flex-wrap: wrap; align-items: center; gap: var(--a2) var(--a4); padding: var(--a3) var(--a4) max(var(--a3), env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--kante-stark); }
+.dv-hinweis { flex-basis: 100%; margin: 0; }
+.knopf-haupt.dv-zweit { --haupt: var(--surface); --haupt-hover: var(--hauch); --haupt-kante: var(--kante-stark); }
+/* Inhalt auf dem Bildschirm wie beim Drucken */
+.dv-papier #druckbereich { display: block; font-family: var(--schrift-text); color: var(--druck-schwarz); }
+.dv-papier .druck-kopf { margin-bottom: 8mm; }
+.dv-papier .druck-kopf .titel { font-family: var(--schrift-titel); font-size: 22pt; }
+.dv-papier .druck-angaben { font-size: 10pt; color: var(--druck-grau); }
+.dv-papier .druck-tabelle { width: 100%; border-collapse: collapse; font-size: 10pt; }
+.dv-papier .druck-tabelle.schmal { width: auto; min-width: 50%; }
+.dv-papier .druck-tabelle th, .dv-papier .druck-tabelle td { border-bottom: 0.5pt solid var(--druck-linie); padding: 3pt 6pt; text-align: left; }
+.dv-papier .druck-tabelle th { font-weight: 700; border-bottom: 1pt solid var(--druck-schwarz); }
+.dv-papier .druck-fuss { margin-top: 6mm; font-size: 8.5pt; color: var(--druck-grau); }
+.dv-papier #druckbereich.kl-druckbereich th.abhak, .dv-papier #druckbereich.kl-druckbereich td.abhak { width: 22mm; border-left: 0.5pt solid var(--druck-linie); }
+.dv-papier #druckbereich.kl-druckbereich .kl-druck-kontakt { font-size: 8.5pt; }
+.dv-papier .kl-druck-text { white-space: pre-wrap; }
+/* Feedbackbögen: jede Person eine Seite – in der Vorschau durch eine Trennlinie angedeutet */
+.dv-papier #druckbereich.fb-druck .fb-seite + .fb-seite { margin-top: 14mm; padding-top: 14mm; border-top: 1px dashed var(--druck-linie); }
+@media print {
+  html.druck-aktiv body > .dv-ebene { display: block !important; position: static; background: none; }
+  html.druck-aktiv .dv-kopf, html.druck-aktiv .dv-fuss { display: none !important; }
+  html.druck-aktiv .dv-flaeche { overflow: visible; padding: 0; }
+  html.druck-aktiv .dv-papier { zoom: 1 !important; width: auto; min-height: 0; padding: 0; margin: 0; box-shadow: none; }
+  html.druck-aktiv.dv-offen body { overflow: visible; }
+  html.druck-aktiv #druckbereich.fb-druck .fb-seite + .fb-seite { margin-top: 0; padding-top: 0; border-top: none; }
+}

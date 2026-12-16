@@ -1,5 +1,6 @@
 // Leistungstypen (Nachtrag 09.12.): Klassenarbeit, Test, Projekt … mit Standardbereich und Standardgewichtung.
-//   z.einstellungen.noten.leistungstypen = [{ id, name, stufe: "I" | "II", bereich: "schriftlich" | "somi", gewicht, ausgeblendet, fest? }]
+//   z.einstellungen.noten.leistungstypen = [{ id, name, stufe: "I" | "II", bereich: "schriftlich" | "somi" | "sonstige", gewicht, ausgeblendet, fest? }]
+//   "somi" = Tests (bzw. erster freier Bereich), "sonstige" = Bereich „Sonstige Leistungen“ (Nachtrag 16.12.).
 //   z.leistungen[].typ = Typ-id (optional). Die Berechnung bleibt allein in noten.js – der Typ ist nur eine Angabe.
 import * as m from "./modell.js";
 import { standardLeistungstypen } from "./format.js";
@@ -11,16 +12,32 @@ export const stufeVon = (kurs) => (m.istSekII(kurs) ? "II" : "I");
 export const typenFuer = (z, kurs) => alleTypen(z).filter((t) => t.stufe === stufeVon(kurs) && !t.ausgeblendet);
 export const verwendet = (z, id) => (z.leistungen || []).some((l) => l.typ === id);
 
+/** Name der Bereich-Angabe eines Typs. */
+export const BEREICH_NAMEN = { schriftlich: "schriftlich", somi: "Tests", sonstige: "Sonstige Leistungen" };
+/** Der Bereich „Sonstige Leistungen“ eines Kurses (oder null). */
+export const sonstigerBereich = (kurs) => (((kurs && kurs.noten) || {}).bereiche || []).find((b) => b.sonstige) || null;
+
 /**
- * Bereich im Kurs für einen Typ: „schriftlich“, wenn der Kurs einen schriftlichen Anteil hat; sonst bzw. für
- * „sonstige Mitarbeit“ der Bereich gleichen Namens oder der erste Bereich für Einzelleistungen.
+ * Bereich im Kurs für einen Typ: „schriftlich“, wenn der Kurs einen schriftlichen Anteil hat; „sonstige“ → der Bereich
+ * „Sonstige Leistungen“; sonst der Bereich gleichen Namens oder der erste übrige Bereich für Einzelleistungen.
  */
 export function bereichFuer(kurs, t) {
   const noten = kurs.noten || { schriftlich: 0, bereiche: [] };
   const einzel = (noten.bereiche || []).filter((b) => b.art !== "muendlich" && b.art !== "eva" && !b.ausgeblendet);
   if (t.bereich === "schriftlich" && (Number(noten.schriftlich) || 0) > 0) return "schriftlich";
   const gleich = einzel.find((b) => b.name.trim().toLocaleLowerCase("de") === t.name.trim().toLocaleLowerCase("de"));
-  return (gleich || einzel[0] || {}).id || ((Number(noten.schriftlich) || 0) > 0 ? "schriftlich" : null);
+  if (gleich) return gleich.id;
+  const so = einzel.find((b) => b.sonstige);
+  if (t.bereich === "sonstige" && so) return so.id;
+  const uebrig = einzel.filter((b) => !b.sonstige);
+  return ((uebrig[0] || einzel[0]) || {}).id || ((Number(noten.schriftlich) || 0) > 0 ? "schriftlich" : null);
+}
+
+/** Leistungen eines Kurses, deren Typ zu „Sonstige Leistungen“ gehört, die aber in einem anderen Bereich der SoMi liegen. */
+export function falschEinsortiert(z, kurs) {
+  const so = sonstigerBereich(kurs);
+  if (!so) return [];
+  return (z.leistungen || []).filter((l) => l.kurs === kurs.id && l.typ && l.bereich !== "schriftlich" && l.bereich !== so.id && (typ(z, l.typ) || {}).bereich === "sonstige");
 }
 
 // ---------- Ändern (innerhalb von tresor.aendern) ----------
@@ -30,7 +47,7 @@ const liste = (d) => {
   return d.einstellungen.noten.leistungstypen;
 };
 export function typAnlegen(d, { name, stufe, bereich, gewicht = 1 }) {
-  const t = { id: m.neueId(), name: String(name).trim(), stufe, bereich: bereich === "schriftlich" ? "schriftlich" : "somi", gewicht: Number(gewicht) > 0 ? Number(gewicht) : 1, ausgeblendet: false };
+  const t = { id: m.neueId(), name: String(name).trim(), stufe, bereich: ["schriftlich", "sonstige"].includes(bereich) ? bereich : "somi", gewicht: Number(gewicht) > 0 ? Number(gewicht) : 1, ausgeblendet: false };
   if (!t.name) throw new Error("Name fehlt");
   liste(d).push(t);
   return t;
