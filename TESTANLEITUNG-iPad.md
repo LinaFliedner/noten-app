@@ -568,6 +568,20 @@ Beim ersten Start stellt die App das Datenformat auf 30 um (vorher Sicherungspun
 - [ ] 390. Entwicklung (1. HJ): Q1 viele V, Q2 wenige → „… kamst du häufig zu spät, … nur noch einmal …“. Ab 3 V Zielvorschlag „Ich bin zu Stundenbeginn pünktlich an meinem Platz.“
 - [ ] 391. Klassenleitung → Noten: Spalte „V“ (deine Kurse, gewählter Zeitraum). Filter: Gruppe „Verspätungen: keine · 1–2 · 3 und mehr“.
 
+## BC. Klickreihenfolge EVA/OLZ · Monatskästen · Fehlzeiten-Warnung (Version 0.35.0)
+
+Beim ersten Start stellt die App das Datenformat auf 31 um (vorher Sicherungspunkt, keine Daten gehen verloren).
+
+- [ ] 392. EVA/OLZ- und Hausaufgaben-Liste: Feld mehrmals antippen → leer → ✓ → – → N → ✓★ → U → leer. Langes Drücken: alle Status in derselben Reihenfolge. Quoten unverändert.
+- [ ] 393. Notentabelle (1. HJ): über den Daten eine Zeile mit Monatskästen („Oktober 2026“, „November 2026“ …), an der Quartalsgrenze eine kräftigere Linie. Ø/Gesamt ohne Kasten.
+- [ ] 394. Noten-Tracker (Bereich aufklappen) und Listen mit Datumsspalten: ebenso Monatskästen.
+- [ ] 395. In der Tabelle senkrecht scrollen: Bereichs-, Monats- und Datumszeile bleiben oben stehen.
+- [ ] 396. Person mit vielen „fehlt“: Symbol neben dem Namen (grau = Hinweis ab 25 %, terracotta = Warnung ab 50 %). Antippen: „Fehlt in … von … erfassten Stunden (… %) …“ und der Untis-Hinweis. Weniger als 6 erfasste Stunden: kein Symbol.
+- [ ] 397. Warnung: an der Gesamtnote „Fehlzeiten prüfen“; „Note eingetragen“ → Rückfrage → trotzdem eintragen möglich.
+- [ ] 398. Schülerseite → „Mitarbeit“: „Fehlzeiten im Zeitraum: … von … Stunden“. Rückmeldung: Hinweisbalken oben, Satz in „Das klappt noch nicht“, Tipp; Gesprächsansicht ohne Balken und ohne Zahlen.
+- [ ] 399. Klassenleitung → Noten: Spalte „Fehlzeiten“ mit Quote und Symbol. Startseite: bei Warnungen im laufenden Quartal „… Personen mit hohen Fehlzeiten“ (ohne Namen) → Liste.
+- [ ] 400. Filter „Fehlzeiten: Warnung“ zeigt nur Betroffene. Einstellungen → Noten → „Fehlzeiten-Warnung“: Grenzen ändern bzw. ausschalten → Anzeige passt sich an.
+
 ## Nach dem Test
 
 Wenn du die Test-Einrichtung löschen und mit echten Daten neu beginnen willst: App-Symbol lange drücken → „App entfernen“. Dabei werden alle Daten **dieser** App gelöscht. Den Passkey „Noten-App“ kannst du unter Einstellungen → Passwörter löschen.

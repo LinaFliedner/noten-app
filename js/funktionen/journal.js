@@ -128,12 +128,23 @@ export function journalFuss(teile) {
  * zelle(zeile, spalte, gruppe) → Inhalt (Node) oder null; das Rasterfeld wird ein Knopf, wenn spalte.beiZelle gesetzt ist.
  * fuss(spalte, gruppe) → kurzer Text unter der Spalte (z. B. „22 / 27“) oder null.
  */
-export function journalRaster({ gruppen, zeilen, zelle, fuss = null, beiZelle = null, namensTitel = "", klasse = "" }) {
+export function journalRaster({ gruppen, zeilen, zelle, fuss = null, beiZelle = null, namensTitel = "", klasse = "", quartalsBeginne = [] }) {
   const sichtbar = gruppen.filter((g) => g.spalten.length);
+  // Nachtrag 16.12.: Monatszeile (Kästen über den Spalten eines Monats) und Linie an Quartalsgrenzen –
+  // nur für Spalten mit Datum (s.datum, ISO). Spalten ohne Datum bekommen keinen Kasten.
+  const mitMonaten = sichtbar.some((g) => g.spalten.some((s) => s.datum));
+  const qGrenze = (vor, jetzt) => !!(vor && jetzt && quartalsBeginne.some((q) => vor < q && jetzt >= q));
+  for (const g of sichtbar) {
+    let vor = null;
+    for (const s of g.spalten) {
+      s.quartalsGrenze = !!(s.datum && qGrenze(vor, s.datum));
+      if (s.datum) vor = s.datum;
+    }
+  }
   const kopf1 = h(
     "tr",
     { class: "jr-gruppen" },
-    h("th", { class: "jr-name jr-ecke", rowspan: "2", scope: "col" }, namensTitel),
+    h("th", { class: "jr-name jr-ecke", rowspan: mitMonaten ? "3" : "2", scope: "col" }, namensTitel),
     sichtbar.map((g, gi) =>
       h(
         "th",
@@ -144,6 +155,7 @@ export function journalRaster({ gruppen, zeilen, zelle, fuss = null, beiZelle = 
       )
     )
   );
+  const monatsZeile = mitMonaten ? h("tr", { class: "jr-monate" }, sichtbar.flatMap((g, gi) => monatsZellen(g.spalten, gi))) : null;
   const kopf2 = h(
     "tr",
     { class: "jr-spalten" },
@@ -151,7 +163,7 @@ export function journalRaster({ gruppen, zeilen, zelle, fuss = null, beiZelle = 
       g.spalten.map((s, si) =>
         h(
           "th",
-          { scope: "col", class: "jr-spalte" + (gi && !si ? " jr-trenn" : "") + (s.schmal ? " jr-schmal" : "") + (s.breit ? " jr-breit" : "") + (s.schraffiert ? " jr-schraffiert" : ""), title: s.titel || null },
+          { scope: "col", class: "jr-spalte" + (gi && !si ? " jr-trenn" : "") + (s.quartalsGrenze ? " jr-qgrenze" : "") + (s.schmal ? " jr-schmal" : "") + (s.breit ? " jr-breit" : "") + (s.schraffiert ? " jr-schraffiert" : ""), title: s.titel || null },
           s.beiKopf
             ? h("button", { type: "button", class: "jr-kopf-knopf", onclick: (ev) => s.beiKopf(ev.currentTarget), "aria-label": s.titel || `${s.oben || ""} ${s.unten || ""}`.trim() }, s.oben ? h("small", {}, s.oben) : null, h("span", {}, s.unten ?? ""))
             : [s.oben ? h("small", {}, s.oben) : null, h("span", {}, s.unten ?? "")]
@@ -163,12 +175,12 @@ export function journalRaster({ gruppen, zeilen, zelle, fuss = null, beiZelle = 
     h(
       "tr",
       {},
-      h("th", { scope: "row", class: "jr-name" }, z.beiName ? h("button", { type: "button", class: "jr-name-knopf", onclick: z.beiName }, z.name, z.unter ? h("small", { class: "name-angaben" }, z.unter) : null) : [z.name, z.unter ? h("small", { class: "name-angaben" }, z.unter) : null]),
+      h("th", { scope: "row", class: "jr-name" + (z.zusatz ? " jr-name-mit" : "") }, z.beiName ? h("button", { type: "button", class: "jr-name-knopf", onclick: z.beiName }, z.name, z.unter ? h("small", { class: "name-angaben" }, z.unter) : null) : [z.name, z.unter ? h("small", { class: "name-angaben" }, z.unter) : null], z.zusatz || null),
       sichtbar.flatMap((g, gi) =>
         g.spalten.map((s, si) => {
           const inhalt = zelle(z, s, g);
           const klick = s.beiZelle || beiZelle;
-          const td = h("td", { class: "jr-zelle" + (gi && !si ? " jr-trenn" : "") + (s.schmal ? " jr-schmal" : "") + (s.breit ? " jr-breit" : "") + (s.schraffiert ? " jr-schraffiert" : "") });
+          const td = h("td", { class: "jr-zelle" + (gi && !si ? " jr-trenn" : "") + (s.quartalsGrenze ? " jr-qgrenze" : "") + (s.schmal ? " jr-schmal" : "") + (s.breit ? " jr-breit" : "") + (s.schraffiert ? " jr-schraffiert" : "") });
           if (klick && !s.schraffiert) {
             const knopf = h("button", { type: "button", class: "jr-feld", "aria-label": `${z.name}: ${s.titel || s.unten || ""}` }, inhalt);
             knopf.addEventListener("click", (ev) => klick(z, s, ev.currentTarget, g));
@@ -188,7 +200,7 @@ export function journalRaster({ gruppen, zeilen, zelle, fuss = null, beiZelle = 
         sichtbar.flatMap((g, gi) => g.spalten.map((s, si) => h("td", { class: "jr-zelle" + (gi && !si ? " jr-trenn" : "") + (s.schmal ? " jr-schmal" : "") }, fuss(s, g) || "")))
       )
     : null;
-  return h("div", { class: `jr-scroll ${klasse}`.trim() }, h("table", { class: "jr-tabelle" }, h("thead", {}, kopf1, kopf2), h("tbody", {}, koerper, fussZeile)));
+  return h("div", { class: `jr-scroll ${klasse}`.trim() }, h("table", { class: "jr-tabelle" }, h("thead", {}, kopf1, monatsZeile, kopf2), h("tbody", {}, koerper, fussZeile)));
 }
 
 /** Langer Druck (550 ms) auf ein Element; danach wird der Klick nicht ausgewertet. */
@@ -212,5 +224,35 @@ export function langDruck(el, fn) {
       }
     },
     true
+  );
+}
+
+// ---------- Monatskästen (Nachtrag 16.12.) ----------
+const MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+const MONATE_KURZ = ["Jan.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sep.", "Okt.", "Nov.", "Dez."];
+/** Monatsname: lang bei genug Spalten, sonst kurz („Dez. 26“). */
+export function monatsName(iso, spaltenAnzahl) {
+  const [j, mo] = iso.split("-").map(Number);
+  return spaltenAnzahl >= 2 ? `${MONATE[mo - 1]} ${j}` : `${MONATE_KURZ[mo - 1]} ${String(j).slice(2)}`;
+}
+/** Läufe gleicher Monate über einer Spaltenliste: [{ monat: "2026-12" | null, anzahl, quartalsGrenze, datum }] */
+export function monatsLaeufe(spalten) {
+  const laeufe = [];
+  for (const s of spalten) {
+    const monat = s.datum ? s.datum.slice(0, 7) : null;
+    const letzter = laeufe[laeufe.length - 1];
+    if (letzter && letzter.monat === monat && !s.quartalsGrenze) letzter.anzahl += 1;
+    else laeufe.push({ monat, anzahl: 1, quartalsGrenze: !!s.quartalsGrenze, datum: s.datum || null });
+  }
+  return laeufe;
+}
+/** Zellen der Monatszeile für eine Gruppe (th mit colspan; Kasten nur bei Datum). */
+export function monatsZellen(spalten, gi = 0, { tag = "th" } = {}) {
+  return monatsLaeufe(spalten).map((x, i) =>
+    h(
+      tag,
+      { colspan: String(x.anzahl), class: "jr-monat" + (gi && !i ? " jr-trenn" : "") + (x.quartalsGrenze ? " jr-qgrenze" : ""), scope: x.monat ? "colgroup" : null },
+      x.monat ? h("span", { class: "monats-kasten", title: monatsName(x.datum, 3) }, monatsName(x.datum, x.anzahl)) : null
+    )
   );
 }

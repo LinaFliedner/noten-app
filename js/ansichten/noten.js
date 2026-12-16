@@ -1,6 +1,10 @@
 // Notenverwaltung: Übersicht (#/noten), Notenseite eines Kurses (#/noten/<Kurs>) und Schnelleingabe (#/leistung/<id>).
 // Alle Noten kommen aus der zentralen Berechnung noten.berechneKurs() – keine Ansicht rechnet selbst.
 // Gespeichert wird nur bei einer Eingabe (ein Tipp = eine Speicherung), nie beim Öffnen oder Umschalten.
+import { fehlzeitSymbol } from "../funktionen/fehlzeitanzeige.js";
+import { fehlzeitVon } from "../funktionen/notensperrung.js";
+import * as bw from "../speicher/bewertung.js";
+import { monatsZellen } from "../funktionen/journal.js";
 import * as qu from "../funktionen/quartale.js";
 import * as nm from "../funktionen/notenmarke.js";
 import * as mk from "../funktionen/merkmale.js";
@@ -148,6 +152,22 @@ function notenTabelle(e, lesen, zeichne, sichtbar = null) {
   // Kopf: Gruppenzeile + Spaltenzeile
   const gruppenZeile = h("tr", { class: "nt-gruppen" }, h("th", { class: "vl-name" }, ""));
   const spaltenZeile = h("tr", {}, h("th", { class: "vl-name" }, "Name"));
+  // Nachtrag 16.12.: Monatszeile (Kästen) und Linie an Quartalsgrenzen über den Leistungsspalten
+  const sjT = m.schuljahr(z, k.schuljahr);
+  const zrT = sjT ? bw.zeitraeume(sjT) : null;
+  const qBeginne = zrT ? [zrT.q2[0], zrT.q3[0], zrT.q4[0]] : [];
+  const monatsZeile = h("tr", { class: "nt-monate" }, h("th", { class: "vl-name" }, ""));
+  const qGrenzeVon = new Set();
+  for (const g of gruppen) {
+    let vor = null;
+    const spaltenM = g.leistungen.map((l) => {
+      const grenze = !!(vor && qBeginne.some((q) => vor < q && l.datum >= q));
+      if (grenze) qGrenzeVon.add(l.id);
+      vor = l.datum || vor;
+      return { datum: l.datum || null, quartalsGrenze: grenze };
+    });
+    monatsZeile.append(...monatsZellen([...spaltenM, { datum: null }], 1));
+  }
   for (const g of gruppen) {
     const breite = g.leistungen.length + 1;
     gruppenZeile.append(h("th", { colspan: String(breite), class: `nt-gruppe kf-${k.farbe}` }, g.name));
@@ -155,7 +175,7 @@ function notenTabelle(e, lesen, zeichne, sichtbar = null) {
       spaltenZeile.append(
         h(
           "th",
-          {},
+          { class: qGrenzeVon.has(l.id) ? "jr-qgrenze" : null },
           h(
             "button",
             { type: "button", class: "nt-kopf", disabled: lesen, onclick: (ev) => leistungMenue(ev.currentTarget, k, l, zeichne) },
@@ -169,6 +189,7 @@ function notenTabelle(e, lesen, zeichne, sichtbar = null) {
     spaltenZeile.append(h("th", { class: "nt-ergebnis" }, g.muendlich ? "aus Schnellb." : "Ø"));
   }
   gruppenZeile.append(h("th", { colspan: String((zeugnis ? 3 : 2) + quartale.length), class: "nt-gruppe nt-summen" }, "Ergebnis"));
+  monatsZeile.append(h("th", { colspan: String((zeugnis ? 3 : 2) + quartale.length), class: "jr-monat" }));
   spaltenZeile.append(
     h("th", { class: "nt-ergebnis" }, "SoMi"),
     ...quartale.map((x) => h("th", { class: "nt-ergebnis nt-quartal" }, x.name)),
@@ -181,7 +202,9 @@ function notenTabelle(e, lesen, zeichne, sichtbar = null) {
 
   const zeilen = personen.map((p) => {
     const r = e.personen.get(p.id);
-    const tr = h("tr", {}, h("th", { class: "vl-name", scope: "row" }, h("a", { href: `#/schueler/${p.id}` }, `${p.nachname}, ${p.vorname}`), mk.angabenZeile(z, k, p)));
+    // Nachtrag 16.12.: Fehlzeiten-Symbol neben dem Namen (Antippen: Einzelheiten)
+    const fzr = fehlzeitVon(z, e, p.id);
+    const tr = h("tr", {}, h("th", { class: "vl-name", scope: "row" }, h("a", { href: `#/schueler/${p.id}` }, `${p.nachname}, ${p.vorname}`), fehlzeitSymbol(fzr, { name: `${p.vorname} ${p.nachname}`, zeitraum: e.zeitraum }), mk.angabenZeile(z, k, p)));
     for (const g of gruppen) {
       for (const l of g.leistungen) {
         const ein = (l.eintraege || {})[p.id] || {};
@@ -189,7 +212,7 @@ function notenTabelle(e, lesen, zeichne, sichtbar = null) {
         tr.append(
           h(
             "td",
-            { class: gesperrt ? "nt-aus" : "" },
+            { class: (gesperrt ? "nt-aus" : "") + (qGrenzeVon.has(l.id) ? " jr-qgrenze" : "") },
             gesperrt
               ? "–"
               : h("button", { type: "button", class: "vl-zelle", disabled: lesen, onclick: (ev) => notePopup(k, l, p, ev.currentTarget, zeichne) }, ein.nb ? h("span", { class: "klein leise" }, "NB") : ein.nachschreiben && !eingabeText(ein.note) ? h("span", { class: "nt-offen" }, "nachschr.") : [eingabeText(ein.note), e.sekII && eingabeText(ein.note) && nm.einstellungen().sek2Note ? h("small", { class: "np-entsprechung nt-entsprechung" }, nm.minus(nm.noteZuPunkten(ein.note))) : null])
@@ -208,6 +231,8 @@ function notenTabelle(e, lesen, zeichne, sichtbar = null) {
       }),
       ergebnisZelle(e, p, "gesamt", r.gesamt, r.gesamt.vorlaeufig ? " vorl." : "", zeichne, lesen, true)
     );
+    // Warnung: Hinweis an der Zeitraumnote
+    if (fzr.stufe === "warnung") tr.lastElementChild.append(h("span", { class: "nt-fz-gesamt", title: "Hohe Fehlzeiten – Bewertungsgrundlage prüfen." }, "Fehlzeiten prüfen"));
     if (zeugnis)
       tr.append(
         h(
@@ -222,7 +247,7 @@ function notenTabelle(e, lesen, zeichne, sichtbar = null) {
   return h(
     "div",
     { class: "formular" },
-    h("div", { class: "vl-rahmen nt-rahmen" }, h("table", { class: "vl-tabelle nt-tabelle" }, h("thead", {}, gruppenZeile, spaltenZeile), h("tbody", {}, zeilen, sichtbar ? durchschnittZeile(e, personen, gruppen, zeugnis, quartale.length) : null))),
+    h("div", { class: "vl-rahmen nt-rahmen" }, h("table", { class: "vl-tabelle nt-tabelle" }, h("thead", {}, gruppenZeile, monatsZeile, spaltenZeile), h("tbody", {}, zeilen, sichtbar ? durchschnittZeile(e, personen, gruppen, zeugnis, quartale.length) : null))),
     h("p", { class: "klein leise" }, "Zelle antippen zum Ändern · Spaltenkopf: Leistung bearbeiten · Ergebnis antippen: Berechnung ansehen und überschreiben · ✎ = überschrieben · vorl. = ohne schriftliche Leistung · grau = Vorschlag")
   );
 }

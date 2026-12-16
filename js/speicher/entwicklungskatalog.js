@@ -47,6 +47,9 @@ export const SAETZE = {
   // Pünktlichkeit (Nachtrag 15.12.)
   verspaetungBesser: { gruppe: "Pünktlichkeit", name: "deutlich weniger", text: "{q_vorher} kamst du {haeufig_vorher} zu spät, {q_jetzt} nur noch {haeufig_jetzt} – du bist deutlich pünktlicher geworden." },
   verspaetungSchlechter: { gruppe: "Pünktlichkeit", name: "deutlich mehr", text: "{q_jetzt} kamst du öfter zu spät als {q_vorher}." },
+  // Anwesenheit (Nachtrag 16.12.)
+  fehlzeitBesser: { gruppe: "Anwesenheit", name: "deutlich regelmäßiger", text: "{q_jetzt} warst du deutlich regelmäßiger im Unterricht als {q_vorher}." },
+  fehlzeitSchlechter: { gruppe: "Anwesenheit", name: "deutlich häufiger gefehlt", text: "{q_jetzt} hast du deutlich häufiger gefehlt als {q_vorher}." },
   // Regelverhalten inkl. TPU
   regelBesser: { gruppe: "Regelverhalten", name: "verbessert", text: "Du hast {q_jetzt} deutlich seltener Ermahnungen gebraucht – das ist ein echter Fortschritt." },
   regelSchlechter: { gruppe: "Regelverhalten", name: "schwieriger", text: "{q_jetzt} hast du öfter Ermahnungen gebraucht als {q_vorher}." },
@@ -116,6 +119,7 @@ export const ZIELE = {
   hilfe: { anlass: "wartet auf Hilfe / braucht Unterstützung", text: "Ich versuche es zuerst allein, schaue dann ins Heft und frage erst danach.", hinweis: "beide Bemerkungen zusammen ≤ 1× oder „löst Aufgaben selbstständig“ ≥ 2×" },
   hausaufgaben: { anlass: "Hausaufgaben ↘/fehlen", text: "Ich habe meine Hausaufgaben jedes Mal vollständig dabei.", hinweis: "Hausaufgaben-Quote ≥ 90 %" },
   eva: { anlass: "EVA/OLZ ↘", text: "Ich erledige in der Lernzeit alle Pflichtaufgaben.", hinweis: "EVA/OLZ-Quote ≥ 90 %" },
+  anwesenheit: { anlass: "Fehlzeiten ab Hinweis-Stufe", text: "Ich bin in jeder Stunde da – und wenn ich fehle, hole ich den Stoff bis zur nächsten Stunde nach.", hinweis: "Fehlquote im nächsten Zeitraum unter 25 %" },
   puenktlich: { anlass: "mindestens 3 Verspätungen", text: "Ich bin zu Stundenbeginn pünktlich an meinem Platz.", hinweis: "höchstens 1 Verspätung im nächsten Zeitraum" },
   material: { anlass: "Material fehlt", text: "Ich packe meine Tasche am Abend vorher nach dem Stundenplan.", hinweis: "„Material fehlt“ ≤ 1×" },
   hefter: { anlass: "Hefter unvollständig / Arbeitsblätter fehlen", text: "Ich hefte jedes Blatt sofort ein und vergleiche einmal pro Woche meinen Hefter.", hinweis: "Bemerkungen ≤ 1×" },

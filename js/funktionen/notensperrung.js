@@ -1,5 +1,6 @@
 // „Note eingetragen“ – Bedienung (Nachtrag 09.12.): Schloss-Anzeige, Sperren/Aufheben mit Rückfrage und
 // Rückgängig, „Alle Noten von Q1 als eingetragen markieren“ mit Vorschau. Rechnung: speicher/notensperre.js.
+import * as fz from "../speicher/fehlzeiten.js";
 import { h, ersetze, anhaengen, knopfHaupt, textlink } from "../kern/dom.js";
 import { symbol } from "../kern/symbole.js";
 import { oeffnePopup, meldung, dauerMeldung } from "../kern/popup.js";
@@ -51,8 +52,14 @@ async function aendernMitText(fn, text) {
 }
 
 /** Abschnitt für das Detail-Fenster einer Note (nur für die Lehrkraft). */
+const heuteIso = () => m.isoDatum(jetzt());
+/** Fehlzeiten-Stufe einer Person im Zeitraum dieser Berechnung (Nachtrag 16.12.). */
+export const fehlzeitVon = (z, e, pid) => fz.fuerPerson(z, e.kurs.id, pid, e.von, e.bis, heuteIso());
+const FZ_TEXT = "Hohe Fehlzeiten – Bewertungsgrundlage prüfen.";
+
 export function sperrAbschnitt(e, p, r, { lesen = false, danach = () => {} } = {}) {
   const z = tresor.daten();
+  const warnung = fehlzeitVon(z, e, p.id).stufe === "warnung";
   const s0 = ns.sperreVon(z, e.kurs.id, e.zeitraum, p.id);
   const verlauf = ((s0 && s0.verlauf) || []).map((v) => `${v.art === "eingetragen" ? "eingetragen" : "Sperre aufgehoben"} am ${datumKurz(v.datum)}`);
   const neuNach = r.gesperrt ? ns.nachEintragung(z, e.kurs.id, e.zeitraum, p.id).size : 0;
@@ -68,6 +75,7 @@ export function sperrAbschnitt(e, p, r, { lesen = false, danach = () => {} } = {
         ]
       : null,
     verlauf.length ? h("p", { class: "klein leise" }, verlauf.join(" · ")) : null,
+    warnung ? h("p", { class: "klein fz-pruefen" }, FZ_TEXT) : null,
     lesen
       ? null
       : h(
@@ -76,9 +84,20 @@ export function sperrAbschnitt(e, p, r, { lesen = false, danach = () => {} } = {
           r.gesperrt
             ? textlink("Sperre aufheben", () => aufhebenFragen(e, p, danach), { pfeil: false, klasse: "textlink-warnung" })
             : r.gesamt.wert !== null && r.gesamt.wert !== undefined
-              ? knopfHaupt("Note eingetragen", () => einzelnSperren(e, p, danach), { symbolName: "schloss" })
+              ? knopfHaupt("Note eingetragen", () => (warnung ? sperrenTrotzFehlzeiten(e, p, danach) : einzelnSperren(e, p, danach)), { symbolName: "schloss" })
               : h("span", { class: "klein leise" }, "Noch keine Note.")
         )
+  );
+}
+
+/** Kurze Rückfrage bei Fehlzeiten-Warnung – sperren bleibt möglich. */
+function sperrenTrotzFehlzeiten(e, p, danach) {
+  const popup = oeffnePopup({ kicker: zeitraumName(e.zeitraum), titel: "Hohe Fehlzeiten" });
+  anhaengen(popup.koerper, h("p", {}, `${FZ_TEXT} Note trotzdem als eingetragen markieren?`), h("p", { class: "klein leise" }, fz.UNTIS_HINWEIS));
+  anhaengen(
+    popup.fuss,
+    knopfHaupt("Trotzdem eintragen", () => (popup.schliessen(), einzelnSperren(e, p, danach)), { symbolName: "schloss" }),
+    textlink("Abbrechen", () => popup.schliessen(), { pfeil: false, klasse: "textlink-leise" })
   );
 }
 
@@ -128,14 +147,16 @@ export function alleSperrenPopup(e, danach) {
   const mitNote = personen.filter((p) => !e.personen.get(p.id).gesperrt && gesamtText(e, e.personen.get(p.id)));
   const ohne = personen.filter((p) => !gesamtText(e, e.personen.get(p.id)));
   const schon = personen.filter((p) => e.personen.get(p.id).gesperrt);
+  const mitWarnung = new Set(mitNote.filter((p) => fehlzeitVon(z, e, p.id).stufe === "warnung").map((p) => p.id));
   const popup = oeffnePopup({ kicker: e.kurs.name, titel: `Alle Noten von ${zeitraumName(e.zeitraum)} als eingetragen markieren`, breit: true });
   anhaengen(
     popup.koerper,
     mitNote.length
-      ? h("ul", { class: "liste sperr-vorschau" }, mitNote.map((p) => h("li", {}, h("span", {}, `${p.nachname}, ${p.vorname}`), h("span", { class: "wert" }, gesamtText(e, e.personen.get(p.id))))))
+      ? h("ul", { class: "liste sperr-vorschau" }, mitNote.map((p) => h("li", {}, h("span", {}, `${p.nachname}, ${p.vorname}`, mitWarnung.has(p.id) ? h("span", { class: "fz-symbol fz-warnung", title: FZ_TEXT }, symbol("warnung")) : null), h("span", { class: "wert" }, gesamtText(e, e.personen.get(p.id))))))
       : h("p", {}, "Es gibt keine Note, die noch eingetragen werden kann."),
     ohne.length ? h("p", { class: "klein leise" }, `Ohne Note (übersprungen): ${ohne.map((p) => `${p.vorname} ${p.nachname}`).join(", ")}`) : null,
-    schon.length ? h("p", { class: "klein leise" }, `Schon eingetragen: ${schon.length}`) : null
+    schon.length ? h("p", { class: "klein leise" }, `Schon eingetragen: ${schon.length}`) : null,
+    mitWarnung.size ? h("p", { class: "klein fz-pruefen" }, `${mitWarnung.size} ${mitWarnung.size === 1 ? "Person" : "Personen"} mit hohen Fehlzeiten (Symbol) – Bewertungsgrundlage prüfen. Eintragen bleibt möglich.`) : null
   );
   anhaengen(
     popup.fuss,

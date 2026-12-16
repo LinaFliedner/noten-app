@@ -70,6 +70,10 @@
   --name-text: #3d4654;          /* Namen unter dem Punkt */
   --note-grau: #8a93a3;          /* Note zu Sek-II-Punkten, Aufgabenpunkte */
   --entwicklung-flaeche: #eef2f8; /* „So hast du dich entwickelt“ (Nachtrag 13.12.) */
+  --monat-flaeche: #f3efe8;      /* Monatskästen über Datumsspalten (Nachtrag 16.12.) */
+  --monat-rand: #e2dccf;
+  --fehlzeit-hinweis: #8a93a3;   /* Fehlzeiten: Hinweis (grau) */
+  --fehlzeit-warnung: #b87965;   /* Fehlzeiten: Warnung (Terracotta, keine Ampelfarbe) */
   --ziel-flaeche: #f6ebe6;       /* „Dein Ziel fürs nächste Quartal“ */
   --stern-terracotta: #b87965;   /* Sterne für Arbeiten und Tests in der Kurve */
   /* Merkmal-Chips (Nachtrag 09.12.): zarte Pastelltöne, dunkle Schrift – keine Ampelfarben */
@@ -3067,3 +3071,27 @@ select.belegung.merk-lk1, select.belegung.merk-lk2, select.belegung.merk-gks, se
 .kl-v { text-align: center; width: 36px; }
 .ng-verspaetung { display: block; margin-top: 4px; font-size: 13px; }
 .ng-verspaetung summary { cursor: pointer; min-height: 28px; line-height: 28px; color: var(--muted); }
+/* ---------- Monatskästen und Quartalsgrenzen (Nachtrag 16.12.) ---------- */
+.jr-monat { padding: 3px 2px 2px !important; background: var(--karte); vertical-align: bottom; }
+.monats-kasten { display: block; margin: 0 2px; padding: 1px 6px; background: var(--monat-flaeche); border: 1px solid var(--monat-rand); border-radius: 6px; font-family: var(--schrift-kicker); font-size: 15px; line-height: 1.25; color: var(--label); text-align: center; white-space: nowrap; overflow: hidden; }
+.jr-qgrenze { border-left: 2px solid color-mix(in srgb, var(--muted) 55%, transparent) !important; }
+/* Tabellenkopf (Gruppen, Monate, Daten) bleibt beim senkrechten Scrollen oben – der Rahmen scrollt in beide Richtungen */
+.jr-scroll, .nt-rahmen { max-height: calc(100dvh - 140px); overflow: auto; }
+.jr-tabelle thead, .nt-tabelle thead { position: sticky; top: 0; z-index: 4; background: var(--karte); }
+.jr-tabelle thead th, .nt-tabelle thead th { background: var(--karte); }
+.nt-monate th { padding: 2px 2px 0 !important; }
+/* ---------- Fehlzeiten (Nachtrag 16.12.) ---------- */
+.fz-symbol { display: inline-flex; align-items: center; justify-content: center; border: none; background: none; padding: 2px; margin-left: 4px; vertical-align: middle; cursor: pointer; min-width: 22px; min-height: 22px; }
+.fz-symbol .symbol { width: 15px; height: 15px; }
+.fz-hinweis { color: var(--fehlzeit-hinweis); }
+.fz-warnung { color: var(--fehlzeit-warnung); }
+.fz-pruefen { color: var(--fehlzeit-warnung); font-weight: 600; }
+.fz-zeile { display: flex; align-items: center; gap: 4px; font-size: 13px; color: var(--muted); margin-top: 4px; }
+.fz-start { margin-top: var(--a3); }
+.fz-balken { margin: 0 0 var(--a3); padding: 10px 14px; border-radius: var(--radius); background: var(--ziel-flaeche); color: var(--ink); display: flex; gap: 8px; align-items: flex-start; }
+.fz-balken .symbol { width: 18px; height: 18px; color: var(--fehlzeit-warnung); flex: none; margin-top: 1px; }
+.nt-fz-gesamt { display: block; font-size: 10.5px; font-weight: 600; color: var(--fehlzeit-warnung); line-height: 1.1; }
+.jr-name-mit { white-space: nowrap; }
+.jr-name-mit .jr-name-knopf { display: inline-block; max-width: calc(100% - 26px); vertical-align: middle; overflow: hidden; text-overflow: ellipsis; }
+.fz-balken p { margin: 0; }
+.fz-balken-text { font-weight: 600; }

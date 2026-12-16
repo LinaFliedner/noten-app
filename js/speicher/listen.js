@@ -38,12 +38,13 @@ export const STATUS = {
     ["v", "V", "vergessen"],
     ["mv", "MV", "mehrfach vergessen"],
   ],
+  // Nachtrag 16.12.: Tipp-Reihenfolge leer → ✓ → – → N → ✓★ → U → leer (Anteile unverändert)
   eva: [
     ["ok", "✓", "abgegeben", 1],
-    ["gut", "✓★", "besonders gut", 1],
-    ["nach", "N", "nachgezeigt", 0.45],
-    ["unv", "U", "unvollständig", 0.1],
     ["nicht", "–", "nicht abgegeben", 0],
+    ["nach", "N", "nachgezeigt", 0.45],
+    ["gut", "✓★", "besonders gut", 1],
+    ["unv", "U", "unvollständig", 0.1],
   ],
 };
 export const statusListe = (l) => (bewertet(l) ? STATUS.eva : l.art === "abhaken" ? STATUS.abhaken : []);

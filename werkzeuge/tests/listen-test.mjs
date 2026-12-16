@@ -40,7 +40,7 @@ gleich("Leer zählt nicht (nur ★ = 100 %) → 1,0", li.erfuellung(z, "k", "b",
 li.setzen(z, eva.id, s1, "c", { status: "nicht" });
 gleich("0 % → 6,0", li.erfuellung(z, "k", "c", "2026-08-03", "2027-01-31").notenwert, 6);
 gleich("Ganz leer → keine Note", li.erfuellung(z, "k", "x", "2026-08-03", "2027-01-31").notenwert, null);
-gleich("Weitere Anteile: unvollständig 10 %", li.STATUS.eva.map((s) => s[3]), [1, 1, 0.45, 0.1, 0]);
+gleich("Anteile unverändert (✓ 100, ✓★ 100, N 45, U 10, – 0 %)", Object.fromEntries(li.STATUS.eva.map((s) => [s[0], s[3]])), { ok: 1, nicht: 0, nach: 0.45, gut: 1, unv: 0.1 });
 z.listen[0].spalten[0].gewicht = 2;
 gleich("Gewicht je Spalte (2×100 + 45 + 0) / 4", li.erfuellung(z, "k", "a", "2026-08-03", "2027-01-31").quote * 100, 61.25);
 z.listen[0].spalten[0].gewicht = 1;
@@ -75,7 +75,7 @@ gleich("… nach mehrfachem Abfragen nicht vervielfacht", [lv2.zuverlaessigkeit,
 // ---------- Abhaken und Sonstige Liste ----------
 const ab = li.neueListe({ kurs: "k", art: "abhaken", titel: "Mappe" });
 gleich("Abhaken-Kreislauf leer → ✓ → V → MV → leer", [null, "ok", "v", "mv"].map((s) => li.naechsterStatus(ab, s)), ["ok", "v", "mv", null]);
-gleich("EVA-Kreislauf leer → ✓ → ★ → N → U → – → leer", [null, "ok", "gut", "nach", "unv", "nicht"].map((s) => li.naechsterStatus(eva, s)), ["ok", "gut", "nach", "unv", "nicht", null]);
+gleich("EVA-Kreislauf leer → ✓ → – → N → ✓★ → U → leer (Nachtrag 16.12.)", [null, "ok", "nicht", "nach", "gut", "unv"].map((s) => li.naechsterStatus(eva, s)), ["ok", "nicht", "nach", "gut", "unv", null]);
 const so = li.neueListe({ kurs: "k", art: "sonstige", titel: "Gruppen", kategorien: ["Rot", "Blau"], mehrfach: true });
 z.listen.push(so);
 const [kR, kB] = so.kategorien.map((k) => k.id);

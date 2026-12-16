@@ -3,6 +3,8 @@
 // Liest NUR: Noten aus der zentralen Berechnung (noten.berechneKurs), Smileys aus der Schnellbewertung.
 // Eingaben nutzen die bestehenden Pop-ups (Pop-up am Platz, Noteneingabe, Detailberechnung, Leistung bearbeiten).
 // ===================================================================
+import { fehlzeitSymbol } from "../funktionen/fehlzeitanzeige.js";
+import { fehlzeitVon } from "../funktionen/notensperrung.js";
 import * as qu from "../funktionen/quartale.js";
 import * as nm from "../funktionen/notenmarke.js";
 import * as mk from "../funktionen/merkmale.js";
@@ -119,6 +121,7 @@ export function notenTracker(e, lesen, zeichne, pop, { sortierung = "alpha", sic
           schraffiert: aus,
           schmal: aus,
           art: "stunde",
+          datum: st.datum,
           stunde: st,
           eintrag: ein,
           beiKopf: () => (location.hash = adresseVon(st)),
@@ -133,6 +136,7 @@ export function notenTracker(e, lesen, zeichne, pop, { sortierung = "alpha", sic
         unten: kurztitel(l.titel),
         titel: `${l.titel}${typName(l)} · ${m.datumDeutsch(l.datum)}`,
         art: "leistung",
+        datum: l.datum,
         leistung: l,
         beiKopf: lesen ? null : () => pop.leistungPopup(k, l, zeichne),
         beiZelle: lesen ? null : (zl, s, anker) => pop.notePopup(k, l, m.person(z, zl.id), anker, zeichne),
@@ -156,6 +160,7 @@ export function notenTracker(e, lesen, zeichne, pop, { sortierung = "alpha", sic
             unten: kurztitel(l.titel),
             titel: `${l.titel}${typName(l)} · ${m.datumDeutsch(l.datum)}`,
             art: "leistung",
+            datum: l.datum,
             leistung: l,
             beiKopf: lesen ? null : () => pop.leistungPopup(k, l, zeichne),
             beiZelle: lesen ? null : (zl, s, anker) => pop.notePopup(k, l, m.person(z, zl.id), anker, zeichne),
@@ -228,9 +233,12 @@ export function notenTracker(e, lesen, zeichne, pop, { sortierung = "alpha", sic
     return null;
   };
 
-  const zeilen = personen.map((p) => ({ id: p.id, name: `${p.nachname}, ${p.vorname}`.replace(/, $/, ""), unter: mk.angabenUnterNameAn(z) ? mk.angabenText(z, k, p, null) || null : null, beiName: () => (location.hash = `#/schueler/${p.id}`) }));
+  // Nachtrag 16.12.: Fehlzeiten-Symbol neben dem Namen
+  const zeilen = personen.map((p) => ({ id: p.id, name: `${p.nachname}, ${p.vorname}`.replace(/, $/, ""), unter: mk.angabenUnterNameAn(z) ? mk.angabenText(z, k, p, null) || null : null, beiName: () => (location.hash = `#/schueler/${p.id}`), zusatz: fehlzeitSymbol(fehlzeitVon(z, e, p.id), { name: `${p.vorname} ${p.nachname}`, zeitraum: e.zeitraum }) }));
   const zr = zeitraumName(e.zeitraum);
-  const raster = journalRaster({ gruppen, zeilen, zelle });
+  const sjQ = m.schuljahr(z, k.schuljahr);
+  const zrQ = sjQ ? b.zeitraeume(sjQ) : null;
+  const raster = journalRaster({ gruppen, zeilen, zelle, quartalsBeginne: zrQ ? [zrQ.q2[0], zrQ.q3[0], zrQ.q4[0]] : [] });
   // Aufgeklappte Stunden: zu den neuesten Stunden scrollen (rechts), die Namensspalte bleibt stehen
   if (gruppen.some((g) => g.offen)) requestAnimationFrame(() => (raster.scrollLeft = raster.scrollWidth));
   return h(

@@ -1,4 +1,5 @@
 // Einstellungen: Sicherheit, Sicherung, Speicherstatus, App-Version.
+import * as fz from "../speicher/fehlzeiten.js";
 import * as en from "../speicher/entwicklung.js";
 import * as ek from "../speicher/entwicklungskatalog.js";
 import { h, ersetze, ueberschrift, knopfHaupt, textlink, hinweis, schalter, anhaengen, chipAuswahl, eingabe } from "../kern/dom.js";
@@ -252,6 +253,31 @@ function anzeigeKarte(neuZeichnen) {
 }
 
 /** Einstellungen → Noten → Sek II: Welche Belegung schreibt Klausuren? (Standard: alle außer GKM) */
+/** Fehlzeiten-Warnung (Nachtrag 16.12.): Grenzwerte in Prozent und an/aus. */
+function fehlzeitenKarte(neuZeichnen) {
+  const e = fz.einstellungen(tresor.daten());
+  const speichern = async (neu) => {
+    await tresor.aendern((d) => {
+      d.einstellungen.noten = d.einstellungen.noten || {};
+      d.einstellungen.noten.fehlzeiten = { ...e, ...(d.einstellungen.noten.fehlzeiten || {}), ...neu };
+    });
+    neuZeichnen();
+  };
+  const zahl = (schl, text) => {
+    const el = h("input", { type: "number", min: "1", max: "100", step: "1", inputmode: "numeric", class: "rs-grenze", "aria-label": text, onchange: (ev) => { const w = Math.round(Number(ev.target.value)); if (w >= 1 && w <= 100) speichern({ [schl]: w }); } });
+    el.value = String(e[schl]);
+    return h("label", { class: "rs-grenze-zeile" }, h("span", {}, text), el, h("span", {}, " %"));
+  };
+  return h(
+    "section",
+    { class: "karte" },
+    ueberschrift("Noten", "Fehlzeiten-Warnung", "h2"),
+    h("p", { class: "klein leise" }, "Fehlquote = „fehlt“ ÷ erfasste, nicht ausgefallene Stunden (ab 6 Stunden). Verspätungen zählen nicht. " + fz.UNTIS_HINWEIS),
+    schalter("Fehlzeiten-Warnung anzeigen", e.an, (an) => speichern({ an })),
+    e.an ? [zahl("hinweis", "Hinweis ab"), zahl("warnung", "Warnung ab")] : null
+  );
+}
+
 function klausurenKarte(neuZeichnen) {
   const z = tresor.daten();
   const an = new Set(m.klausurBelegungen(z));
@@ -741,7 +767,7 @@ export async function zeigeEinstellungen(ziel, { neuZeichnen, param }) {
     h("p", { class: "klein" }, h("strong", {}, "Mac-Dock: "), "In Safari „Ablage → Zum Dock hinzufügen“ – der Name lautet schon „Grade Garden“. Die Dock-App hat einen eigenen Speicher und ist zuerst leer: Dort „Sicherung einlesen“ wählen und die übertragene Datei öffnen. Eine schon vorhandene Dock-App erst entfernen, nachdem du gesichert hast – auch auf dem Mac kann das Entfernen ihre Daten löschen.")
   );
 
-  anhaengen(ziel, h("div", { class: "raster" }, sicherheit, sicherung), h("div", { class: "raster" }, sicherungspunkte, speicher), h("div", { class: "raster" }, datenschutz, notenKarte(neuZeichnen)), h("div", { class: "raster" }, leistungstypenKarte(neuZeichnen), klausurenKarte(neuZeichnen)), h("div", { class: "raster" }, anzeigeKarte(neuZeichnen)), h("div", { class: "raster" }, vorlagenKarte(neuZeichnen), wordKarte(neuZeichnen)), h("div", { class: "raster" }, ueber));
+  anhaengen(ziel, h("div", { class: "raster" }, sicherheit, sicherung), h("div", { class: "raster" }, sicherungspunkte, speicher), h("div", { class: "raster" }, datenschutz, notenKarte(neuZeichnen)), h("div", { class: "raster" }, leistungstypenKarte(neuZeichnen), klausurenKarte(neuZeichnen)), h("div", { class: "raster" }, anzeigeKarte(neuZeichnen), fehlzeitenKarte(neuZeichnen)), h("div", { class: "raster" }, vorlagenKarte(neuZeichnen), wordKarte(neuZeichnen)), h("div", { class: "raster" }, ueber));
 
   // ---------- Abläufe in Pop-ups ----------
   function codeAendern() {

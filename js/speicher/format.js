@@ -133,6 +133,7 @@
 // leistungen[].korrektur.anwesenheit    { <Person-id>: "m" (mitgeschrieben) | "f" (fehlt – nur ohne Unterrichtsstunde am Tag) }  (Format 28)
 // leistungen[].korrektur.eingesammelt   Anzahl eingesammelter Arbeiten oder null
 // unterricht[sj][k].eintraege[pid].verspaetet  true = kam zu spät (keine Fehlzeit, keine Note; Format 30)
+// einstellungen.noten.fehlzeiten       { an, hinweis: 25, warnung: 50 }  Fehlzeiten-Warnung in % (Format 31)
 // ziele                                [{ id, person, kurs, schuljahr, von, fuer, text, katalog, vereinbart, auswertung? }]  (Format 29)
 // rueckmeldungen[…].entwicklung         [{ schluessel, text, an, gruppe }]  Auswahl „So hast du dich entwickelt“
 // einstellungen.entwicklung             { saetze, ziele, bemerkungen, haeufig, quote }  eigene Katalogtexte
@@ -191,7 +192,7 @@ function ausAbhaklisteAlt(alt) {
 /** Bereich „EVA / OLZ / Hausaufgaben“ der sonstigen Mitarbeit (Auftrag 14). */
 export const EVA_BEREICH = (prozent = 0) => ({ id: "eva", name: "EVA / OLZ / Hausaufgaben", prozent, art: "eva", ausgeblendet: false });
 
-export const FORMAT_VERSION = 30;
+export const FORMAT_VERSION = 31;
 export const STANDARD_SMILEY_PUNKTE = { "1": 14, "2": 11, "3": 8, "4": 5, "5": 2 };
 
 export class FormatFehler extends Error {
@@ -214,7 +215,7 @@ export function neuerZustand(zeitpunkt) {
       blickrichtung: "vorne",
       erinnerungBewerten: { an: true, zeitraum: "heute" },
       leistungDarstellung: "smileys",
-      noten: { halbe: "zugunsten", smileyPunkte: { ...STANDARD_SMILEY_PUNKTE }, leistungstypen: standardLeistungstypen(), klausuren: { LK1: true, LK2: true, GKS: true, GKM: false, AB3: true, AB4: true, AB5: true } },
+      noten: { halbe: "zugunsten", smileyPunkte: { ...STANDARD_SMILEY_PUNKTE }, leistungstypen: standardLeistungstypen(), klausuren: { LK1: true, LK2: true, GKS: true, GKM: false, AB3: true, AB4: true, AB5: true }, fehlzeiten: { an: true, hinweis: 25, warnung: 50 } },
       beobachtungen: { ...STANDARD_EINSTELLUNGEN },
       korrektur: { vorlageSekI: null, vorlageSekII: null },
       sitzplan: { abwechslung: 2 },
@@ -474,6 +475,12 @@ const UMWANDLUNGEN = {
   // Version 29 → 30 (Nachtrag 15.12.): Verspätung „V“ je Stunde (unterricht[sj][kennung].eintraege[pid].verspaetet = true).
   // Neue, optionale Angabe – vorhandene Daten bleiben unverändert.
   29: (z) => ({ ...z, formatVersion: 30 }),
+  // Version 30 → 31 (Nachtrag 16.12.): Einstellung „Fehlzeiten-Warnung“ (einstellungen.noten.fehlzeiten).
+  30: (z) => ({
+    ...z,
+    formatVersion: 31,
+    einstellungen: { ...(z.einstellungen || {}), noten: { ...((z.einstellungen || {}).noten || {}), fehlzeiten: { an: true, hinweis: 25, warnung: 50, ...(((z.einstellungen || {}).noten || {}).fehlzeiten || {}) } } },
+  }),
 };
 
 /** Leistungstypen (Startausstattung). bereich: "schriftlich" | "somi"; stufe: "I" | "II". */

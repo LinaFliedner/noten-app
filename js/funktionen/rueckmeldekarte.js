@@ -2,6 +2,7 @@
 // Katalog. Normale Ansicht: Auslöser klein darunter, abwählen, ändern, anderen Satz wählen, „+ eigener Satz“
 // (gespeichert pro Person, Kurs und Zeitraum). Gesprächsansicht: nur die gewählten Sätze – ohne Auslöser und Zahlen.
 // Rechnung: speicher/rueckmeldung.js. Keine Textgenerierung, keine Namen oder Noten in Logs.
+import * as fz from "../speicher/fehlzeiten.js";
 import { entwicklungsBereiche } from "./entwicklungskarte.js";
 import { h, ersetze, anhaengen, ueberschrift, knopfHaupt, textlink } from "../kern/dom.js";
 import { symbol } from "../kern/symbole.js";
@@ -77,6 +78,8 @@ export function rueckmeldeKarte(p, kurs, zeitraum, von, bis, { gespraech = false
     ersetze(
       karte,
       ueberschrift("Notenbesprechung", "Rückmeldung", "h2"),
+      // Nachtrag 16.12.: Hinweisbalken zu Fehlzeiten – nur in meiner Ansicht, nie in der Gesprächsansicht
+      gespraech ? null : fehlzeitBalken(),
       h("div", { class: "rm-spalten" }, rm.BEREICHE.map(spalte)),
       ...ew.knoten,
       gespraech || lesen
@@ -88,6 +91,15 @@ export function rueckmeldeKarte(p, kurs, zeitraum, von, bis, { gespraech = false
             a.gespeichert ? textlink("Vorschläge neu laden", () => neuLaden(), { pfeil: false, klasse: "textlink-leise" }) : null
           )
     );
+  }
+
+  function fehlzeitBalken() {
+    const r = fz.fuerPerson(tresor.daten(), kurs.id, p.id, von, bis, bis);
+    if (r.stufe !== "warnung" && r.stufe !== "hinweis") return null;
+    const text = r.stufe === "warnung"
+      ? `Achtung: hohe Fehlzeiten im Zeitraum (${r.fehlt} von ${r.gehalten} erfassten Stunden). Bewertungsgrundlage prüfen.`
+      : `Hinweis: erhöhte Fehlzeiten im Zeitraum (${r.fehlt} von ${r.gehalten} erfassten Stunden).`;
+    return h("div", { class: "fz-balken", role: "note" }, symbol(r.stufe === "warnung" ? "warnung" : "uhr"), h("div", {}, h("p", { class: "fz-balken-text" }, text), h("p", { class: "klein leise" }, fz.UNTIS_HINWEIS)));
   }
 
   async function neuLaden() {

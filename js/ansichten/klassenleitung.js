@@ -5,6 +5,8 @@
 // Noten nur über die zentrale Notenberechnung. Gesprächsnotizen sind sensibel (nie in Listen, Sitzplänen,
 // Feedbackbögen; PDF nur auf ausdrücklichen Wunsch). Gespeichert wird pro Eingabe bzw. beim Schließen
 // des Gesprächs-Fensters – nie beim Öffnen einer Ansicht.
+import * as fz from "../speicher/fehlzeiten.js";
+import { fehlzeitSymbol } from "../funktionen/fehlzeitanzeige.js";
 import * as bw from "../speicher/bewertung.js";
 import { kurslisteMaske } from "../funktionen/kurslistemaske.js";
 import * as mk from "../funktionen/merkmale.js";
@@ -686,6 +688,8 @@ function notenUeberblick(ziel, z, k, mitglieder, neu) {
   // Nachtrag 15.12.: Verspätungen in MEINEN Kursen im gewählten Zeitraum (keine Fehlzeit, keine Note)
   const [vVon, vBis] = bw.zeitraeume(sj)[zr] || [sj.beginn, sj.ende];
   const vAnzahl = (pid) => bw.verspaetungen(z, kurse.map((ku) => ku.id), pid, vVon, vBis).length;
+  // Nachtrag 16.12.: Fehlzeiten über MEINE Kurse im Zeitraum (erfasste Stunden)
+  const fzVon = (pid) => fz.ueberKurse(z, kurse.map((ku) => ku.id), pid, vVon, vBis, heuteIso());
   const zelle = (ku, p) => {
     const e = ergebnisse.get(ku.id);
     const r = e.personen.get(p.id);
@@ -706,7 +710,7 @@ function notenUeberblick(ziel, z, k, mitglieder, neu) {
           h(
             "table",
             { class: "vl-tabelle kl-noten" },
-            h("thead", {}, h("tr", {}, h("th", { class: "vl-name" }, "Name"), kurse.map((ku) => h("th", { class: `kl-kurs-kopf kf-${ku.farbe}` }, ku.name)), h("th", {}, "Hinweise"), h("th", { class: "kl-v", title: "Verspätungen in meinen Kursen im Zeitraum (keine Fehlzeit)" }, "V"))),
+            h("thead", {}, h("tr", {}, h("th", { class: "vl-name" }, "Name"), kurse.map((ku) => h("th", { class: `kl-kurs-kopf kf-${ku.farbe}` }, ku.name)), h("th", {}, "Hinweise"), h("th", { class: "kl-v", title: "Verspätungen in meinen Kursen im Zeitraum (keine Fehlzeit)" }, "V"), h("th", { class: "kl-fz", title: fz.UNTIS_HINWEIS }, "Fehlzeiten"))),
             h(
               "tbody",
               {},
@@ -727,14 +731,18 @@ function notenUeberblick(ziel, z, k, mitglieder, neu) {
                     )
                   ),
                   h("td", { class: "kl-hinweise" }, hinweise ? `Hinweis: ${hinweise}` : ""),
-                  h("td", { class: "kl-v" }, String(vAnzahl(p.id) || ""))
+                  h("td", { class: "kl-v" }, String(vAnzahl(p.id) || "")),
+                  (() => {
+                    const r = fzVon(p.id);
+                    return h("td", { class: "kl-fz" }, r.gehalten ? fz.prozent(r.quote) : "", fehlzeitSymbol(r, { name: `${p.vorname} ${p.nachname}`, zeitraum: zr }));
+                  })()
                 );
               })
             )
           )
         )
       : h("section", { class: "karte" }, h("p", { class: "liste-leer" }, "Keine deiner Kurse mit Mitgliedern dieser Klasse.")),
-    h("p", { class: "klein leise" }, "Es werden nur Fächer angezeigt, die du selbst unterrichtest. Fett = festgelegte Zeugnisnote. ! = Note 5 oder schlechter. V = Verspätungen in deinen Kursen (keine Fehlzeit). Zelle antippen öffnet die Schülerseite mit diesem Kurs.")
+    h("p", { class: "klein leise" }, "Es werden nur Fächer angezeigt, die du selbst unterrichtest. Fett = festgelegte Zeugnisnote. ! = Note 5 oder schlechter. V = Verspätungen in deinen Kursen (keine Fehlzeit). Fehlzeiten = „fehlt“ in erfassten Stunden deiner Kurse – maßgeblich ist Untis. Zelle antippen öffnet die Schülerseite mit diesem Kurs.")
   );
 }
 

@@ -12,6 +12,7 @@
 //   ziele = [{ id, person, kurs, schuljahr, von: "q1", fuer: "q2", text, katalog, vereinbart, auswertung? }]
 //   einstellungen.entwicklung = { saetze: { id: text }, ziele: { id: text }, bemerkungen: { text: satz }, haeufig, quote }
 // ===================================================================
+import * as fz from "./fehlzeiten.js";
 import * as m from "./modell.js";
 import * as n from "./noten.js";
 import * as b from "./bewertung.js";
@@ -368,6 +369,16 @@ export function berechne(z, { person, kurs, zeitraum, von, bis }) {
     else if (vz2 > vz1 && vz2 >= Math.max(2, vz1 * 2)) neu("verspaetung", "ab", (vz2 - vz1) / 2, "e|verspaetungSchlechter", satz("verspaetungSchlechter"), aus, { tipp: "verspaetung", anlass: "puenktlich" });
   }
 
+  // --- Anwesenheit (Nachtrag 16.12.): nur bei deutlicher Veränderung (≥ 20 Prozentpunkte, je Hälfte ≥ 4 erfasste Stunden) ---
+  const f1 = fz.fuerPerson(z, kurs.id, pid, v1, b1, b1);
+  const f2 = fz.fuerPerson(z, kurs.id, pid, v2, b2, b2);
+  if (f1.gehalten >= 4 && f2.gehalten >= 4) {
+    const d = f1.quote - f2.quote;
+    const aus = `Fehlzeiten: ${f1.fehlt}/${f1.gehalten} → ${f2.fehlt}/${f2.gehalten} erfasste Stunden`;
+    if (d >= 0.2) neu("fehlzeit", "auf", d * 5, "e|fehlzeitBesser", satz("fehlzeitBesser"), aus);
+    else if (d <= -0.2) neu("fehlzeit", "ab", -d * 5, "e|fehlzeitSchlechter", satz("fehlzeitSchlechter"), aus, { tipp: "fehlzeit", anlass: "anwesenheit" });
+  }
+
   // --- Regelverhalten inkl. TPU (zusammen ≥ 3) ---
   const t1 = verwarnungen(z, kurs.id, pid, v1, b1);
   const t2 = verwarnungen(z, kurs.id, pid, v2, b2);
@@ -429,6 +440,7 @@ export function tippsZu(z, saetze, rmEinst, tpuTipp) {
     else if (x.tipp === "eva") t = { schluessel: "dt|evaSchwach", text: rmEinst.daten.evaSchwach.tipp, ausloeser: "zu: EVA/OLZ" };
     else if (x.tipp === "material") t = { schluessel: "dt|materialFehlt", text: rmEinst.daten.materialFehlt.tipp, ausloeser: "zu: Material" };
     else if (x.tipp === "regel") t = { schluessel: "tpu|tipp", text: tpuTipp, ausloeser: "zu: Verwarnungen" };
+    else if (x.tipp === "fehlzeit" && rmEinst.daten.fehlzeitHinweis) t = { schluessel: "dt|fehlzeitHinweis", text: rmEinst.daten.fehlzeitHinweis.tipp, ausloeser: "zu: Fehlzeiten" };
     else if (x.tipp === "verspaetung" && rmEinst.daten.verspaetet34) t = { schluessel: "dt|verspaetet34", text: rmEinst.daten.verspaetet34.tipp, ausloeser: "zu: Verspätungen" };
     else if (x.tipp === "test") t = { schluessel: "e|tippTest", text: kat.saetze.tippTest.text, ausloeser: "zu: Tests" };
     if (t && t.text && !tipps.some((y) => y.schluessel === t.schluessel)) tipps.push({ ...t, anzahl: 1 });
@@ -523,6 +535,12 @@ export function zielPruefen(z, ziel) {
     }
     case "hausaufgaben": return quote(jetzt.ha, vorher.ha);
     case "eva": return quote(jetzt.eva, vorher.eva);
+    case "anwesenheit": {
+      const a = fz.fuerPerson(z, kurs.id, ziel.person, ...zr[ziel.fuer], zr[ziel.fuer][1]);
+      const v = fz.fuerPerson(z, kurs.id, ziel.person, ...zr[ziel.von], zr[ziel.von][1]);
+      if (a.gehalten < fz.MIN_STUNDEN) return null;
+      return a.quote < 0.25 ? "erreicht" : v.quote !== null && a.quote < v.quote ? "teilweise" : "nicht";
+    }
     case "puenktlich": {
       const a = b.verspaetungen(z, [kurs.id], ziel.person, ...zr[ziel.fuer]).length;
       const v = b.verspaetungen(z, [kurs.id], ziel.person, ...zr[ziel.von]).length;
@@ -589,6 +607,9 @@ export function zielVorschlaege(z, { person, kurs, zeitraum, von, bis }, berechn
   const sb = schnellbewertung(z, kurs.id, person, jv, jb);
   if (sb.anzahl >= 4 && sb.schnitt > 3.5 && !verbessert.has("mitarbeit")) baustellen.push({ id: "mitarbeit", gewicht: 3 });
   if (sb.material >= 2 && !verbessert.has("material")) baustellen.push({ id: "material", gewicht: sb.material });
+  // Fehlzeiten: ab Hinweis-Stufe im Zeitraum
+  const fzr = fz.fuerPerson(z, kurs.id, person, von, bis, bis);
+  if ((fzr.stufe === "hinweis" || fzr.stufe === "warnung") && !verbessert.has("fehlzeit")) baustellen.push({ id: "anwesenheit", gewicht: fzr.stufe === "warnung" ? 20 : 8 });
   // Verspätungen: ab 3 im Zeitraum (nicht, wenn sie schon deutlich weniger geworden sind)
   const vGesamt = b.verspaetungen(z, [kurs.id], person, von, bis).length;
   if (vGesamt >= 3 && !verbessert.has("verspaetung")) baustellen.push({ id: "puenktlich", gewicht: vGesamt });

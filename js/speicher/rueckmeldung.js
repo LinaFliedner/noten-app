@@ -8,6 +8,7 @@
 //   Satz = { schluessel, text, an, eigen? }
 // Rein rechnend bis auf auswahlSetzen (innerhalb von tresor.aendern). Keine Namen oder Noten in Logs.
 // ===================================================================
+import * as fz from "./fehlzeiten.js";
 import * as b from "./bewertung.js";
 import * as bo from "./beobachtungen.js";
 import * as li from "./listen.js";
@@ -36,6 +37,9 @@ export const DATEN_SAETZE = {
   puenktlich: { bereich: "gut", satz: "Du bist immer pünktlich im Unterricht.", tipp: "", name: "0 Verspätungen (ab 15 Stunden)", thema: "puenktlich" },
   verspaetet2: { bereich: "noch", satz: "Du bist zweimal zu spät gekommen. Achte darauf, pünktlich zu sein.", tipp: "Plane etwas mehr Zeit für den Weg zum Raum ein.", name: "2 Verspätungen" },
   verspaetet34: { bereich: "noch", satz: "Du kommst mehrmals zu spät in den Unterricht. Hier solltest du zuverlässiger werden.", tipp: "Mach dich in der Pause rechtzeitig auf den Weg, damit du beim Klingeln an deinem Platz bist.", name: "3–4 Verspätungen" },
+  // Nachtrag 16.12.: Fehlzeiten (Stufe aus fehlzeiten.js – Hinweis ab 25 %, Warnung ab 50 %, einstellbar)
+  fehlzeitHinweis: { bereich: "noch", satz: "Du hast in diesem Zeitraum öfter im Unterricht gefehlt. Dadurch hast du einiges verpasst.", tipp: "Hol verpassten Stoff direkt nach: Frag nach Arbeitsblättern und lass dir die Mitschrift von jemandem geben.", name: "Fehlzeiten: Hinweis" },
+  fehlzeitWarnung: { bereich: "noch", satz: "Du hast in diesem Zeitraum sehr viel Unterricht verpasst. Dadurch fehlen wichtige Grundlagen – und auch für deine Bewertung gibt es zu wenig, was ich sehen konnte.", tipp: "Hol verpassten Stoff direkt nach: Frag nach Arbeitsblättern und lass dir die Mitschrift von jemandem geben.", name: "Fehlzeiten: Warnung" },
   verspaetet5: { bereich: "noch", satz: "Du kommst häufig zu spät in den Unterricht. Du solltest hier dringend zuverlässiger werden, damit du keinen Stundenanfang verpasst.", tipp: "Stell dir eine Erinnerung oder verabrede dich mit jemandem, mit dem du gemeinsam pünktlich zum Raum gehst.", name: "ab 5 Verspätungen" },
 };
 export const GRENZEN = { minStunden: 6, minEintraege: 4, mitarbeitGut: 2.0, mitarbeitSchwach: 3.5, trend: 0.7, trendTage: 28, quoteGut: 0.9, quoteSchwach: 0.7, material: 3 };
@@ -149,6 +153,10 @@ export function vorschlaege(z, { person, kurse, von, bis }) {
     // Nachtrag 13.12.: Trend-Sätze zur Mitarbeit erscheinen nur noch in „So hast du dich entwickelt“ (entwicklung.js)
   }
   if (sb.material >= g.material) daten.push(["materialFehlt", `Material fehlt ${sb.material}×`, sb.material]);
+  // Fehlzeiten (erfasste Stunden im Zeitraum)
+  const fzr = fz.ueberKurse(z, kurse, person, von, bis, bis);
+  if (fzr.stufe === "warnung") daten.push(["fehlzeitWarnung", `Fehlzeiten: ${fzr.fehlt} von ${fzr.gehalten} erfassten Stunden`, 10]);
+  else if (fzr.stufe === "hinweis") daten.push(["fehlzeitHinweis", `Fehlzeiten: ${fzr.fehlt} von ${fzr.gehalten} erfassten Stunden`, 6]);
   // Verspätungen: 0 bei mindestens 15 Stunden · 2 · 3–4 · ab 5 (1 Verspätung: kein Satz)
   const vAnzahl = b.verspaetungen(z, kurse, person, von, bis).length;
   if (vAnzahl === 0 && b.anwesendeStunden(z, kurse, person, von, bis) >= 15) daten.push(["puenktlich", "Verspätungen: 0", 1]);

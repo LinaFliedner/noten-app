@@ -49,6 +49,7 @@ const PFADE = {
   person: '<circle cx="12" cy="8" r="3.6"/><path d="M5 20.5c0-3.9 3.1-7 7-7s7 3.1 7 7"/>',
   unten: '<path d="M6 9.5l6 6 6-6"/>',
   uhr: '<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M9.5 3h5"/>',
+  warnung: '<path d="M12 4.2l9 15.6H3z" stroke-linejoin="round"/><path d="M12 10v4.5M12 17.2v.3"/>',
   material: '<path d="M5 4.5h10.5a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2z"/><path d="M5 18a2 2 0 0 1 2-2h10.5"/>',
   links: '<path d="M14.5 6l-6 6 6 6"/>',
   rechts: '<path d="M9.5 6l6 6-6 6"/>',

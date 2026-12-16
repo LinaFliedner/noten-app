@@ -2,6 +2,8 @@
 // Beobachtungen) für einen gewählten Kurs und Zeitraum. Alles aus den zentralen Funktionen:
 // Noten aus noten.berechneKurs, Smileys aus den Schnellbewertungs-Einträgen, Notenspiegel aus
 // noten.notenspiegel, Beobachtungen aus der zentralen Auswertung. Keine Namen anderer Personen.
+import * as fz from "../speicher/fehlzeiten.js";
+import { fehlzeitSymbol } from "../funktionen/fehlzeitanzeige.js";
 import * as en from "../speicher/entwicklung.js";
 import { unserZielZeile } from "../funktionen/entwicklungskarte.js";
 import * as qu from "../funktionen/quartale.js";
@@ -138,7 +140,14 @@ function mitarbeitKarte(z, kurs, e, p, gespraech = false) {
       : h("p", { class: "klein leise" }, "In diesem Zeitraum noch keine Bewertung."),
     leistungZaehlung(s.leistung),
     s.fehlt ? h("span", { class: "klein leise" }, `${s.fehlt}× gefehlt`) : null,
-    verspaetung
+    verspaetung,
+    // Nachtrag 16.12.: Fehlzeiten (nur in meiner Ansicht – in der Gesprächsansicht keine Quote)
+    (() => {
+      if (gespraech) return null;
+      const r = fz.fuerPerson(z, kurs.id, p.id, e.von, e.bis, m.isoDatum(jetzt()));
+      if (!r.gehalten) return null;
+      return h("span", { class: "fz-zeile" }, `Fehlzeiten im Zeitraum: ${r.fehlt} von ${r.gehalten} Stunden`, fehlzeitSymbol(r, { name: `${p.vorname} ${p.nachname}`, zeitraum: e.zeitraum }));
+    })()
   );
 }
 

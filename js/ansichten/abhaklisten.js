@@ -220,6 +220,7 @@ function listeSeite(ziel, l0, { ort, farbe, lesen, neu }) {
       : l.spalten.map((s) => ({
           id: s.id,
           oben: s.datum ? datumKurz(s.datum) : "",
+          datum: s.datum || null,
           unten: s.titel,
           titel: `${s.titel}${s.datum ? ` · ${m.datumDeutsch(s.datum)}` : ""}${li.bewertet(l) && Number(s.gewicht) !== 1 ? ` · Gewicht ${s.gewicht}` : ""}`,
           beiKopf: lesen ? null : (anker) => spaltenMenue(anker, l, s, personen, neu),

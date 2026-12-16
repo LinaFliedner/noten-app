@@ -2,6 +2,7 @@
 // Stunden ausschließlich aus der zentralen Stundenabfrage (stundenAm / stundenEinesTages),
 // Korrekturstände und Noten ausschließlich aus den bestehenden Daten (keine Kopie).
 // Keine Noten (außer klein im Korrekturtracker, wenn eingeschaltet), keine sensiblen Angaben.
+import * as fz from "../speicher/fehlzeiten.js";
 import * as ns from "../speicher/notensperre.js";
 import * as n from "../speicher/noten.js";
 import { h, ueberschrift, textlink, knopfHaupt, anhaengen, ersetze } from "../kern/dom.js";
@@ -286,7 +287,8 @@ function zeichneTracker(bereich) {
   const offen = sj ? korr.offeneKorrekturen(z, sj.id) : [];
   // Kopfzeile mit „+ Korrektur“ – auch wenn gerade keine Korrektur offen ist (Nachtrag „Korrektur schnell anlegen“)
   const kopf = sj && !sj.archiviert ? h("div", { class: "start-tracker-kopf" }, h("span", { class: "kicker" }, "Korrekturen"), textlink("Korrektur", () => korrekturAnlegenPopup({}), { symbolName: "hinzufuegen", pfeil: false, klasse: "textlink-leise" })) : null;
-  if (!offen.length) return ersetze(bereich, kopf);
+  const fzZeile = fehlzeitenZeile(z, sj);
+  if (!offen.length) return ersetze(bereich, kopf, fzZeile);
   // Vorschau-Karten (Auftrag 15): offene nach Rückgabetermin, fertige blass dahinter; Antippen → große Karte als Pop-up.
   // Abgeschlossene Korrekturen erscheinen hier nicht mehr (offeneKorrekturen).
   const reihe = vorschauReihenfolge(z, offen);
@@ -294,7 +296,46 @@ function zeichneTracker(bereich) {
     bereich,
     kopf,
     h("div", { class: "stv-raster" }, reihe.slice(0, 6).map((l) => korrekturVorschau(z, l, { neu: () => zeichneTracker(bereich) }))),
-    offen.length > 6 ? h("div", { class: "aktionen" }, textlink(`Alle Korrekturen (${offen.length})`, () => (location.hash = "#/korrekturen"))) : null
+    offen.length > 6 ? h("div", { class: "aktionen" }, textlink(`Alle Korrekturen (${offen.length})`, () => (location.hash = "#/korrekturen"))) : null,
+    fzZeile
+  );
+}
+
+/**
+ * Nachtrag 16.12.: ruhige Zeile „2 Personen mit hohen Fehlzeiten“ (nur bei Warnungen, laufendes Quartal).
+ * Keine Namen auf der Startseite (Beamer) – Antippen öffnet die Liste.
+ */
+function fehlzeitenZeile(z, sj) {
+  if (!sj || sj.archiviert || !fz.einstellungen(z).an) return null;
+  const heute = m.isoDatum(jetzt());
+  const q = n.zeitraumAm(sj, heute);
+  const [von, bis] = bw.zeitraeume(sj)[q] || [];
+  if (!von) return null;
+  const liste = [];
+  for (const k of m.kurseSortiert(m.kurseImJahr(z, sj.id)).filter((k) => !k.archiviert))
+    for (const [pid, r] of fz.kursUebersicht(z, k.id, von, bis, heute)) if (r.stufe === "warnung") liste.push({ k, p: m.person(z, pid), r });
+  const personen = new Set(liste.map((x) => x.p && x.p.id));
+  if (!liste.length) return null;
+  return h(
+    "p",
+    { class: "start-zaehler fz-start" },
+    h("span", { class: "fz-symbol fz-warnung" }, symbol("warnung")),
+    h(
+      "button",
+      {
+        type: "button",
+        class: "textlink textlink-leise",
+        onclick: () => {
+          const popup = oeffnePopup({ kicker: `${fz.ZEITRAUM_WORT[q] ? fz.ZEITRAUM_WORT[q].replace("im ", "") : ""}`, titel: "Hohe Fehlzeiten", breit: true });
+          anhaengen(
+            popup.koerper,
+            h("ul", { class: "liste" }, liste.map((x) => h("li", {}, h("a", { href: `#/schueler/${x.p.id}`, onclick: () => popup.schliessen() }, `${x.k.name} · ${x.p.vorname} ${x.p.nachname}`), h("span", { class: "wert" }, `${x.r.fehlt} von ${x.r.gehalten} (${fz.prozent(x.r.quote)})`)))),
+            h("p", { class: "klein leise" }, fz.UNTIS_HINWEIS)
+          );
+        },
+      },
+      `${personen.size} ${personen.size === 1 ? "Person" : "Personen"} mit hohen Fehlzeiten`
+    )
   );
 }
 
