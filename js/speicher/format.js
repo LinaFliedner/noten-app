@@ -132,6 +132,7 @@
 // leistungen[].korrektur.belohnung      freier Text der Sternen-Karte
 // leistungen[].korrektur.anwesenheit    { <Person-id>: "m" (mitgeschrieben) | "f" (fehlt – nur ohne Unterrichtsstunde am Tag) }  (Format 28)
 // leistungen[].korrektur.eingesammelt   Anzahl eingesammelter Arbeiten oder null
+// unterricht[sj][k].eintraege[pid].verspaetet  true = kam zu spät (keine Fehlzeit, keine Note; Format 30)
 // ziele                                [{ id, person, kurs, schuljahr, von, fuer, text, katalog, vereinbart, auswertung? }]  (Format 29)
 // rueckmeldungen[…].entwicklung         [{ schluessel, text, an, gruppe }]  Auswahl „So hast du dich entwickelt“
 // einstellungen.entwicklung             { saetze, ziele, bemerkungen, haeufig, quote }  eigene Katalogtexte
@@ -190,7 +191,7 @@ function ausAbhaklisteAlt(alt) {
 /** Bereich „EVA / OLZ / Hausaufgaben“ der sonstigen Mitarbeit (Auftrag 14). */
 export const EVA_BEREICH = (prozent = 0) => ({ id: "eva", name: "EVA / OLZ / Hausaufgaben", prozent, art: "eva", ausgeblendet: false });
 
-export const FORMAT_VERSION = 29;
+export const FORMAT_VERSION = 30;
 export const STANDARD_SMILEY_PUNKTE = { "1": 14, "2": 11, "3": 8, "4": 5, "5": 2 };
 
 export class FormatFehler extends Error {
@@ -470,6 +471,9 @@ const UMWANDLUNGEN = {
   // Version 28 → 29 (Nachtrag 13.12.): vereinbarte Ziele (ziele []) und eigene Texte für Entwicklung/Ziele
   // (einstellungen.entwicklung {}). Rein ergänzend – vorhandene Rückmeldungen bleiben unverändert.
   28: (z) => ({ ...z, formatVersion: 29, ziele: z.ziele || [], einstellungen: { ...(z.einstellungen || {}), entwicklung: (z.einstellungen || {}).entwicklung || {} } }),
+  // Version 29 → 30 (Nachtrag 15.12.): Verspätung „V“ je Stunde (unterricht[sj][kennung].eintraege[pid].verspaetet = true).
+  // Neue, optionale Angabe – vorhandene Daten bleiben unverändert.
+  29: (z) => ({ ...z, formatVersion: 30 }),
 };
 
 /** Leistungstypen (Startausstattung). bereich: "schriftlich" | "somi"; stufe: "I" | "II". */

@@ -5,6 +5,7 @@
 // Noten nur über die zentrale Notenberechnung. Gesprächsnotizen sind sensibel (nie in Listen, Sitzplänen,
 // Feedbackbögen; PDF nur auf ausdrücklichen Wunsch). Gespeichert wird pro Eingabe bzw. beim Schließen
 // des Gesprächs-Fensters – nie beim Öffnen einer Ansicht.
+import * as bw from "../speicher/bewertung.js";
 import { kurslisteMaske } from "../funktionen/kurslistemaske.js";
 import * as mk from "../funktionen/merkmale.js";
 import { h, ersetze, anhaengen, ueberschrift, knopfHaupt, textlink, hinweis, chipAuswahl, schalter, eingabe, feld } from "../kern/dom.js";
@@ -682,6 +683,9 @@ function notenUeberblick(ziel, z, k, mitglieder, neu) {
   const ids = new Set(mitglieder.map((p) => p.id));
   const kurse = m.kurseSortiert(m.kurseImJahr(z, sj.id).filter((ku) => m.mitgliedschaften(z, ku.id).some((zu) => ids.has(zu.person))));
   const ergebnisse = new Map(kurse.map((ku) => [ku.id, n.berechneKurs(z, ku.id, zr)]));
+  // Nachtrag 15.12.: Verspätungen in MEINEN Kursen im gewählten Zeitraum (keine Fehlzeit, keine Note)
+  const [vVon, vBis] = bw.zeitraeume(sj)[zr] || [sj.beginn, sj.ende];
+  const vAnzahl = (pid) => bw.verspaetungen(z, kurse.map((ku) => ku.id), pid, vVon, vBis).length;
   const zelle = (ku, p) => {
     const e = ergebnisse.get(ku.id);
     const r = e.personen.get(p.id);
@@ -702,7 +706,7 @@ function notenUeberblick(ziel, z, k, mitglieder, neu) {
           h(
             "table",
             { class: "vl-tabelle kl-noten" },
-            h("thead", {}, h("tr", {}, h("th", { class: "vl-name" }, "Name"), kurse.map((ku) => h("th", { class: `kl-kurs-kopf kf-${ku.farbe}` }, ku.name)), h("th", {}, "Hinweise"))),
+            h("thead", {}, h("tr", {}, h("th", { class: "vl-name" }, "Name"), kurse.map((ku) => h("th", { class: `kl-kurs-kopf kf-${ku.farbe}` }, ku.name)), h("th", {}, "Hinweise"), h("th", { class: "kl-v", title: "Verspätungen in meinen Kursen im Zeitraum (keine Fehlzeit)" }, "V"))),
             h(
               "tbody",
               {},
@@ -722,14 +726,15 @@ function notenUeberblick(ziel, z, k, mitglieder, neu) {
                         : ""
                     )
                   ),
-                  h("td", { class: "kl-hinweise" }, hinweise ? `Hinweis: ${hinweise}` : "")
+                  h("td", { class: "kl-hinweise" }, hinweise ? `Hinweis: ${hinweise}` : ""),
+                  h("td", { class: "kl-v" }, String(vAnzahl(p.id) || ""))
                 );
               })
             )
           )
         )
       : h("section", { class: "karte" }, h("p", { class: "liste-leer" }, "Keine deiner Kurse mit Mitgliedern dieser Klasse.")),
-    h("p", { class: "klein leise" }, "Es werden nur Fächer angezeigt, die du selbst unterrichtest. Fett = festgelegte Zeugnisnote. ! = Note 5 oder schlechter. Zelle antippen öffnet die Schülerseite mit diesem Kurs.")
+    h("p", { class: "klein leise" }, "Es werden nur Fächer angezeigt, die du selbst unterrichtest. Fett = festgelegte Zeugnisnote. ! = Note 5 oder schlechter. V = Verspätungen in deinen Kursen (keine Fehlzeit). Zelle antippen öffnet die Schülerseite mit diesem Kurs.")
   );
 }
 

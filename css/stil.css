@@ -3059,3 +3059,11 @@ select.belegung.merk-lk1, select.belegung.merk-lk2, select.belegung.merk-gks, se
 .ew-kurve-leer { padding: var(--a2) 0; }
 /* Gesprächsansicht: gut lesbar */
 .gespraech .ew-bereich .rm-satz span, .gespraech-an .ew-bereich .rm-satz span { font-size: 17px; }
+/* Verspätung „V“ (Nachtrag 15.12.) – wie das TPU-Kürzel, keine Warnfarbe */
+.v-kuerzel { display: inline-flex; align-items: center; justify-content: center; min-width: 16px; padding: 0 3px; height: 16px; border: 1px solid var(--tpu-grau); border-radius: 4px; background: var(--karte); color: var(--tpu-grau); font-size: 10.5px; font-weight: 700; line-height: 1; }
+.sb-ecke.oben-links { position: absolute; top: 3px; left: 4px; bottom: auto; }
+.markierung .v-kuerzel { margin-left: 4px; }
+.sb-v-text { font-weight: 700; font-size: 17px; color: var(--tpu-grau); line-height: 1; }
+.kl-v { text-align: center; width: 36px; }
+.ng-verspaetung { display: block; margin-top: 4px; font-size: 13px; }
+.ng-verspaetung summary { cursor: pointer; min-height: 28px; line-height: 28px; color: var(--muted); }

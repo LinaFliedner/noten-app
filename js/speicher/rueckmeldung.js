@@ -32,6 +32,11 @@ export const DATEN_SAETZE = {
   evaGut: { bereich: "gut", satz: "Deine Aufgaben in der Lernzeit erledigst du zuverlässig.", tipp: "", name: "EVA/OLZ gut", thema: "eva" },
   evaSchwach: { bereich: "noch", satz: "Deine Aufgaben in der Lernzeit sind noch nicht immer vollständig.", tipp: "Teil dir die Lernzeit ein und hake jede erledigte Aufgabe ab.", name: "EVA/OLZ unvollständig", thema: "eva" },
   materialFehlt: { bereich: "noch", satz: "Dir fehlt noch öfter dein Material.", tipp: "Pack deine Tasche am Abend vorher nach dem Stundenplan.", name: "Material fehlt", thema: "material" },
+  // Nachtrag 15.12.: Verspätungen („V“ in der Schnellbewertung)
+  puenktlich: { bereich: "gut", satz: "Du bist immer pünktlich im Unterricht.", tipp: "", name: "0 Verspätungen (ab 15 Stunden)", thema: "puenktlich" },
+  verspaetet2: { bereich: "noch", satz: "Du bist zweimal zu spät gekommen. Achte darauf, pünktlich zu sein.", tipp: "Plane etwas mehr Zeit für den Weg zum Raum ein.", name: "2 Verspätungen" },
+  verspaetet34: { bereich: "noch", satz: "Du kommst mehrmals zu spät in den Unterricht. Hier solltest du zuverlässiger werden.", tipp: "Mach dich in der Pause rechtzeitig auf den Weg, damit du beim Klingeln an deinem Platz bist.", name: "3–4 Verspätungen" },
+  verspaetet5: { bereich: "noch", satz: "Du kommst häufig zu spät in den Unterricht. Du solltest hier dringend zuverlässiger werden, damit du keinen Stundenanfang verpasst.", tipp: "Stell dir eine Erinnerung oder verabrede dich mit jemandem, mit dem du gemeinsam pünktlich zum Raum gehst.", name: "ab 5 Verspätungen" },
 };
 export const GRENZEN = { minStunden: 6, minEintraege: 4, mitarbeitGut: 2.0, mitarbeitSchwach: 3.5, trend: 0.7, trendTage: 28, quoteGut: 0.9, quoteSchwach: 0.7, material: 3 };
 export const TPU_TIPP = "Nimm Hinweise sofort an und kehre schnell zu deiner Aufgabe zurück.";
@@ -54,6 +59,7 @@ export function saetzeVon(e) {
 const THEMA_BEMERKUNG = [
   [/hausaufgabe/i, "hausaufgaben"],
   [/material/i, "material"],
+  [/pünktlich/i, "puenktlich"],
 ];
 const themaVon = (text) => (THEMA_BEMERKUNG.find(([re]) => re.test(text || "")) || [])[1] || null;
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -143,6 +149,12 @@ export function vorschlaege(z, { person, kurse, von, bis }) {
     // Nachtrag 13.12.: Trend-Sätze zur Mitarbeit erscheinen nur noch in „So hast du dich entwickelt“ (entwicklung.js)
   }
   if (sb.material >= g.material) daten.push(["materialFehlt", `Material fehlt ${sb.material}×`, sb.material]);
+  // Verspätungen: 0 bei mindestens 15 Stunden · 2 · 3–4 · ab 5 (1 Verspätung: kein Satz)
+  const vAnzahl = b.verspaetungen(z, kurse, person, von, bis).length;
+  if (vAnzahl === 0 && b.anwesendeStunden(z, kurse, person, von, bis) >= 15) daten.push(["puenktlich", "Verspätungen: 0", 1]);
+  else if (vAnzahl === 2) daten.push(["verspaetet2", "Verspätungen: 2", 2]);
+  else if (vAnzahl >= 3 && vAnzahl <= 4) daten.push(["verspaetet34", `Verspätungen: ${vAnzahl}`, vAnzahl]);
+  else if (vAnzahl >= 5) daten.push(["verspaetet5", `Verspätungen: ${vAnzahl}`, vAnzahl]);
   const ha = quoteArt(z, kurse, person, von, bis, "hausaufgaben");
   if (ha.anzahl >= g.minEintraege && ha.quote !== null) {
     if (ha.quote >= g.quoteGut) daten.push(["hausaufgabenGut", `Hausaufgaben ${prozent(ha.quote)}`, ha.anzahl]);

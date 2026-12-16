@@ -7,7 +7,7 @@ import { protokolliere } from "../kern/geraet.js";
 import * as tresor from "../speicher/tresor.js";
 import * as m from "../speicher/modell.js";
 import { leistungZeichen, leistungBeschriftung, fehltZeichen } from "./leistungsanzeige.js";
-import { LEISTUNGEN, eintragVon, neuerEintrag, aufraeumen, leistungText, fehlt } from "../speicher/bewertung.js";
+import { LEISTUNGEN, eintragVon, neuerEintrag, aufraeumen, leistungText, fehlt, verspaetet } from "../speicher/bewertung.js";
 import { beobachtungenAbschnitt, beobachtetZeichen } from "./beobachten.js";
 import * as stempel from "../speicher/stempel.js";
 
@@ -170,6 +170,7 @@ export function markierung(p) {
   if (fehlt(p)) teile.push(fehltZeichen());
   else if (p.leistung) teile.push(h("span", { class: "mk-leistung" }, leistungZeichen(p.leistung)));
   if (p.material) teile.push(h("span", { class: "mk-material", title: "Material fehlt", "aria-label": "Material fehlt" }, symbol("material")));
+  if (verspaetet(p)) teile.push(verspaetungZeichen());
   return teile.length ? h("span", { class: "markierung" }, teile) : null;
 }
 
@@ -184,6 +185,8 @@ export function platzMarkierung(p = {}, { beobachtet = false, tpu = null } = {})
     { class: "sb-platz" },
     // TPU-Kürzel (nur wenn sichtbar geschaltet): klein, dunkelgrau, oben rechts
     tpu ? tpuKuerzel(tpu, "sb-ecke oben-rechts") : null,
+    // Nachtrag 15.12.: Verspätung – kleines „V“ oben links (dunkelgrau, feiner Rahmen, keine Warnfarbe)
+    verspaetet(p) ? h("span", { class: "sb-ecke oben-links" }, verspaetungZeichen()) : null,
     h("span", { class: "sb-smiley-feld" }, fehlt(p) ? fehltZeichen() : p.leistung ? leistungZeichen(p.leistung) : null),
     p.material ? h("span", { class: "sb-ecke unten-links", title: "Material fehlt", "aria-label": "Material fehlt" }, symbol("material")) : null,
     // Beobachtung in dieser Stunde: neutraler Stift unten rechts (kein Hinweis auf Stärke/Entwicklungsbereich)
@@ -192,6 +195,8 @@ export function platzMarkierung(p = {}, { beobachtet = false, tpu = null } = {})
 }
 
 export const fehltKlasse = (p) => (fehlt(p) ? "fehlt" : "");
+/** „V“ für Verspätung (Nachtrag 15.12.) – wie das TPU-Kürzel: schlicht, dunkelgrau, feiner Rahmen. */
+export const verspaetungZeichen = () => h("span", { class: "v-kuerzel", title: "Verspätung", "aria-label": "verspätet" }, "V");
 
 /** Kürzel „T“ / „TP“ / „TPU“ – schlicht, dunkelgrau, feiner Rahmen (keine Warnfarbe). */
 export const tpuKuerzel = (stufe, klasse = "") => h("span", { class: `tpu-kuerzel ${klasse}`.trim(), title: `Verwarnung: ${stufe}`, "aria-label": `Verwarnung ${stufe}` }, stufe);

@@ -2,6 +2,7 @@
 // Farben nur über Klassen aus dem Farbblock der Stil-Datei (merk-…). Sensible Merkmale (FB, DaZ, SB, NTA) nur,
 // wenn „Sensible Symbole anzeigen“ an ist – und nie in Sitzplan, Schnellbewertung, Auslosen, Gesprächsansicht, PDF.
 // Filter: speichern nichts, ändern keine Berechnung; gelten, solange man im selben Kurs bzw. derselben Klasse ist.
+import * as bw from "../speicher/bewertung.js";
 import { h, ersetze, anhaengen, textlink } from "../kern/dom.js";
 import { symbol } from "../kern/symbole.js";
 import { meldung } from "../kern/popup.js";
@@ -86,6 +87,14 @@ export function eigenschaften(z, p, { kurs = null, zeitraum = null, sj = null } 
       e.status = r && r.gesperrt ? "eingetragen" : "offen";
     }
   }
+  // Nachtrag 15.12.: Verspätungen – im Kurs: gewählter Zeitraum; sonst alle meine Kurse im Schuljahr
+  const sjV = sj || (kurs ? m.schuljahr(z, kurs.schuljahr) : null);
+  if (sjV) {
+    const [von, bis] = (kurs && zeitraum && bw.zeitraeume(sjV)[zeitraum]) || [sjV.beginn, sjV.ende];
+    const kurse = kurs ? [kurs.id] : m.kurseVon(z, p.id, sjV.id).map((k) => k.id);
+    const a = bw.verspaetungen(z, kurse, p.id, von, bis).length;
+    e.verspaetung = a === 0 ? "keine" : a <= 2 ? "12" : "3plus";
+  }
   return e;
 }
 
@@ -119,6 +128,7 @@ export function filterBedienung(z, ort, personen, kontext, neu) {
     kurs && sekII ? ["belegung", "Belegung", m.BELEGUNGEN.map((b) => [b, b])] : null,
     klassen.length ? ["klasse", sekII ? "Tutorium" : "Klasse", klassen.map((k) => [k, k])] : null,
     sensibelAn(z) && !kontext.ohneSensibel ? ["merkmale", "Merkmale", SENSIBEL.map(([, k]) => [k, k])] : null,
+    ["verspaetung", "Verspätungen", [["keine", "keine"], ["12", "1–2"], ["3plus", "3 und mehr"]]],
     kurs && kontext.zeitraum ? ["status", "Status", [["eingetragen", "Note eingetragen"], ["offen", "noch nicht eingetragen"]]] : null,
   ].filter(Boolean);
   const anzahl = gefiltert(personen).length;

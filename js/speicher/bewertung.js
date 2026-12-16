@@ -33,6 +33,8 @@ export const STUFEN_WERT = Object.fromEntries(ALLE_STUFEN.map(([k, , w]) => [k, 
 export const istAlteZwischenstufe = (w) => ALTE_ZWISCHENSTUFEN.some(([k]) => k === String(w));
 /** Fehlt die Person in dieser Stunde? */
 export const fehlt = (p) => !!p && p.anwesenheit === "f";
+/** Kam die Person in dieser Stunde zu spät? (Nachtrag 15.12.: pädagogische Notiz – keine Fehlzeit, keine Note) */
+export const verspaetet = (p) => !!p && p.verspaetet === true && p.anwesenheit !== "f";
 export const leistungText = (w) => (ALLE_STUFEN.find(([k]) => k === String(w)) || [null, ""])[1];
 
 const tag = (d) => (typeof d === "string" ? d : m.isoDatum(d));
@@ -223,6 +225,7 @@ export function aufraeumen(e) {
   for (const [pid, p] of Object.entries(e.eintraege)) {
     if (!p.leistung) delete p.leistung;
     if (p.anwesenheit !== "f") delete p.anwesenheit;
+    if (p.verspaetet !== true || p.anwesenheit === "f") delete p.verspaetet;
     delete p.minuten;
     if (!p.material) delete p.material;
     if (!Object.keys(p).length) delete e.eintraege[pid];
@@ -250,8 +253,15 @@ export function personAendern(e, pid, art, wert) {
   if (art === "material") p.material = !!wert;
   if (art === "fehlt") {
     p.anwesenheit = wert ? "f" : undefined;
-    // Wer fehlt, bekommt keine Leistungsbewertung
-    if (wert) delete p.leistung;
+    // Wer fehlt, bekommt keine Leistungsbewertung und ist nicht „verspätet“
+    if (wert) delete p.leistung, delete p.verspaetet;
+  }
+  // Nachtrag 15.12.: Verspätung – schließt „fehlt“ aus, ein Smiley bleibt möglich
+  if (art === "verspaetet") {
+    if (wert) {
+      p.verspaetet = true;
+      delete p.anwesenheit;
+    } else delete p.verspaetet;
   }
   return e;
 }
@@ -363,3 +373,28 @@ export function zwischenstufenUmwandeln(unterricht, richtung) {
   return neu;
 }
 export { istAusgefallen };
+
+/**
+ * Verspätungen (Nachtrag 15.12.) einer Person in Kursen und Zeitraum: [{ datum, kurs, kennung }] (ausgefallene Stunden zählen nicht).
+ * Fließt nirgends in Noten, Mitarbeit oder Fehlzeiten ein.
+ */
+export function verspaetungen(z, kursIds, pid, vonIso, bisIso) {
+  const liste = [];
+  for (const k of kursIds)
+    for (const e of eintraegeDesKurses(z, k, vonIso, bisIso)) {
+      if (istAusgefallen(e, null, z)) continue;
+      if (verspaetet((e.eintraege || {})[pid])) liste.push({ datum: e.datum, kurs: k, kennung: e.kennung });
+    }
+  return liste.sort((a, b) => (a.datum < b.datum ? -1 : a.datum > b.datum ? 1 : 0));
+}
+/** Bewertete bzw. gehaltene Stunden einer Person (anwesend, nicht ausgefallen) – für „immer pünktlich“. */
+export function anwesendeStunden(z, kursIds, pid, vonIso, bisIso) {
+  let n = 0;
+  for (const k of kursIds)
+    for (const e of eintraegeDesKurses(z, k, vonIso, bisIso)) {
+      if (istAusgefallen(e, null, z) || e.keineBewertung) continue;
+      const p = (e.eintraege || {})[pid];
+      if (p && !fehlt(p)) n += 1;
+    }
+  return n;
+}

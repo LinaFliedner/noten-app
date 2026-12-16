@@ -359,6 +359,15 @@ export function berechne(z, { person, kurs, zeitraum, von, bis }) {
     }
   }
 
+  // --- Pünktlichkeit (Nachtrag 15.12.; zusammen ≥ 3, deutlich weniger = mindestens halbiert) ---
+  const vz1 = b.verspaetungen(z, [kurs.id], pid, v1, b1).length;
+  const vz2 = b.verspaetungen(z, [kurs.id], pid, v2, b2).length;
+  if (vz1 + vz2 >= 3) {
+    const aus = `Verspätungen: ${vz1}× → ${vz2}×`;
+    if (vz2 < vz1 && vz2 <= vz1 / 2) neu("verspaetung", "auf", (vz1 - vz2) / 2, "e|verspaetungBesser", satz("verspaetungBesser", { haeufig_vorher: haeufigWort(vz1, kat), haeufig_jetzt: haeufigWort(vz2, kat) }), aus);
+    else if (vz2 > vz1 && vz2 >= Math.max(2, vz1 * 2)) neu("verspaetung", "ab", (vz2 - vz1) / 2, "e|verspaetungSchlechter", satz("verspaetungSchlechter"), aus, { tipp: "verspaetung", anlass: "puenktlich" });
+  }
+
   // --- Regelverhalten inkl. TPU (zusammen ≥ 3) ---
   const t1 = verwarnungen(z, kurs.id, pid, v1, b1);
   const t2 = verwarnungen(z, kurs.id, pid, v2, b2);
@@ -420,6 +429,7 @@ export function tippsZu(z, saetze, rmEinst, tpuTipp) {
     else if (x.tipp === "eva") t = { schluessel: "dt|evaSchwach", text: rmEinst.daten.evaSchwach.tipp, ausloeser: "zu: EVA/OLZ" };
     else if (x.tipp === "material") t = { schluessel: "dt|materialFehlt", text: rmEinst.daten.materialFehlt.tipp, ausloeser: "zu: Material" };
     else if (x.tipp === "regel") t = { schluessel: "tpu|tipp", text: tpuTipp, ausloeser: "zu: Verwarnungen" };
+    else if (x.tipp === "verspaetung" && rmEinst.daten.verspaetet34) t = { schluessel: "dt|verspaetet34", text: rmEinst.daten.verspaetet34.tipp, ausloeser: "zu: Verspätungen" };
     else if (x.tipp === "test") t = { schluessel: "e|tippTest", text: kat.saetze.tippTest.text, ausloeser: "zu: Tests" };
     if (t && t.text && !tipps.some((y) => y.schluessel === t.schluessel)) tipps.push({ ...t, anzahl: 1 });
   }
@@ -513,6 +523,11 @@ export function zielPruefen(z, ziel) {
     }
     case "hausaufgaben": return quote(jetzt.ha, vorher.ha);
     case "eva": return quote(jetzt.eva, vorher.eva);
+    case "puenktlich": {
+      const a = b.verspaetungen(z, [kurs.id], ziel.person, ...zr[ziel.fuer]).length;
+      const v = b.verspaetungen(z, [kurs.id], ziel.person, ...zr[ziel.von]).length;
+      return a <= 1 ? "erreicht" : a < v ? "teilweise" : "nicht";
+    }
     case "material": return jetzt.sb.material <= 1 ? "erreicht" : jetzt.sb.material < vorher.sb.material ? "teilweise" : "nicht";
     case "hefter": {
       const a = jetzt.anz("Hefter unvollständig") + jetzt.anz("Arbeitsblätter fehlen");
@@ -574,6 +589,9 @@ export function zielVorschlaege(z, { person, kurs, zeitraum, von, bis }, berechn
   const sb = schnellbewertung(z, kurs.id, person, jv, jb);
   if (sb.anzahl >= 4 && sb.schnitt > 3.5 && !verbessert.has("mitarbeit")) baustellen.push({ id: "mitarbeit", gewicht: 3 });
   if (sb.material >= 2 && !verbessert.has("material")) baustellen.push({ id: "material", gewicht: sb.material });
+  // Verspätungen: ab 3 im Zeitraum (nicht, wenn sie schon deutlich weniger geworden sind)
+  const vGesamt = b.verspaetungen(z, [kurs.id], person, von, bis).length;
+  if (vGesamt >= 3 && !verbessert.has("verspaetung")) baustellen.push({ id: "puenktlich", gewicht: vGesamt });
   baustellen.sort((a, c) => c.gewicht - a.gewicht);
   for (const x of baustellen) {
     if (raus.length >= 2) break;

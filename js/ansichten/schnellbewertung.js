@@ -228,7 +228,7 @@ export async function zeigeSchnellbewertung(ziel, optionen = {}) {
   const alleIds = () => personen.map((p) => p.id);
   const gleich = (x, y) => !!x && !!y && x.art === y.art && x.wert === y.wert && x.eintrag === y.eintrag;
   const stempelName = (st) =>
-    st.art === "leistung" ? `Smiley ${b.leistungText(st.wert)}` : st.art === "tpu" ? "TPU" : st.art === "fehlt" ? "fehlt" : st.art === "material" ? "Material fehlt" : st.art === "radierer" ? "Radierer" : bo.eintragText(tresor.daten(), st.eintrag);
+    st.art === "leistung" ? `Smiley ${b.leistungText(st.wert)}` : st.art === "tpu" ? "TPU" : st.art === "fehlt" ? "fehlt" : st.art === "material" ? "Material fehlt" : st.art === "verspaetet" ? "Verspätung" : st.art === "radierer" ? "Radierer" : bo.eintragText(tresor.daten(), st.eintrag);
   function waehle(st) {
     aktiv = gleich(aktiv, st) ? null : st;
     zeichne();
@@ -353,6 +353,8 @@ export async function zeigeSchnellbewertung(ziel, optionen = {}) {
       stempelLeiste,
       b.LEISTUNGEN.map(([w]) => knopf({ art: "leistung", wert: w }, leistungZeichen(w), `Stempel ${leistungBeschriftung(w)} (lange drücken: allen ohne Smiley geben)`, "", () => allenOhneSmiley({ art: "leistung", wert: w }))),
       knopf({ art: "fehlt" }, fehltZeichen(), "Stempel: fehlt"),
+      // Nachtrag 15.12.: „V“ – Verspätung dieser Stunde an/aus (keine Minuten, keine Fehlzeit)
+      knopf({ art: "verspaetet" }, h("span", { class: "sb-v-text" }, "V"), "Stempel: Verspätung (V)"),
       knopf({ art: "material" }, h("span", { class: "sb-stempel-symbol" }, symbol("material")), "Stempel: Material fehlt"),
       bemerkungFeld(),
       h(
@@ -493,7 +495,7 @@ export async function zeigeSchnellbewertung(ziel, optionen = {}) {
         const d = daten[p.id] || {};
         const fehlt = b.fehlt(d);
         const stufe = tpuStufe(p.id);
-        const zeichen = h("span", { class: "sb-zeichen" }, markierung({ material: d.material }), beobachtet(p.id) ? beobachtetZeichen() : null, stufe ? tpuKuerzel(stufe) : null);
+        const zeichen = h("span", { class: "sb-zeichen" }, markierung({ material: d.material, verspaetet: b.verspaetet(d) }), beobachtet(p.id) ? beobachtetZeichen() : null, stufe ? tpuKuerzel(stufe) : null);
         if (aktiv) {
           // Stempel aktiv: ganze Zeile antippen stempelt diese Person (TPU: lange drücken öffnet die Details)
           const zeileKnopf = h(
@@ -543,12 +545,15 @@ export async function zeigeSchnellbewertung(ziel, optionen = {}) {
     const z0 = tresor.daten();
     const st = b.stundenStatus(z0, stunde, e);
     const { erledigt, gesamt } = b.bewertungsStand(z0, stunde, e);
+    const angaben = Object.values((e && e.eintraege) || {});
+    const fehlenZahl = angaben.filter((p) => b.fehlt(p)).length;
+    const vZahl = angaben.filter((p) => b.verspaetet(p)).length;
     if (st === "ausgefallen") return ersetze(zwischenstand);
     const abgeschlossen = !!(e && e.abgeschlossen);
     const offen = klick && ungespeichert(stunde);
     ersetze(
       zwischenstand,
-      h("span", { class: "sb-stand", title: st === "eingetragen" ? (abgeschlossen ? "Stunde abgeschlossen" : "Alle eingetragen") : "" }, st === "eingetragen" ? symbol("haken") : null, `${erledigt} von ${gesamt}`),
+      h("span", { class: "sb-stand", title: st === "eingetragen" ? (abgeschlossen ? "Stunde abgeschlossen" : "Alle eingetragen") : "" }, st === "eingetragen" ? symbol("haken") : null, `${erledigt} von ${gesamt}`, fehlenZahl ? ` · ${fehlenZahl} ${fehlenZahl === 1 ? "fehlt" : "fehlen"}` : "", vZahl ? ` · ${vZahl} V` : ""),
       lesen
         ? null
         : [

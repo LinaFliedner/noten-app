@@ -2,6 +2,7 @@
 // Die EINE Bewertungslogik für Pop-up am Platz, Listenansicht und Stempelleiste (Nachtrag Stempelleiste).
 //
 //   stempel = { art: "leistung", wert: "1" … "5" } | { art: "fehlt" } | { art: "material" }
+//           | { art: "verspaetet" } (Nachtrag 15.12., schließt „fehlt“ aus)
 //           | { art: "beobachtung", eintrag: <Kurzbeobachtung-id> } | { art: "radierer" }
 //
 // Regeln:
@@ -12,7 +13,7 @@
 //   • Radierer: entfernt Smiley bzw. „fehlt“.
 // Alle Funktionen arbeiten auf der Kopie eines Unterrichtseintrags (innerhalb von tresor.unterrichtAendern).
 // ===================================================================
-import { personAendern, fehlt } from "./bewertung.js";
+import { personAendern, fehlt, verspaetet } from "./bewertung.js";
 import * as bo from "./beobachtungen.js";
 
 const angaben = (e, pid) => (e && e.eintraege && e.eintraege[pid]) || {};
@@ -23,6 +24,7 @@ export function hat(e, pid, st) {
   if (st.art === "leistung") return p.leistung === st.wert && !fehlt(p);
   if (st.art === "fehlt") return fehlt(p);
   if (st.art === "material") return !!p.material;
+  if (st.art === "verspaetet") return verspaetet(p);
   if (st.art === "beobachtung") return bo.vonStunde(e, pid).some((x) => x.eintrag === st.eintrag);
   if (st.art === "radierer") return !p.leistung && !fehlt(p);
   return false;
@@ -36,6 +38,7 @@ export function setzen(e, pid, st, an, { zeit = "" } = {}) {
   }
   if (st.art === "fehlt") return personAendern(e, pid, "fehlt", an);
   if (st.art === "material") return personAendern(e, pid, "material", an);
+  if (st.art === "verspaetet") return personAendern(e, pid, "verspaetet", an);
   if (st.art === "radierer") {
     personAendern(e, pid, "fehlt", false);
     return personAendern(e, pid, "leistung", null);

@@ -2,6 +2,7 @@
 // Beobachtungen) für einen gewählten Kurs und Zeitraum. Alles aus den zentralen Funktionen:
 // Noten aus noten.berechneKurs, Smileys aus den Schnellbewertungs-Einträgen, Notenspiegel aus
 // noten.notenspiegel, Beobachtungen aus der zentralen Auswertung. Keine Namen anderer Personen.
+import * as en from "../speicher/entwicklung.js";
 import { unserZielZeile } from "../funktionen/entwicklungskarte.js";
 import * as qu from "../funktionen/quartale.js";
 import { rueckmeldeKarte } from "../funktionen/rueckmeldekarte.js";
@@ -65,7 +66,7 @@ export function gespraechBereich(p, sj, { startKurs = null, gespraech = false } 
       ),
       // Nachtrag 13.12.: vereinbartes Ziel für den laufenden Zeitraum
       unserZielZeile(z, p, kurs, sj),
-      h("div", { class: "ng-karten" }, notenKarte(z, e, p, gespraech, zeichne), mitarbeitKarte(z, kurs, e, p), arbeitenKarte(z, e, p), beobachtungenKarte(z, kurs, e, p, gespraech)),
+      h("div", { class: "ng-karten" }, notenKarte(z, e, p, gespraech, zeichne), mitarbeitKarte(z, kurs, e, p, gespraech), arbeitenKarte(z, e, p), beobachtungenKarte(z, kurs, e, p, gespraech)),
       // Rückmeldung für die Notenbesprechung (Nachtrag 09.12.): gleicher Kurs und Zeitraum
       rueckmeldeKarte(p, kurs, w.zeitraum, e.von, e.bis, { gespraech, lesen: m.kursNurLesen(z, kurs) })
     );
@@ -110,7 +111,14 @@ function notenKarte(z, e, p, gespraech, zeichne) {
 }
 
 // ---------- 2. Mitarbeit (Smiley-Zeitleiste) ----------
-function mitarbeitKarte(z, kurs, e, p) {
+function mitarbeitKarte(z, kurs, e, p, gespraech = false) {
+  // Nachtrag 15.12.: Verspätungen (keine Fehlzeit, keine Note). Gesprächsansicht: nur Häufigkeitswort, keine Daten.
+  const vs = bw.verspaetungen(z, [kurs.id], p.id, e.von, e.bis);
+  const verspaetung = !vs.length
+    ? null
+    : gespraech
+      ? h("span", { class: "klein ng-verspaetung" }, `Zu spät gekommen: ${en.haeufigWort(vs.length, en.katalog(z))}`)
+      : h("details", { class: "ng-verspaetung" }, h("summary", {}, `Verspätungen im Zeitraum: ${vs.length}`), h("span", { class: "klein leise" }, vs.map((x) => m.datumDeutsch(x.datum)).join(" · ")));
   const eintraege = bw.eintraegeDesKurses(z, kurs.id, e.von, e.bis).filter((x) => !bw.istAusgefallen(x, null, z) && x.eintraege[p.id] && (x.eintraege[p.id].leistung || bw.fehlt(x.eintraege[p.id])));
   const s = bw.summen(z, kurs.id, e.von, e.bis).fuer(p.id);
   return h(
@@ -129,7 +137,8 @@ function mitarbeitKarte(z, kurs, e, p) {
         )
       : h("p", { class: "klein leise" }, "In diesem Zeitraum noch keine Bewertung."),
     leistungZaehlung(s.leistung),
-    s.fehlt ? h("span", { class: "klein leise" }, `${s.fehlt}× gefehlt`) : null
+    s.fehlt ? h("span", { class: "klein leise" }, `${s.fehlt}× gefehlt`) : null,
+    verspaetung
   );
 }
 

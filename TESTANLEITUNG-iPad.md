@@ -555,6 +555,19 @@ Beim ersten Start stellt die App das Datenformat auf 29 um (vorher Sicherungspun
 - [ ] 382. Feedbackbogen (PDF): das vereinbarte Ziel steht unter „Vereinbarungen / nächste Schritte“.
 - [ ] 383. Einstellungen → Beobachtungen → „Entwicklung und Ziele“: Sätze, Wörter und Ziele bearbeiten; leeres Feld = Startausstattung.
 
+## BB. „V“ für Verspätung (Version 0.34.0)
+
+Beim ersten Start stellt die App das Datenformat auf 30 um (vorher Sicherungspunkt, keine Daten gehen verloren).
+
+- [ ] 384. Schnellbewertung: Werkzeug „V“ direkt unter ✕ (fehlt). Tipp auf eine Person → kleines „V“ oben links auf dem Platz; zweiter Tipp → weg. In der Liste steht das V neben dem Namen.
+- [ ] 385. Person mit V auf „fehlt“ setzen → V verschwindet (und umgekehrt). Smiley trotz V möglich.
+- [ ] 386. Kopfzeile: „… von 28 · 1 fehlt · 2 V“. „Zurücksetzen“ entfernt auch die V dieser Stunde. Speichern wie eingestellt (automatisch / „Speichern“).
+- [ ] 387. Noten und Mitarbeit ändern sich durch ein V nicht; V ist keine Fehlzeit.
+- [ ] 388. Schülerseite → Karte „Mitarbeit“: „Verspätungen im Zeitraum: …“ aufklappbar mit Daten. Gesprächsansicht: nur „Zu spät gekommen: mehrmals“ o. ä.
+- [ ] 389. Rückmeldung: 0 V bei mindestens 15 Stunden → „immer pünktlich“; 2 V / 3–4 V / ab 5 V → Satz mit Tipp. Mit Bemerkung „ist pünktlich und vorbereitet“ kein doppelter Satz.
+- [ ] 390. Entwicklung (1. HJ): Q1 viele V, Q2 wenige → „… kamst du häufig zu spät, … nur noch einmal …“. Ab 3 V Zielvorschlag „Ich bin zu Stundenbeginn pünktlich an meinem Platz.“
+- [ ] 391. Klassenleitung → Noten: Spalte „V“ (deine Kurse, gewählter Zeitraum). Filter: Gruppe „Verspätungen: keine · 1–2 · 3 und mehr“.
+
 ## Nach dem Test
 
 Wenn du die Test-Einrichtung löschen und mit echten Daten neu beginnen willst: App-Symbol lange drücken → „App entfernen“. Dabei werden alle Daten **dieser** App gelöscht. Den Passkey „Noten-App“ kannst du unter Einstellungen → Passwörter löschen.
