@@ -96,7 +96,7 @@ function schnellbewertungDaten(z, kurse, pid, von, bis, trendTage) {
   let material = 0;
   for (const k of kurse)
     for (const e of b.eintraegeDesKurses(z, k, von, bis)) {
-      if (b.istAusgefallen(e, null, z) || e.keineBewertung) continue;
+      if (b.istAusgefallen(e, null, z) || b.ohneMitarbeit(e)) continue;
       const p = (e.eintraege || {})[pid];
       if (!p || b.fehlt(p)) continue;
       if (p.material) material += 1;

@@ -3130,3 +3130,38 @@ html.dv-offen body { overflow: hidden; }
   html.druck-aktiv.dv-offen body { overflow: visible; }
   html.druck-aktiv #druckbereich.fb-druck .fb-seite + .fb-seite { margin-top: 0; padding-top: 0; border-top: none; }
 }
+
+/* ===================== Ohne Bewertung (Nachtrag 17.12.) – sehr hell in Kursfarbe, Strich in der Mitte ===================== */
+.sw-kompakt .sw-stunde.st-ohneBewertung { background: color-mix(in srgb, var(--k) 12%, transparent); color: var(--kf-rand); font-weight: 500; }
+.sw-ohne-strich { position: absolute; left: 50%; bottom: 2px; width: 14px; height: 1.5px; transform: translateX(-50%); background: var(--kf-rand); border-radius: 1px; }
+.bj-ohneBewertung circle { fill: color-mix(in srgb, var(--k) 18%, transparent); }
+.bj-kreis line { stroke: var(--kf-rand); stroke-width: 1.6; stroke-linecap: round; }
+.hj-zeile.st-ohneBewertung { background: color-mix(in srgb, var(--k) 9%, transparent); }
+.hj-zeile.st-ohneBewertung .hj-name { font-weight: 400; color: var(--kf-rand); flex-wrap: wrap; }
+.hj-ohne { flex-basis: 100%; font-size: 12px; color: var(--text-leise); font-weight: 400; }
+.wlh-ohne .wlh-umriss { fill: color-mix(in srgb, var(--k) 18%, var(--warm)); }
+.wlh-strich { stroke: var(--kf-rand); stroke-width: 2; stroke-linecap: round; fill: none; }
+.wlh-ohne-text { display: block; font-size: 11px; color: var(--text-leise); line-height: 1.2; text-align: center; }
+.sb-ohne-hinweis { display: flex; flex-wrap: wrap; align-items: center; gap: var(--a2); }
+
+/* ===================== Korrektur-Archiv (Nachtrag 17.12.) ===================== */
+.kt-kopf-knoepfe { gap: var(--a2); align-items: center; }
+.knopf-haupt.kt-archiv-knopf { --haupt: var(--surface); --haupt-hover: var(--hauch); --haupt-kante: var(--kante-stark); }
+.kt-archiv-zeile { margin-top: var(--a3); }
+.kt-archiv-filter { flex-wrap: wrap; gap: var(--a2); align-items: center; margin-bottom: var(--a3); }
+.kt-archiv-filter input[type="search"] { flex: 1; min-width: 180px; }
+.kt-archiv { display: flex; flex-direction: column; gap: var(--a3); }
+.kt-archiv-kursname { display: flex; align-items: center; gap: var(--a2); font-size: 1.05rem; margin: 0 0 var(--a2); color: var(--kf-dunkel); }
+.kt-archiv-punkt { width: 12px; height: 12px; border-radius: 50%; background: var(--k); border: 1px solid var(--kf-rand); flex: none; }
+.kt-archiv-liste { list-style: none; margin: 0; padding: 0; }
+.kt-archiv-eintrag { display: flex; align-items: center; gap: var(--a2); border-top: 1px dashed var(--kante-stark); padding: var(--a2) 0; }
+.kt-archiv-haupt { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "titel werte" "angaben werte"; gap: 2px var(--a3); color: inherit; text-decoration: none; align-items: center; }
+.kt-archiv-titel { grid-area: titel; font-weight: 700; }
+.kt-archiv-haupt > .klein { grid-area: angaben; }
+.kt-archiv-werte { grid-area: werte; display: flex; align-items: flex-end; gap: var(--a3); }
+.kt-archiv-schnitt { font-weight: 600; font-size: 14px; white-space: nowrap; }
+.kt-mini-spiegel { display: inline-flex; align-items: flex-end; gap: 3px; height: 46px; }
+.kt-mini-saeule { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; width: 18px; height: 100%; font-size: 9px; line-height: 1.1; color: var(--text-leise); }
+.kt-mini-balken { display: block; width: 10px; min-height: 1px; background: var(--k); border: 1px solid var(--kf-rand); border-radius: 2px 2px 0 0; }
+.kt-mini-zahl { font-weight: 600; color: var(--text); }
+@media (max-width: 600px) { .kt-archiv-haupt { grid-template-columns: 1fr; grid-template-areas: "titel" "angaben" "werte"; } }

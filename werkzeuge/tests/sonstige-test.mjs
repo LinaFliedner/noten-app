@@ -32,7 +32,7 @@ const alt = {
   ],
 };
 const neu = f.aufAktuellenStand(structuredClone(alt));
-gleich("Datenformat 32", neu.formatVersion, 32);
+gleich("Datenformat aktuell", neu.formatVersion, f.FORMAT_VERSION);
 gleich("Kurs bekommt „Sonstige Leistungen“ mit 0 % vor EVA", neu.kurse[0].noten.bereiche.map((b) => `${b.name}:${b.prozent}${b.sonstige ? "*" : ""}`), ["Mündliche Mitarbeit:50", "Tests:30", "Sonstige Leistungen:0*", "EVA / OLZ / Hausaufgaben:20"]);
 gleich("Vorhandener Bereich gleichen Namens wird gekennzeichnet (kein zweiter)", neu.kurse[1].noten.bereiche.map((b) => `${b.id}${b.sonstige ? "*" : ""}`), ["muendlich", "s*"]);
 const typBereich = (id) => neu.einstellungen.noten.leistungstypen.find((t) => t.id === id).bereich;

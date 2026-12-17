@@ -13,6 +13,7 @@ import { STERN } from "./korrekturtracker.js";
 import { langDruck } from "./journal.js";
 import { ausfallAktionen } from "./bewerten.js";
 import { adresseVon } from "../ansichten/schnellbewertung.js";
+import { ohneBewertungAktion } from "./ohnebewertung.js";
 
 const NS = "http://www.w3.org/2000/svg";
 let offen = null; // aktuell offenes Pop-up
@@ -122,7 +123,7 @@ export async function zeigeWieLiefsHeute({ animiere = null } = {}) {
       {
         type: "button",
         class: `wlh-stern-knopf kf-${k.farbe}`,
-        "aria-label": `${k.name}, ${st.text}: ${{ offen: "noch offen", halb: "Zwischenstand gespeichert", voll: "eingetragen", ausgefallen: "ausgefallen" }[zustand]}. Antippen öffnet die Schnellbewertung, lange drücken für „ausgefallen“.`,
+        "aria-label": `${k.name}, ${st.text}: ${{ offen: "noch offen", halb: "Zwischenstand gespeichert", voll: "eingetragen", ohne: st.ohneText || "ohne Bewertung", ausgefallen: "ausgefallen" }[zustand]}. Antippen öffnet die Schnellbewertung, lange drücken für „ausgefallen“.`,
         onclick: () => {
           rueckkehr = { kennung: s.kennung, zustand };
           popup.schliessen();
@@ -131,7 +132,7 @@ export async function zeigeWieLiefsHeute({ animiere = null } = {}) {
       },
       sternSvg(zustand, ploppen)
     );
-    const menue = (anker) => aktionsMenue(anker, s.ausfallTw ? `${k.name} · Ausgefallen${s.ausfallTw.grund ? `: ${s.ausfallTw.grund}` : ""}` : `${k.name} · ${st.text}`, ausfallAktionen(s, k.name, () => zeichne()));
+    const menue = (anker) => aktionsMenue(anker, s.ausfallTw ? `${k.name} · Ausgefallen${s.ausfallTw.grund ? `: ${s.ausfallTw.grund}` : ""}` : `${k.name} · ${st.text}`, [...ausfallAktionen(s, k.name, () => zeichne()), ohneBewertungAktion(s, k.name, () => zeichne())].filter(Boolean));
     langDruck(knopf, () => menue(knopf));
     return h(
       "li",
@@ -139,7 +140,8 @@ export async function zeigeWieLiefsHeute({ animiere = null } = {}) {
       knopf,
       h("button", { type: "button", class: "wlh-mehr", "aria-label": `${k.name}: weitere Möglichkeiten`, onclick: (ev) => menue(ev.currentTarget) }, symbol("mehr")),
       h("span", { class: "wlh-kurs" }, k.name),
-      h("span", { class: "wlh-std" }, st.text)
+      h("span", { class: "wlh-std" }, st.text),
+      zustand === "ohne" ? h("span", { class: "wlh-ohne-text" }, st.ohneText) : null
     );
   }
 
@@ -185,6 +187,7 @@ function sternSvg(zustand, ploppen) {
   const id = `wlh-halb-${++clipNr}`;
   svg.innerHTML =
     (zustand === "halb" ? `<path class="wlh-grund" d="${STERN}"/><clipPath id="${id}"><rect x="0" y="0" width="21" height="42"/></clipPath><path class="wlh-fuellung" clip-path="url(#${id})" d="${STERN}"/>` : "") +
-    `<path class="wlh-umriss" d="${STERN}"/>`;
+    `<path class="wlh-umriss" d="${STERN}"/>` +
+    (zustand === "ohne" ? `<path class="wlh-strich" d="M15.5 24h11"/>` : "");
   return svg;
 }

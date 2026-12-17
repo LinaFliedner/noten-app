@@ -44,7 +44,7 @@
 // Ab Version 4:
 // einstellungen.erinnerungBewerten  { an: true, tage: 7 } – ab 19: { an: true, zeitraum: "heute" | "heute-gestern" } („Wie lief's heute?“)
 // unterricht         { <Schuljahr-id>: { <Kennung Kurs|Datum|erste Stunde>: {
-//                        kurs, datum, stunden: [3, 4], zusaetzlich, ausgefallen, keineBewertung, abgeschlossen (ab 17), stattgefunden (ab 21),
+//                        kurs, datum, stunden: [3, 4], zusaetzlich, ausgefallen, keineBewertung (bis 32; ab 33 ohneBewertung { grund, text, behalten }), abgeschlossen (ab 17), stattgefunden (ab 21),
 //                        eintraege: { <Person-id>: { leistung: "++"|"+"|"o"|"-"|"--", anwesenheit: "e"|"u"|"v", minuten, material } }
 //                    } } }
 //                      Leere Felder fehlen einfach (leer = nicht bewertet, nie schlecht).
@@ -197,7 +197,7 @@ export const SONSTIGE_BEREICH = (prozent = 0) => ({ id: "sonstige", name: "Sonst
 /** Leistungstypen der Startausstattung, die zu „Sonstige Leistungen“ gehören. */
 export const SONSTIGE_TYPEN = ["projekt1", "praes1", "portfolio", "lesetagebuch", "plakat", "heft", "projekt2", "praes2", "protokoll"];
 
-export const FORMAT_VERSION = 32;
+export const FORMAT_VERSION = 33;
 export const STANDARD_SMILEY_PUNKTE = { "1": 14, "2": 11, "3": 8, "4": 5, "5": 2 };
 
 export class FormatFehler extends Error {
@@ -512,6 +512,25 @@ const UMWANDLUNGEN = {
       },
     };
   },
+  // Version 32 → 33 (Nachtrag 17.12.): „Keine Bewertung nötig“ (keineBewertung: true) → ohneBewertung { grund: "", text: "",
+  // behalten: false } – wie bisher zählt die Stunde nicht für die Mitarbeit, Einträge bleiben gespeichert. Korrekturen:
+  // abgeschlossen === true bedeutet ab jetzt „im Archiv“ (keine Datenänderung nötig).
+  32: (z) => ({
+    ...z,
+    formatVersion: 33,
+    unterricht: Object.fromEntries(
+      Object.entries(z.unterricht || {}).map(([sj, jahr]) => [
+        sj,
+        Object.fromEntries(
+          Object.entries(jahr || {}).map(([kennung, e]) => {
+            if (!e || !e.keineBewertung) return [kennung, e];
+            const { keineBewertung, ...rest } = e;
+            return [kennung, { ...rest, ohneBewertung: { grund: "", text: "", behalten: false } }];
+          })
+        ),
+      ])
+    ),
+  }),
 };
 
 /** Leistungstypen (Startausstattung). bereich: "schriftlich" | "somi" (Tests) | "sonstige"; stufe: "I" | "II". */

@@ -65,7 +65,7 @@ z = stand();
 const mo = "2026-12-07";
 const dib = b.stundenEinesTages(z, di).stunden;
 eintragen(z, dib[0], { eintraege: alle });
-eintragen(z, dib[1], { keineBewertung: true });
+eintragen(z, dib[1], { ohneBewertung: { grund: "film", text: "", behalten: false } });
 let inh = eh.inhalt(z, zeit(di, "14:00"));
 gleich("6. Nur heute: 2 offene Sterne von heute, nichts von gestern", [inh.heute.filter(eh.nochOffen).length, inh.gestern.length], [2, 0]);
 gleich("6. Gestrige Stunden bleiben im System offen (Woche)", b.stundenEinesTages(z, mo).stunden.map((s) => b.stundenStatus(z, s)), ["offen", "offen", "offen"]);

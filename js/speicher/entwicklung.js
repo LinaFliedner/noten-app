@@ -90,7 +90,7 @@ export function schnellbewertung(z, kursId, pid, von, bis) {
   const werte = [];
   let material = 0;
   for (const e of b.eintraegeDesKurses(z, kursId, von, bis)) {
-    if (b.istAusgefallen(e, null, z) || e.keineBewertung) continue;
+    if (b.istAusgefallen(e, null, z) || b.ohneMitarbeit(e)) continue;
     const p = (e.eintraege || {})[pid];
     if (!p || b.fehlt(p)) continue;
     if (p.material) material += 1;

@@ -52,10 +52,38 @@ export function eintragVon(z, stunde) {
 
 export const hatEintraege = (e) => !!(e && e.eintraege && Object.keys(e.eintraege).length);
 
+// ---------- „Ohne Bewertung“ (Nachtrag 17.12.) ----------
+// e.ohneBewertung = { grund: "" | GRUENDE-Schlüssel, text: "", behalten: bool }
+//   behalten: beim Abschließen vorhandene Smileys behalten → diese zählen weiter; sonst zählt die Stunde nicht für die Mitarbeit.
+export const GRUENDE = [["praesentationen", "Präsentationen"], ["film", "Film"], ["klassenarbeit", "Klassenarbeit/Test"], ["ausflug", "Ausflug/Exkursion"], ["vertretung", "Vertretungsaufgaben"], ["sonstiges", "Sonstiges"]];
+export const grundName = (g) => (GRUENDE.find(([k]) => k === g) || [null, ""])[1];
+/** Ohne Mitarbeit (keine Smileys werten)? Behaltene Smileys zählen weiter. */
+export const ohneMitarbeit = (e) => !!(e && e.ohneBewertung && !e.ohneBewertung.behalten);
+/** „ohne Bewertung · Film“ bzw. „ohne Bewertung“ (mit eigenem Text: „· Film – Kapitel 3“). */
+export function ohneBewertungText(e) {
+  const o = (e && e.ohneBewertung) || {};
+  const teile = [grundName(o.grund), (o.text || "").trim()].filter(Boolean);
+  return `ohne Bewertung${teile.length ? ` · ${teile.join(" – ")}` : ""}`;
+}
+/** Hat die Stunde schon Smileys? */
+export const smileyAnzahl = (e) => Object.values((e && e.eintraege) || {}).filter((p) => p.leistung).length;
+/** Stunde ohne Bewertung abschließen (innerhalb von aendern). behalten=false entfernt vorhandene Smileys (Anwesenheit bleibt). */
+export function ohneBewertungSetzen(e, { grund = "", text = "", behalten = true } = {}) {
+  if (!behalten) for (const p of Object.values(e.eintraege || {})) delete p.leistung;
+  e.ohneBewertung = { grund: GRUENDE.some(([k]) => k === grund) ? grund : "", text: String(text || "").trim().slice(0, 80), behalten: !!behalten && smileyAnzahl(e) > 0 };
+  delete e.abgeschlossen;
+  return e;
+}
+/** „Doch bewerten“: Stunde wieder normal offen. */
+export function ohneBewertungAufheben(e) {
+  delete e.ohneBewertung;
+  return e;
+}
+
 // ---------- Stundenstatus (Auftrag 15) – die EINE Stelle für Woche, Heute, Erinnerung und Hinweise ----------
 // offen       – noch nichts eingetragen
 // angefangen  – mindestens ein Eintrag (Smiley, fehlt, Material, Beobachtung), aber noch nicht alle
-// eingetragen – alle Personen haben Smiley oder „fehlt“, oder „Stunde abschließen“, oder „Keine Bewertung nötig“
+// eingetragen – alle Personen haben Smiley oder „fehlt“, oder „Stunde abschließen“
 // ausgefallen – eigene Markierung oder Ausfall aus Teacher Workspace
 /** Wie viele Personen haben in dieser Stunde einen Smiley oder „fehlt“? → { erledigt, gesamt } */
 export function bewertungsStand(z, stunde, e = eintragVon(z, stunde)) {
@@ -64,9 +92,11 @@ export function bewertungsStand(z, stunde, e = eintragVon(z, stunde)) {
   const erledigt = ids.filter((pid) => daten[pid] && (daten[pid].leistung || fehlt(daten[pid]))).length;
   return { erledigt, gesamt: ids.length };
 }
+// ohneBewertung – „Ohne Bewertung abschließen“ (Nachtrag 17.12.): stattgefunden, erledigt, ohne Smileys
 export function stundenStatus(z, stunde, e = eintragVon(z, stunde)) {
   if (istAusgefallen(e, stunde)) return "ausgefallen";
-  if (e && (e.keineBewertung || e.abgeschlossen)) return "eingetragen";
+  if (e && e.ohneBewertung) return "ohneBewertung";
+  if (e && e.abgeschlossen) return "eingetragen";
   const { erledigt, gesamt } = bewertungsStand(z, stunde, e);
   if (gesamt > 0 && erledigt >= gesamt) return "eingetragen";
   const beobachtet = !!(e && e.beobachtungen && Object.keys(e.beobachtungen).length);
@@ -231,7 +261,7 @@ export function aufraeumen(e) {
     if (!Object.keys(p).length) delete e.eintraege[pid];
   }
   if (!e.ausgefallen) delete e.ausgefallen;
-  if (!e.keineBewertung) delete e.keineBewertung;
+  if (!e.ohneBewertung) delete e.ohneBewertung;
   if (!e.abgeschlossen) delete e.abgeschlossen;
   if (!e.stattgefunden) delete e.stattgefunden;
   if (!e.zusaetzlich) delete e.zusaetzlich;
@@ -242,7 +272,7 @@ export function aufraeumen(e) {
   }
   // TPU (eigenes Fach, keine Leistung, keine Fehlzeit): leer → weg
   if (e.tpu && !Object.keys(e.tpu).length) delete e.tpu;
-  return Object.keys(e.eintraege).length || e.ausgefallen || e.keineBewertung || e.abgeschlossen || e.stattgefunden || e.beobachtungen || e.tpu ? e : null;
+  return Object.keys(e.eintraege).length || e.ausgefallen || e.ohneBewertung || e.abgeschlossen || e.stattgefunden || e.beobachtungen || e.tpu ? e : null;
 }
 
 /** Ein Tipp: Änderung an einer Person. art: "leistung" | "fehlt" | "material". */
@@ -392,7 +422,7 @@ export function anwesendeStunden(z, kursIds, pid, vonIso, bisIso) {
   let n = 0;
   for (const k of kursIds)
     for (const e of eintraegeDesKurses(z, k, vonIso, bisIso)) {
-      if (istAusgefallen(e, null, z) || e.keineBewertung) continue;
+      if (istAusgefallen(e, null, z) || e.ohneBewertung) continue;
       const p = (e.eintraege || {})[pid];
       if (p && !fehlt(p)) n += 1;
     }

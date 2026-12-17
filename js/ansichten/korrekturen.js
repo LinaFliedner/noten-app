@@ -1,5 +1,6 @@
 // Korrekturtracker:
-//   #/korrekturen              Übersicht (offene Korrekturen nach Rückgabetermin, Nachschreiben, Abgeschlossen)
+//   #/korrekturen              Übersicht (offene Korrekturen nach Rückgabetermin, Nachschreiben) + Knopf „Archiv“
+//   #/korrekturen/archiv       Archiv der abgeschlossenen Korrekturen (Nachtrag 17.12.; abgeschlossen === true)
 //   #/korrekturen/<Leistung>   eine Korrektur: Liste links, Eingabe rechts
 // Eine Korrektur IST die schriftliche Leistung aus der Notenverwaltung (keine Kopie). Noten, NB und
 // „nachschreiben“ werden nur über die gemeinsame Schreibstelle (noten.eintragSetzen / korrekturen.*) geändert.
@@ -18,6 +19,7 @@ import * as tresor from "../speicher/tresor.js";
 import * as m from "../speicher/modell.js";
 import * as n from "../speicher/noten.js";
 import * as korr from "../speicher/korrekturen.js";
+import * as bw from "../speicher/bewertung.js";
 import * as tw from "../speicher/tw.js";
 import { angezeigtesSchuljahr } from "./schuljahrwahl.js";
 import { ohneSchuljahr } from "./kurse.js";
@@ -33,9 +35,19 @@ const wochentag = (iso) => ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donner
 const notenText = (sekII, note) => (note === undefined || note === null || note === "" ? "" : sekII ? `${note} P.` : String(note));
 
 const wahl = { reiter: "offen", sortierung: "alpha", person: null, leistung: null };
-tresor.beiSperre(() => Object.assign(wahl, { reiter: "offen", sortierung: "alpha", person: null, leistung: null }));
+const archivWahl = { sj: null, kurs: "", quartal: "", suche: "" };
+tresor.beiSperre(() => (Object.assign(wahl, { reiter: "offen", sortierung: "alpha", person: null, leistung: null }), Object.assign(archivWahl, { sj: null, kurs: "", quartal: "", suche: "" })));
+const imArchiv = (l) => !!(l && l.korrektur && l.korrektur.abgeschlossen === true);
+/** Knopf/Link „Archiv · 7“ (kurs: nur dieser Kurs). */
+function archivKnopf(anzahl, { kursId = "", klein = false } = {}) {
+  const oeffnen = () => (Object.assign(archivWahl, { kurs: kursId, quartal: "", suche: "" }), (location.hash = "#/korrekturen/archiv"));
+  return klein
+    ? textlink(`Archiv (${anzahl})`, oeffnen, { symbolName: "archiv", pfeil: false, klasse: "textlink-leise" })
+    : h("button", { type: "button", class: "knopf-haupt kt-archiv-knopf", onclick: oeffnen, "aria-label": `Archiv, ${anzahl} abgeschlossene Korrekturen` }, symbol("archiv"), `Archiv · ${anzahl}`);
+}
 
 export function zeigeKorrekturen(ziel, { param, neuZeichnen }) {
+  if (param === "archiv") return archivSeite(ziel, neuZeichnen);
   if (param) return korrekturSeite(ziel, param, neuZeichnen);
   return uebersicht(ziel, neuZeichnen);
 }
@@ -92,7 +104,7 @@ function uebersicht(ziel, neuZeichnen) {
   const nach = korr.nachschreiber(z, sj.id);
   anhaengen(
     ziel,
-    h("div", { class: "seitenkopf" }, ueberschrift("Korrekturen", "Was noch auf dem Stapel liegt"), sj.archiviert ? null : knopfHaupt("Korrektur", () => korrekturAnlegenPopup({}), { symbolName: "hinzufuegen" })),
+    h("div", { class: "seitenkopf" }, ueberschrift("Korrekturen", "Was noch auf dem Stapel liegt"), h("div", { class: "aktionen kt-kopf-knoepfe" }, archivKnopf(fertig.length), sj.archiviert ? null : knopfHaupt("Korrektur", () => korrekturAnlegenPopup({}), { symbolName: "hinzufuegen" }))),
     h("div", { class: "aktionen" }, chipAuswahl([["offen", `Offen (${offen.length})`], ["nachschreiben", `Nachschreiben (${nach.length})`]], wahl.reiter, (w) => ((wahl.reiter = w), neuZeichnen()), { beschriftung: "Ansicht", klasse: "chips-klein" }))
   );
   if (wahl.reiter === "nachschreiben") {
@@ -125,21 +137,119 @@ function uebersicht(ziel, neuZeichnen) {
     offen.length
       ? h("div", { class: "kurs-raster" }, offen.map((l) => korrekturKarte(z, l)))
       : h("section", { class: "karte" }, h("p", {}, "Keine offenen Korrekturen."), h("p", { class: "klein leise" }, "Lege eine Korrektur über „Korrektur“ an – oder in der Notentabelle beim Spaltenkopf einer Klassenarbeit bzw. Klausur über „Als Korrektur verfolgen“.")),
-    h(
-      "details",
-      { class: "karte zuklapp" },
-      h("summary", {}, h("span", { class: "zuklapp-titel" }, h("span", { class: "kicker" }, `Schuljahr ${sj.name}`), h("span", { class: "titel-klein" }, `Abgeschlossen (${fertig.length})`)), symbol("unten")),
-      fertig.length ? h("div", { class: "kurs-raster" }, fertig.map((l) => korrekturKarte(z, l))) : h("p", { class: "liste-leer" }, "Noch keine abgeschlossenen Korrekturen.")
-    )
+    fertig.length ? h("div", { class: "aktionen kt-archiv-zeile" }, archivKnopf(fertig.length, { klein: true })) : null
   );
 }
 
 // =====================================================================
-// Korrekturen eines Kurses (Reiter auf der Kursseite): offene oben, abgeschlossene zugeklappt
+// Archiv (Nachtrag 17.12.): abgeschlossene Korrekturen nach Kurs, neueste zuerst. Nur ansehen; Noten bleiben.
+// =====================================================================
+const QUARTALE = [["", "alle Quartale"], ["q1", "Q1"], ["q2", "Q2"], ["q3", "Q3"], ["q4", "Q4"]];
+/** Gefilterte Archiv-Einträge (rein rechnend, auch für Tests). */
+export function archivListe(z, { sj, kurs = "", quartal = "", suche = "" }) {
+  const schuljahr = m.schuljahr(z, sj);
+  const text = suche.trim().toLocaleLowerCase("de");
+  return korr
+    .korrekturenIm(z, sj)
+    .filter((l) => imArchiv(l))
+    .filter((l) => !kurs || l.kurs === kurs)
+    .filter((l) => {
+      if (!quartal || !schuljahr) return true;
+      const zr = bw.zeitraeume(schuljahr)[quartal];
+      return !!zr && zr[0] <= l.datum && l.datum <= zr[1];
+    })
+    .filter((l) => !text || String(l.titel || "").toLocaleLowerCase("de").includes(text))
+    .sort((a, b) => (a.datum < b.datum ? 1 : a.datum > b.datum ? -1 : 0));
+}
+
+function archivSeite(ziel, neuZeichnen) {
+  const z = tresor.daten();
+  const jahre = m.schuljahreSortiert(z);
+  const aktiv = angezeigtesSchuljahr() || m.aktivesSchuljahr(z);
+  if (!archivWahl.sj || !jahre.some((j) => j.id === archivWahl.sj)) archivWahl.sj = aktiv ? aktiv.id : (jahre[0] || {}).id;
+  if (!archivWahl.sj) return ohneSchuljahr(ziel, "Korrekturen");
+  document.title = "Archiv · Korrekturen · Grade Garden";
+  const kurseMitArchiv = m.kurseSortiert(m.kurseImJahr(z, archivWahl.sj, { mitArchiv: true })).filter((k) => korr.korrekturenIm(z, archivWahl.sj).some((l) => l.kurs === k.id && imArchiv(l)));
+  if (archivWahl.kurs && !kurseMitArchiv.some((k) => k.id === archivWahl.kurs)) archivWahl.kurs = "";
+  const ergebnis = h("div", { class: "kt-archiv" });
+  const zeichneErgebnis = () => {
+    const liste = archivListe(tresor.daten(), archivWahl);
+    const gruppen = kurseMitArchiv.map((k) => [k, liste.filter((l) => l.kurs === k.id)]).filter(([, ls]) => ls.length);
+    ersetze(
+      ergebnis,
+      gruppen.length
+        ? gruppen.map(([k, ls]) =>
+            h(
+              "section",
+              { class: `karte kt-archiv-kurs kf-${k.farbe}` },
+              h("h2", { class: "kt-archiv-kursname" }, h("span", { class: "kt-archiv-punkt", "aria-hidden": "true" }), k.name, h("span", { class: "klein leise" }, ` · ${ls.length}`)),
+              h("ul", { class: "liste kt-archiv-liste" }, ls.map((l) => archivEintrag(z, l, k, neuZeichnen)))
+            )
+          )
+        : h("section", { class: "karte" }, h("p", { class: "liste-leer" }, archivWahl.suche || archivWahl.kurs || archivWahl.quartal ? "Keine Korrektur passt zu den Filtern." : "Noch keine abgeschlossenen Korrekturen."))
+    );
+  };
+  const suche = eingabe("search", archivWahl.suche, { placeholder: "Titel suchen", "aria-label": "Nach Titel suchen", autocomplete: "off", oninput: (ev) => ((archivWahl.suche = ev.target.value), zeichneErgebnis()) });
+  const auswahl = (optionen, wert, beiWahl, label) =>
+    h("select", { class: "nr-auswahl-kompakt", "aria-label": label, onchange: (ev) => beiWahl(ev.target.value) }, optionen.map(([w, t]) => h("option", { value: w, selected: w === wert }, t)));
+  anhaengen(
+    ziel,
+    h("div", { class: "aktionen" }, textlink("Alle Korrekturen", () => (location.hash = "#/korrekturen"), { symbolName: "zurueck", pfeil: false, klasse: "textlink-leise" })),
+    h("div", { class: "seitenkopf" }, ueberschrift("Korrekturen", "Archiv")),
+    h("p", { class: "klein leise" }, "Abgeschlossene Korrekturen. Archivieren ist kein Löschen – die Noten zählen unverändert in Notentabelle, Tracker und Berechnung."),
+    h(
+      "div",
+      { class: "aktionen kt-archiv-filter" },
+      jahre.length > 1 ? auswahl(jahre.map((j) => [j.id, `Schuljahr ${j.name}`]), archivWahl.sj, (w) => ((archivWahl.sj = w), (archivWahl.kurs = ""), neuZeichnen()), "Schuljahr") : null,
+      auswahl([["", "alle Kurse"], ...kurseMitArchiv.map((k) => [k.id, k.name])], archivWahl.kurs, (w) => ((archivWahl.kurs = w), zeichneErgebnis()), "Kurs"),
+      auswahl(QUARTALE, archivWahl.quartal, (w) => ((archivWahl.quartal = w), zeichneErgebnis()), "Quartal"),
+      suche
+    ),
+    ergebnis
+  );
+  zeichneErgebnis();
+}
+
+function archivEintrag(z, l, k, neuZeichnen) {
+  const s = n.notenspiegel(z, l);
+  const sekII = s.sekII;
+  const max = Math.max(1, ...s.reihen.map(([, a]) => a));
+  const lesen = m.kursNurLesen(z, k);
+  const menue = (anker) =>
+    aktionsMenue(anker, l.titel, [
+      { text: "Ansehen", symbolName: "korrekturen", aktion: () => (location.hash = `#/korrekturen/${l.id}`) },
+      lesen ? null : { text: "Wieder öffnen", symbolName: "wiederherstellen", aktion: () => notenAendern((d) => void (d.leistungen.find((x) => x.id === l.id).korrektur.abgeschlossen = false), "Aus dem Archiv geholt – wieder offen", neuZeichnen) },
+      { text: "Ergebnisse als PDF", symbolName: "datei", aktion: () => ergebnisseDrucken(l.id) },
+    ]);
+  return h(
+    "li",
+    { class: "kt-archiv-eintrag" },
+    h(
+      "a",
+      { class: "kt-archiv-haupt", href: `#/korrekturen/${l.id}` },
+      h("span", { class: "kt-archiv-titel" }, l.titel),
+      h("span", { class: "klein leise" }, `geschrieben ${m.datumDeutsch(l.datum)}${l.korrektur.rueckgabe ? ` · Rückgabe ${m.datumDeutsch(l.korrektur.rueckgabe)}` : ""}`),
+      h(
+        "span",
+        { class: "kt-archiv-werte" },
+        h("span", { class: "kt-archiv-schnitt" }, s.durchschnitt === null ? "ohne Noten" : `Ø ${sekII ? `${komma(s.durchschnitt)} P.` : komma(s.durchschnitt, 2)}`),
+        h(
+          "span",
+          { class: "kt-mini-spiegel", "aria-label": `Notenspiegel: ${s.reihen.map(([r, a]) => `${r}: ${a}`).join(", ")}` },
+          s.reihen.map(([r, a]) => h("span", { class: "kt-mini-saeule" }, h("span", { class: "kt-mini-balken", style: `height:${Math.round((a / max) * 24)}px` }), h("span", { class: "kt-mini-zahl" }, String(a)), h("span", { class: "kt-mini-note" }, r)))
+        )
+      )
+    ),
+    h("button", { type: "button", class: "symbolknopf", "aria-label": `${l.titel}: weitere Möglichkeiten`, onclick: (ev) => menue(ev.currentTarget) }, symbol("mehr"))
+  );
+}
+
+// =====================================================================
+// Korrekturen eines Kurses (Reiter auf der Kursseite): offene oben, darunter „Archiv (3)“
 // =====================================================================
 /**
  * Korrekturen eines Kurses im Reiter „Noten“ (Auftrag 14): offene als Sternen-Karten oben, „＋ Korrektur“ als Textlink,
- * abgeschlossene zugeklappt. Ohne Korrekturen nur der kleine Link.
+ * daneben „Archiv (3)“ für diesen Kurs. Ohne Korrekturen nur der kleine Link.
  */
 export function kursKorrekturenKompakt(ziel, kurs, neu) {
   const z = tresor.daten();
@@ -153,14 +263,7 @@ export function kursKorrekturenKompakt(ziel, kurs, neu) {
       "div",
       { class: "aktionen kurs-korrektur-zeile" },
       lesen ? null : textlink("Korrektur", () => korrekturAnlegenPopup({ kursId: kurs.id }), { symbolName: "hinzufuegen", pfeil: false, klasse: "textlink-leise" }),
-      fertig.length
-        ? h(
-            "details",
-            { class: "kt-fertig" },
-            h("summary", { class: "klein" }, `Abgeschlossene Korrekturen (${fertig.length})`),
-            h("div", { class: "stv-raster" }, fertig.map((l) => korrekturVorschau(z, l, { neu })))
-          )
-        : null
+      fertig.length ? archivKnopf(fertig.length, { kursId: kurs.id, klein: true }) : null
     )
   );
 }
@@ -175,12 +278,7 @@ export function kursKorrekturen(ziel, kurs) {
     ziel,
     h("div", { class: "reiter-aktionen" }, lesen ? null : knopfHaupt("Korrektur", () => korrekturAnlegenPopup({ kursId: kurs.id }), { symbolName: "hinzufuegen" })),
     offen.length ? h("div", { class: "kurs-raster" }, offen.map((l) => korrekturKarte(z, l))) : h("section", { class: "karte" }, h("p", {}, "Keine offenen Korrekturen in diesem Kurs.")),
-    h(
-      "details",
-      { class: "karte zuklapp" },
-      h("summary", {}, h("span", { class: "zuklapp-titel" }, h("span", { class: "kicker" }, kurs.name), h("span", { class: "titel-klein" }, `Abgeschlossen (${fertig.length})`)), symbol("unten")),
-      fertig.length ? h("div", { class: "kurs-raster" }, fertig.map((l) => korrekturKarte(z, l))) : h("p", { class: "liste-leer" }, "Noch keine abgeschlossenen Korrekturen.")
-    )
+    fertig.length ? h("div", { class: "aktionen kt-archiv-zeile" }, archivKnopf(fertig.length, { kursId: kurs.id, klein: true })) : null
   );
 }
 
@@ -317,7 +415,9 @@ function korrekturSeite(ziel, id, neuZeichnen) {
     return anhaengen(ziel, ueberschrift("Korrekturen", "Nicht gefunden"), h("div", { class: "karte" }, h("p", {}, "Diese Korrektur gibt es nicht (mehr)."), h("div", { class: "aktionen" }, textlink("Zur Übersicht", () => (location.hash = "#/korrekturen")))));
   const k = m.kurs(z0, l0.kurs);
   const sekII = m.istSekII(k);
-  const lesen = m.kursNurLesen(z0, k);
+  const kursLesen = m.kursNurLesen(z0, k);
+  const archiv = imArchiv(l0); // im Archiv: nur ansehen (Wieder öffnen über „…“)
+  const lesen = kursLesen || archiv;
   if (wahl.leistung !== id) Object.assign(wahl, { leistung: id, person: null });
   document.title = `${l0.titel} · Korrektur · Grade Garden`;
 
@@ -328,7 +428,8 @@ function korrekturSeite(ziel, id, neuZeichnen) {
   const unten = h("div", {});
   anhaengen(
     ziel,
-    h("div", { class: "aktionen" }, textlink("Alle Korrekturen", () => (location.hash = "#/korrekturen"), { symbolName: "zurueck", pfeil: false, klasse: "textlink-leise" }), textlink(`Notentabelle ${k.name}`, () => (location.hash = `#/noten/${k.id}`), { pfeil: false, klasse: "textlink-leise" })),
+    h("div", { class: "aktionen" }, textlink(archiv ? "Archiv" : "Alle Korrekturen", () => (location.hash = archiv ? "#/korrekturen/archiv" : "#/korrekturen"), { symbolName: "zurueck", pfeil: false, klasse: "textlink-leise" }), textlink(`Notentabelle ${k.name}`, () => (location.hash = `#/noten/${k.id}`), { pfeil: false, klasse: "textlink-leise" })),
+    archiv ? hinweis(h("span", {}, "Im Archiv – nur zum Ansehen. Die Noten zählen unverändert. ", kursLesen ? null : textlink("Wieder öffnen", () => wiederOeffnen(), { pfeil: false })), { symbolName: "archiv" }) : null,
     kopf,
     hinweise,
     h("div", { class: "kt-raster" }, liste, eingabeBereich),
@@ -384,8 +485,8 @@ function korrekturSeite(ziel, id, neuZeichnen) {
       lesen ? null : { text: k2.aufgabenAn ? "Aufgaben und Notenschlüssel" : "Aufgabenpunkte verwenden", symbolName: "liste", aktion: () => aufgabenPopup(id, alles) },
       lesen || !k2.aufgabenAn ? null : { text: "Aufgabenpunkte ausschalten", symbolName: "schliessen", aktion: () => speichern((d) => (d.korrektur.aufgabenAn = false), "Aufgabenpunkte ausgeschaltet (Punkte bleiben gespeichert)") },
       { text: "Ergebnisse als PDF", symbolName: "datei", aktion: () => ergebnisseDrucken(id) },
-      lesen ? null : k2.abgeschlossen ? { text: "Wieder öffnen", symbolName: "wiederherstellen", aktion: () => speichern((d) => (d.korrektur.abgeschlossen = false), "Korrektur wieder geöffnet") } : { text: "Korrektur abschließen", symbolName: "haken", aktion: () => abschliessen() },
-      lesen ? null : k2.abgeschlossen === "nachschreiben" ? { text: "Ganz abschließen (auch Nachschreiber)", symbolName: "haken", aktion: () => speichern((d) => (d.korrektur.abgeschlossen = true), "Korrektur abgeschlossen") } : null,
+      kursLesen ? null : k2.abgeschlossen ? { text: "Wieder öffnen", symbolName: "wiederherstellen", aktion: () => wiederOeffnen() } : { text: "Korrektur abschließen", symbolName: "haken", aktion: () => abschliessen() },
+      lesen ? null : k2.abgeschlossen === "nachschreiben" ? { text: "Ganz abschließen (auch Nachschreiber)", symbolName: "haken", aktion: () => speichern((d) => (d.korrektur.abgeschlossen = true), "Ins Archiv verschoben", () => (location.hash = "#/korrekturen")) } : null,
       { text: "Zur Notentabelle", symbolName: "noten", aktion: () => (location.hash = `#/noten/${k.id}`) },
       { text: "Aufgaben an Teacher Workspace übergeben", symbolName: "verbindung", aktion: () => aufgabenUebergeben() },
       lesen ? null : { text: "Korrektur entfernen (Noten bleiben)", symbolName: "loeschen", warnung: true, aktion: () => korrekturEntfernen() },
@@ -403,16 +504,19 @@ function korrekturSeite(ziel, id, neuZeichnen) {
     );
   }
 
+  function wiederOeffnen() {
+    speichern((d) => (d.korrektur.abgeschlossen = false), archiv ? "Aus dem Archiv geholt – wieder offen" : "Korrektur wieder geöffnet", () => neuZeichnen());
+  }
   function abschliessen() {
     const z = tresor.daten();
     const f = korr.fortschritt(z, leistung());
-    if (!f.nachschreiben) return speichern((d) => (d.korrektur.abgeschlossen = true), "Korrektur abgeschlossen", () => (location.hash = "#/korrekturen"));
+    if (!f.nachschreiben) return speichern((d) => (d.korrektur.abgeschlossen = true), "Ins Archiv verschoben", () => (location.hash = "#/korrekturen"));
     const popup = oeffnePopup({ kicker: leistung().titel, titel: "Korrektur abschließen" });
     popup.koerper.append(h("p", {}, `${f.nachschreiben === 1 ? "1 Person muss" : `${f.nachschreiben} Personen müssen`} noch nachschreiben.`), h("p", { class: "klein leise" }, "Die Korrektur bleibt dann mit dem Hinweis „nachschreiben offen“ in der Übersicht sichtbar, bis du sie ganz abschließt."));
     anhaengen(
       popup.fuss,
       knopfHaupt("Abschließen, Nachschreiber offen lassen", () => (popup.schliessen(), speichern((d) => (d.korrektur.abgeschlossen = "nachschreiben"), "Abgeschlossen – nachschreiben offen"))),
-      textlink("Ganz abschließen", () => (popup.schliessen(), speichern((d) => (d.korrektur.abgeschlossen = true), "Korrektur abgeschlossen", () => (location.hash = "#/korrekturen"))), { pfeil: false }),
+      textlink("Ganz abschließen", () => (popup.schliessen(), speichern((d) => (d.korrektur.abgeschlossen = true), "Ins Archiv verschoben", () => (location.hash = "#/korrekturen"))), { pfeil: false }),
       textlink("Abbrechen", () => popup.schliessen(), { pfeil: false, klasse: "textlink-leise" })
     );
   }

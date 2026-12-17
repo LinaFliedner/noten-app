@@ -27,6 +27,7 @@ import * as tw from "../speicher/tw.js";
 import { tagesZellen } from "../funktionen/wochenraster.js";
 import { twZeichen } from "../funktionen/twzeichen.js";
 import { langDruck } from "../funktionen/journal.js";
+import { ohneBewertungAktion } from "../funktionen/ohnebewertung.js";
 
 let wochenVersatz = 0;
 tresor.beiSperre(() => (wochenVersatz = 0));
@@ -79,16 +80,21 @@ function statusKreis(status) {
   c.setAttribute("cy", "10");
   c.setAttribute("r", "7");
   svg.append(c);
+  if (status === "ohneBewertung") {
+    const strich = document.createElementNS(NS, "line");
+    for (const [a, w] of [["x1", "6.5"], ["x2", "13.5"], ["y1", "10"], ["y2", "10"]]) strich.setAttribute(a, w);
+    svg.append(strich);
+  }
   return svg;
 }
-const STATUS_TEXT = { offen: "noch nicht bewertet", angefangen: "angefangen", eingetragen: "eingetragen", ausgefallen: "ausgefallen" };
+const STATUS_TEXT = { offen: "noch nicht bewertet", angefangen: "angefangen", eingetragen: "eingetragen", ausgefallen: "ausgefallen", ohneBewertung: "ohne Bewertung" };
 
 function klassenarbeit(z, s, k) {
   return tw.klassenarbeitenAm(z, s.datum, k.id).find((x) => !x.stunden.length || x.stunden.some((nr) => s.stunden.includes(nr)));
 }
 
 /** Langer Druck auf eine Stunde: kleines Menü (Uhrzeit im Titel). */
-function stundenMenue(anker, s, k, { keineBewertung = false } = {}) {
+function stundenMenue(anker, s, k, { keineBewertung = true } = {}) {
   const z = tresor.daten();
   const e = bw.eintragVon(z, s);
   // Grund im Titel: „Ausgefallen: Wandertag“ (Ausfall aus Teacher Workspace ist nur voreingestellt)
@@ -96,11 +102,7 @@ function stundenMenue(anker, s, k, { keineBewertung = false } = {}) {
   const aus = !!(e && e.ausgefallen) || !!s.ausfallTw;
   aktionsMenue(anker, titel, [
     ...(m.kursNurLesen(z, k) ? [] : ausfallAktionen(s, k.name, neuZeichnenAnOrt)),
-    keineBewertung && !aus && !m.kursNurLesen(z, k)
-      ? e && e.keineBewertung
-        ? { text: "Doch bewerten", symbolName: "schnellbewertung", aktion: () => aendern(s, (x) => ((x.keineBewertung = false), x), `${k.name}: wird bewertet`, neuZeichnenAnOrt) }
-        : { text: "Keine Bewertung nötig", symbolName: "haken", aktion: () => aendern(s, (x) => ((x.keineBewertung = true), x), `${k.name}: keine Bewertung nötig`, neuZeichnenAnOrt) }
-      : null,
+    keineBewertung && !aus && !m.kursNurLesen(z, k) ? ohneBewertungAktion(s, k.name, neuZeichnenAnOrt) : null,
     { text: "Zur Kursseite", symbolName: "kurse", aktion: () => (location.hash = `#/kurse/${k.id}`) },
   ]);
 }
@@ -162,12 +164,14 @@ function zeichneWoche(karte) {
           {
             class: `sw-stunde kf-${k.farbe} st-${status}` + (laufend ? " laufend" : ""),
             href: ziel,
-            "aria-label": `${k.name}, ${nr}. Stunde, ${r.von}–${r.bis}: ${STATUS_TEXT[status]}${ka ? `, Klassenarbeit ${ka.titel}` : ""}`,
+            "aria-label": `${k.name}, ${nr}. Stunde, ${r.von}–${r.bis}: ${status === "ohneBewertung" ? bw.ohneBewertungText(bw.eintragVon(z, s)) : STATUS_TEXT[status]}${ka ? `, Klassenarbeit ${ka.titel}` : ""}`,
+            title: status === "ohneBewertung" ? bw.ohneBewertungText(bw.eintragVon(z, s)) : null,
             title: `${k.name} · ${r.von}–${r.bis}${ka ? ` · ${ka.titel}` : ""}`,
           },
           h("span", { class: "sw-kuerzel" }, kuerzel),
           ka ? h("span", { class: "sw-ka" }, symbol("stern")) : null,
-          status === "angefangen" ? h("span", { class: "sw-angefangen", "aria-hidden": "true" }) : null
+          status === "angefangen" ? h("span", { class: "sw-angefangen", "aria-hidden": "true" }) : null,
+          status === "ohneBewertung" ? h("span", { class: "sw-ohne-strich", "aria-hidden": "true" }) : null
         );
         langDruck(el, () => stundenMenue(el, s, k));
         tagesListe.push({ von: zeile, bis: zeile, el });
@@ -235,10 +239,10 @@ function zeichneHeute(karte) {
           const jetztHier = r.von <= zeit && zeit < r.bis;
           const haupt = h(
             "a",
-            { class: "hj-haupt", href: adresseVon(s), "aria-label": `${nr}. Stunde, ${r.von}–${r.bis}, ${k.name}: ${STATUS_TEXT[status]}` },
+            { class: "hj-haupt", href: adresseVon(s), "aria-label": `${nr}. Stunde, ${r.von}–${r.bis}, ${k.name}: ${status === "ohneBewertung" ? bw.ohneBewertungText(bw.eintragVon(z, s)) : STATUS_TEXT[status]}` },
             h("span", { class: "hj-std" }, `${nr}. Std.`, jetztHier ? h("span", { class: "hj-jetzt" }, "Jetzt") : null),
             statusKreis(status),
-            h("span", { class: "hj-name" }, k.name, ka ? h("span", { class: "hj-ka", title: ka.titel }, symbol("stern")) : null)
+            h("span", { class: "hj-name" }, k.name, ka ? h("span", { class: "hj-ka", title: ka.titel }, symbol("stern")) : null, status === "ohneBewertung" ? h("small", { class: "hj-ohne" }, bw.ohneBewertungText(bw.eintragVon(z, s))) : null)
           );
           langDruck(haupt, () => stundenMenue(haupt, s, k, { keineBewertung: true }));
           zeilen.push(

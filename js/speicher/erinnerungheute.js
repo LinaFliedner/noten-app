@@ -27,9 +27,9 @@ function plusTage(iso, n) {
 /** Einstellung (Datenformat 19): { an, zeitraum: "heute" | "heute-gestern" }. */
 export const einstellungVon = (z) => ({ an: true, zeitraum: "heute", ...((z.einstellungen && z.einstellungen.erinnerungBewerten) || {}) });
 
-/** Stern-Zustand aus dem zentralen Stundenstatus: offen · halb (Zwischenstand) · voll (eingetragen) · ausgefallen. */
+/** Stern-Zustand aus dem zentralen Stundenstatus: offen · halb (Zwischenstand) · voll (eingetragen) · ohne (ohne Bewertung) · ausgefallen. */
 export function sternZustand(status) {
-  return { offen: "offen", angefangen: "halb", eingetragen: "voll", ausgefallen: "ausgefallen" }[status] || "offen";
+  return { offen: "offen", angefangen: "halb", eingetragen: "voll", ohneBewertung: "ohne", ausgefallen: "ausgefallen" }[status] || "offen";
 }
 
 /**
@@ -43,7 +43,8 @@ export function sterneAm(z, iso, jetzt) {
     if (!k || k.archiviert || k.ohneErinnerung) continue;
     if (!b.istVorbei(s, jetzt)) continue;
     const nr = s.stunden.length > 1 ? `${s.stunden[0]}.–${s.stunden[s.stunden.length - 1]}. Std.` : `${s.stunden[0]}. Std.`;
-    liste.push({ stunde: s, kurs: k, zustand: sternZustand(b.stundenStatus(z, s)), text: nr });
+    const zustand = sternZustand(b.stundenStatus(z, s));
+    liste.push({ stunde: s, kurs: k, zustand, text: nr, ...(zustand === "ohne" ? { ohneText: b.ohneBewertungText(b.eintragVon(z, s)) } : {}) });
   }
   return liste;
 }

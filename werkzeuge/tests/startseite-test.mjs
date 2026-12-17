@@ -46,7 +46,7 @@ gleich("Nur Material fehlt: angefangen", setze({ eintraege: { a: { material: tru
 gleich("Nur Beobachtung: angefangen", setze({ eintraege: {}, beobachtungen: { a: ["x"] } }), "angefangen");
 gleich("Alle Smiley oder fehlt: eingetragen", setze({ eintraege: { a: { leistung: "2" }, b: { anwesenheit: "f" }, c: { leistung: "1" } } }), "eingetragen");
 gleich("Stunde abschließen: eingetragen", setze({ eintraege: { a: { leistung: "2" } }, abgeschlossen: true }), "eingetragen");
-gleich("Keine Bewertung nötig: eingetragen", setze({ eintraege: {}, keineBewertung: true }), "eingetragen");
+gleich("Ohne Bewertung: eigener Zustand", setze({ eintraege: {}, ohneBewertung: { grund: "film", text: "", behalten: false } }), "ohneBewertung");
 gleich("Ausgefallen geht vor", setze({ eintraege: { a: { leistung: "2" } }, ausgefallen: true }), "ausgefallen");
 gleich("Zwischenstand: 2 von 3", (setze({ eintraege: { a: { leistung: "2" }, b: { anwesenheit: "f" } } }), b.bewertungsStand(z, stunde)), { erledigt: 2, gesamt: 3 });
 gleich("Wieder öffnen: abgeschlossen wird entfernt", b.aufraeumen({ eintraege: { a: { leistung: "2" } }, abgeschlossen: false }).abgeschlossen, undefined);

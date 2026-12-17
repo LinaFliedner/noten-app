@@ -121,7 +121,7 @@ export function twAusfallGilt(e) {
   if (e.stattgefunden) return false;
   const eintraege = e.eintraege && Object.keys(e.eintraege).length;
   const beob = e.beobachtungen && Object.keys(e.beobachtungen).length;
-  return !(eintraege || beob || e.abgeschlossen || e.keineBewertung);
+  return !(eintraege || beob || e.abgeschlossen || e.ohneBewertung);
 }
 
 /** Raum-id, wenn es den Raum gibt (nicht gelöscht), sonst null. */

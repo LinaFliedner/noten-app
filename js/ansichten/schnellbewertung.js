@@ -28,6 +28,7 @@ import { tischGruppe } from "../speicher/raeume.js";
 import { twZeichen } from "../funktionen/twzeichen.js";
 import { sitzplanAnpassen } from "../funktionen/sitzanpassen.js";
 import { planFuerRaumUebernehmen } from "../speicher/sitzplan.js";
+import { ohneBewertungPopup, dochBewerten } from "../funktionen/ohnebewertung.js";
 
 export const adresseVon = (stunde) => `#/schnellbewertung/${stunde.kurs}/${stunde.datum}/${stunde.stunden[0]}` + (stunde.zusaetzlich ? `/${stunde.stunden.join("-")}` : "");
 
@@ -561,11 +562,18 @@ export async function zeigeSchnellbewertung(ziel, optionen = {}) {
             klick
               ? h("button", { type: "button", class: "textlink sb-kopf-knopf sb-speichern", onclick: () => speichernJetzt() }, symbol("diskette"), "Speichern", offen ? h("span", { class: "sb-ungespeichert", title: "Ungespeicherte Änderungen", "aria-label": "Ungespeicherte Änderungen" }) : null)
               : null,
-            abgeschlossen
+            st === "ohneBewertung"
+              ? h("span", { class: "sb-ohne-hinweis" }, h("span", { class: "klein" }, symbol("haken"), ` Ohne Bewertung abgeschlossen${b.ohneBewertungText(e).replace(/^ohne Bewertung/, "")}`), h("button", { type: "button", class: "textlink sb-kopf-knopf", onclick: () => dochBewerten(stunde, kurs.name, zeichne, { speichern: klick ? ohneSpeichern : null }) }, "Doch bewerten"))
+              : abgeschlossen
               ? h("button", { type: "button", class: "textlink textlink-leise sb-kopf-knopf", onclick: () => (klick ? pufferSpeichern(stunde, (x) => ((x.abgeschlossen = false), x)).then(() => zeichne()) : aendern(stunde, (x) => ((x.abgeschlossen = false), x), "Stunde wieder geöffnet", zeichne)) }, "Wieder öffnen")
               : h("button", { type: "button", class: "knopf-haupt sb-abschliessen", "aria-label": klick ? "Speichern und Stunde abschließen" : "Stunde abschließen", onclick: () => abschliessen() }, symbol("haken"), h("span", { class: "sb-lang" }, "Stunde abschließen"), h("span", { class: "sb-kurz" }, "Abschließen")),
+            st === "ohneBewertung" || abgeschlossen ? null : h("button", { type: "button", class: "textlink textlink-leise sb-kopf-knopf sb-ohne", onclick: (ev) => ohneBewertungPopup(stunde, kurs.name, zeichne, { anker: ev.currentTarget, speichern: klick ? ohneSpeichern : null }) }, "Ohne Bewertung abschließen"),
           ]
     );
+  }
+  /** „Ohne Bewertung“ im Modus „nur mit Speichern“: gleich speichern (sonst über aendern mit „Rückgängig“). */
+  function ohneSpeichern(fn) {
+    return pufferSpeichern(stunde, fn).then((ok) => (ok && meldung("Gespeichert ✓"), zeichne()));
   }
   async function speichernJetzt() {
     if (await pufferSpeichern(stunde)) meldung("Gespeichert ✓");

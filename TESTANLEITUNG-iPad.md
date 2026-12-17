@@ -595,6 +595,22 @@ Beim ersten Start stellt die App das Datenformat auf 32 um (vorher Sicherungspun
 - [ ] 407. „Drucken“ öffnet das Druckmenü; gedruckt wird nur das Papier (ohne Knöpfe).
 - [ ] 408. „Als PDF speichern“: Hinweis erscheint, Druckmenü → Teilen → „In Dateien sichern“ → PDF in Dateien prüfen. „Schließen“ bzw. ✕ führt zurück.
 
+## BE. Ohne Bewertung abschließen · Korrektur-Archiv (Version 0.37.0)
+
+Beim ersten Start stellt die App das Datenformat auf 33 um (vorher Sicherungspunkt, keine Daten gehen verloren). Stunden, die früher „Keine Bewertung nötig“ hatten, gelten jetzt als „ohne Bewertung“.
+
+- [ ] 409. Schnellbewertung → „Ohne Bewertung abschließen“ → Grund „Film“ → „Abschließen“: oben „Ohne Bewertung abgeschlossen · Film“; keine Erinnerung mehr.
+- [ ] 410. Heute und Woche: Stunde hell in Kursfarbe mit Strich, „ohne Bewertung · Film“. „Wie lief's heute?“: Stern hell mit Strich, „Alles festgehalten“.
+- [ ] 411. Kurs mit Klassenarbeit/Test am selben Tag: „Klassenarbeit/Test“ ist vorausgewählt.
+- [ ] 412. Vorher 3 Smileys gesetzt → Rückfrage „Bewertungen behalten?“ → „Behalten“: Smileys bleiben und zählen; „Entfernen“: weg.
+- [ ] 413. Mitarbeit-Note vorher/nachher gleich (ohne behaltene Smileys). „fehlt“ in dieser Stunde zählt für die Fehlzeiten.
+- [ ] 414. „Doch bewerten“ öffnet die Stunde wieder normal.
+- [ ] 415. „Wie lief's heute?“: Stern lange drücken (oder „…“) → „Ohne Bewertung abschließen“. Ebenso lange auf eine Stunde in Heute/Woche drücken.
+- [ ] 416. Korrekturen: oben „Archiv · n“ neben „Korrektur“. Korrektur abschließen → „Ins Archiv verschoben“ mit „Rückgängig“. Mit offenen Nachschreibern bleibt sie in der Übersicht.
+- [ ] 417. Archiv: nach Kurs gruppiert, neueste zuerst; Ø und kleiner Notenspiegel; Filter Kurs/Quartal, Suche nach Titel.
+- [ ] 418. Archiv-Eintrag antippen: nur ansehen (Hinweis oben). „…“ → „Wieder öffnen“ bzw. „Ergebnisse als PDF“. Noten in der Notentabelle unverändert.
+- [ ] 419. Kursseite → Noten: kleiner Link „Archiv (n)“ nur für diesen Kurs. Frühere abgeschlossene Korrekturen stehen im Archiv.
+
 ## Nach dem Test
 
 Wenn du die Test-Einrichtung löschen und mit echten Daten neu beginnen willst: App-Symbol lange drücken → „App entfernen“. Dabei werden alle Daten **dieser** App gelöscht. Den Passkey „Noten-App“ kannst du unter Einstellungen → Passwörter löschen.
